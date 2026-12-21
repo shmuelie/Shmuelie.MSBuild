@@ -78,6 +78,8 @@
     <MsixResourceIndexEnabled Condition="'$(MsixResourceIndexEnabled)' == ''">auto</MsixResourceIndexEnabled>
     <MsixPriConfigPath Condition="'$(MsixPriConfigPath)' == ''"></MsixPriConfigPath>
     <MsixPriDefaultLanguage Condition="'$(MsixPriDefaultLanguage)' == ''">en-US</MsixPriDefaultLanguage>
+    <MsixMergeReferencedPriFiles Condition="'$(MsixMergeReferencedPriFiles)' == ''">true</MsixMergeReferencedPriFiles>
+    <MsixBundleAutoResourcePackageQualifiers Condition="'$(MsixBundleAutoResourcePackageQualifiers)' == ''"></MsixBundleAutoResourcePackageQualifiers>
 
     <!-- Symbol package (.msixsym) — bundles the PDBs from the layout for Partner Center crash analysis. -->
     <MsixSymbolPackageEnabled Condition="'$(MsixSymbolPackageEnabled)' == ''">false</MsixSymbolPackageEnabled>

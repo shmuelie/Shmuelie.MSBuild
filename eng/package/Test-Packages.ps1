@@ -161,7 +161,7 @@ try {
         try {
             & dotnet msbuild $msixProj -restore -nologo `
                 "-p:Configuration=$Configuration" `
-                '-t:PublishToLayout;MergeAppxManifest;CopyMsixAssets;ValidateAppxManifest;GenerateMsixAppInstaller'
+                '-t:PublishToLayout;MergeAppxManifest;CopyMsixAssets;ExpandAppxResources;ValidateAppxManifest;GenerateMsixAppInstaller'
             if ($LASTEXITCODE -ne 0) { throw 'MSIX SDK consumer smoke build failed.' }
 
             if (-not (Test-Path -LiteralPath $mergedManifest) -or
@@ -191,7 +191,7 @@ try {
             (Get-Item -LiteralPath (Join-Path $msixWorkDir 'App' 'AppxFragment.xml')).LastWriteTimeUtc = [DateTime]::UtcNow.AddSeconds(2)
             & dotnet msbuild $msixProj -nologo `
                 "-p:Configuration=$Configuration" `
-                '-t:MergeAppxManifest;ValidateAppxManifest;GenerateMsixAppInstaller'
+                '-t:MergeAppxManifest;ExpandAppxResources;ValidateAppxManifest;GenerateMsixAppInstaller'
             if ($LASTEXITCODE -ne 0) { throw 'MSIX SDK incremental rebuild after fragment touch failed.' }
 
             if ((Get-Item -LiteralPath $mergedManifest).LastWriteTimeUtc -le $t1Manifest -or
@@ -210,8 +210,8 @@ try {
             }
 
             $manifestContent = Get-Content -LiteralPath $mergedManifest -Raw
-            if ($manifestContent -notmatch 'Id="SmokeApp"' -or $manifestContent -notmatch 'Version="2\.1\.3\.0"' -or $manifestContent -notmatch '<DisplayName>MSIX Smoke Package</DisplayName>') {
-                throw 'Merged AppxManifest.xml did not contain expected fragment Application, auto-derived version, and substituted token.'
+            if ($manifestContent -notmatch 'Id="SmokeApp"' -or $manifestContent -notmatch 'Version="2\.1\.3\.0"' -or $manifestContent -notmatch '<DisplayName>MSIX Smoke Package</DisplayName>' -or $manifestContent -notmatch 'Language="fr-FR"' -or $manifestContent -match 'x-generate') {
+                throw 'Merged AppxManifest.xml did not contain expected fragment Application, auto-derived version, substituted token, and expanded x-generate languages.'
             }
 
             # Verify CleanMsixLayout removes layout, appinstaller, stamps, and caches

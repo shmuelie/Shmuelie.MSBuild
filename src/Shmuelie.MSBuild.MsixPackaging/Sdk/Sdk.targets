@@ -23,6 +23,7 @@
     <_MsixSdkTasksAssembly Condition="'$(_MsixSdkTasksAssembly)' == ''">$(MSBuildThisFileDirectory)..\tasks\netstandard2.0\Shmuelie.MSBuild.MsixPackaging.dll</_MsixSdkTasksAssembly>
   </PropertyGroup>
 
+  <UsingTask TaskName="Shmuelie.MSBuild.MsixPackaging.Tasks.ExpandAppxResources" AssemblyFile="$(_MsixSdkTasksAssembly)" />
   <UsingTask TaskName="Shmuelie.MSBuild.MsixPackaging.Tasks.MergeAppxFragments" AssemblyFile="$(_MsixSdkTasksAssembly)" />
   <UsingTask TaskName="Shmuelie.MSBuild.MsixPackaging.Tasks.ResolveMsixPublishItems" AssemblyFile="$(_MsixSdkTasksAssembly)" />
   <UsingTask TaskName="Shmuelie.MSBuild.MsixPackaging.Tasks.ValidateAppxManifest" AssemblyFile="$(_MsixSdkTasksAssembly)" />
@@ -103,12 +104,13 @@
        Individual targets can also be invoked directly.
        ============================================================ -->
   <PropertyGroup>
-    <!-- Full pipeline (default): build, merge, copy assets, validate, index, pack, sign -->
+    <!-- Full pipeline (default): build, merge, copy assets, expand resources, validate, index, pack, sign -->
     <_BuildMsixCoreDependsOn>
       PublishToLayout;
       DiscoverAppxFragments;
       MergeAppxManifest;
       CopyMsixAssets;
+      ExpandAppxResources;
       ValidateAppxManifest;
       GenerateResourceIndex
     </_BuildMsixCoreDependsOn>
@@ -363,19 +365,19 @@
   <Target Name="CopyMsixAssets">
     <Message Text="Copying MSIX assets to layout..." Importance="high" />
 
-    <!-- Package-level images (StoreLogo, etc.) -->
+    <!-- Package-level images (StoreLogo, qualified scale/theme/lang assets, etc.) -->
     <ItemGroup>
-      <_PackageImage Include="$(MsixPackageImagesDir)\*.png" Condition="Exists('$(MsixPackageImagesDir)')" />
+      <_PackageImage Include="$(MsixPackageImagesDir)\**\*.png;$(MsixPackageImagesDir)\**\*.jpg;$(MsixPackageImagesDir)\**\*.jpeg;$(MsixPackageImagesDir)\**\*.svg" Condition="Exists('$(MsixPackageImagesDir)')" />
     </ItemGroup>
     <Copy SourceFiles="@(_PackageImage)"
-          DestinationFolder="$(MsixLayoutDir)\Images"
+          DestinationFiles="@(_PackageImage->'$(MsixLayoutDir)\Images\%(RecursiveDir)%(Filename)%(Extension)')"
           SkipUnchangedFiles="true"
           Condition="'@(_PackageImage)' != ''" />
 
-    <!-- Per-project images from MsixImages/ directories -->
+    <!-- Per-project images from MsixImages/ directories (preserving qualified subdirectories) -->
     <ItemGroup>
       <_MsixImageDir Include="@(ProjectReference->'%(RootDir)%(Directory)MsixImages')" />
-      <_DiscoveredMsixImage Include="%(_MsixImageDir.Identity)\**\*.png" Condition="Exists('%(_MsixImageDir.Identity)')" />
+      <_DiscoveredMsixImage Include="%(_MsixImageDir.Identity)\**\*.png;%(_MsixImageDir.Identity)\**\*.jpg;%(_MsixImageDir.Identity)\**\*.jpeg;%(_MsixImageDir.Identity)\**\*.svg" Condition="Exists('%(_MsixImageDir.Identity)')" />
     </ItemGroup>
     <Copy SourceFiles="@(_DiscoveredMsixImage)"
           DestinationFiles="@(_DiscoveredMsixImage->'$(MsixLayoutDir)\Images\%(RecursiveDir)%(Filename)%(Extension)')"
@@ -392,17 +394,35 @@
   </Target>
 
   <!-- ============================================================
+       Target: ExpandAppxResources
+       Discovers MRT-qualified assets/.resw/.pri files and expands
+       <Resource Language="x-generate" /> in AppxManifest.xml.
+       ============================================================ -->
+  <Target Name="ExpandAppxResources">
+    <ExpandAppxResources
+      ManifestPath="$(MsixLayoutDir)\AppxManifest.xml"
+      LayoutDir="$(MsixLayoutDir)"
+      DefaultLanguage="$(MsixPriDefaultLanguage)">
+      <Output TaskParameter="DiscoveredLanguages" ItemName="_MsixDiscoveredLanguages" />
+      <Output TaskParameter="DiscoveredScales" ItemName="_MsixDiscoveredScales" />
+      <Output TaskParameter="DiscoveredDxFeatureLevels" ItemName="_MsixDiscoveredDxfls" />
+      <Output TaskParameter="ExistingPriFiles" ItemName="_MsixExistingPriFiles" />
+      <Output TaskParameter="HasQualifiedResources" PropertyName="_MsixHasQualifiedResources" />
+    </ExpandAppxResources>
+  </Target>
+
+  <!-- ============================================================
        Target: _PrepareResourceIndex / GenerateResourceIndex
        Runs MakePri.exe incrementally to create resources.pri for localized assets.
        ============================================================ -->
-  <Target Name="_PrepareResourceIndex">
+  <Target Name="_PrepareResourceIndex" DependsOnTargets="ExpandAppxResources">
     <ItemGroup>
       <_ReswFile Include="$(MsixLayoutDir)\**\*.resw" />
     </ItemGroup>
 
     <PropertyGroup>
       <_RunMakePri Condition="'$(MsixResourceIndexEnabled)' == 'true'">true</_RunMakePri>
-      <_RunMakePri Condition="'$(MsixResourceIndexEnabled)' == 'auto' AND '@(_ReswFile)' != ''">true</_RunMakePri>
+      <_RunMakePri Condition="'$(MsixResourceIndexEnabled)' == 'auto' AND ('@(_ReswFile)' != '' OR '$(_MsixHasQualifiedResources)' == 'true')">true</_RunMakePri>
       <_RunMakePri Condition="'$(MsixResourceIndexEnabled)' == 'false'">false</_RunMakePri>
       <_RunMakePri Condition="'$(_RunMakePri)' == ''">false</_RunMakePri>
 
@@ -411,12 +431,13 @@
       <_GeneratePriConfig Condition="'$(_RunMakePri)' == 'true' AND '$(MsixPriConfigPath)' == ''">true</_GeneratePriConfig>
     </PropertyGroup>
 
-    <Message Text="Resource indexing skipped (no .resw files found in layout)" Importance="normal"
+    <Message Text="Resource indexing skipped (no .resw, .pri, or qualified MRT assets found in layout)" Importance="normal"
              Condition="'$(_RunMakePri)' == 'false' AND '$(MsixResourceIndexEnabled)' == 'auto'" />
 
     <ItemGroup Condition="'$(_RunMakePri)' == 'true'">
       <_MsixPriInputs Include="$(MsixLayoutDir)\AppxManifest.xml" />
       <_MsixPriInputs Include="@(_ReswFile)" />
+      <_MsixPriInputs Include="@(_MsixExistingPriFiles)" />
       <_MsixPriInputs Include="$(MsixPriConfigPath)" Condition="'$(MsixPriConfigPath)' != '' AND Exists('$(MsixPriConfigPath)')" />
     </ItemGroup>
   </Target>
@@ -435,6 +456,16 @@
     <MakeDir Directories="$(IntermediateOutputPath)" />
     <Exec Command="&quot;$(_MakePriPath)&quot; createconfig /cf &quot;$(_PriConfigPath)&quot; /dq &quot;$(MsixPriDefaultLanguage)&quot; /o"
           Condition="'$(_GeneratePriConfig)' == 'true'" />
+
+    <!-- Patch priconfig.xml for referenced .pri merging and optional split resource packages -->
+    <ExpandAppxResources
+      ManifestPath="$(MsixLayoutDir)\AppxManifest.xml"
+      LayoutDir="$(MsixLayoutDir)"
+      DefaultLanguage="$(MsixPriDefaultLanguage)"
+      PriConfigPath="$(_PriConfigPath)"
+      MergeReferencedPriFiles="$(MsixMergeReferencedPriFiles)"
+      AutoResourcePackageQualifiers="$(_MsixSplitResourceQualifiers)"
+      Condition="'$(_GeneratePriConfig)' == 'true'" />
 
     <!-- Generate resources.pri -->
     <Message Text="Generating resources.pri from layout..." Importance="high" />
@@ -563,6 +594,7 @@
         MsixLayoutDir=$(_MsixBundleRoot)\%(_MsixBundleArch.Identity)\MsixLayout;
         MsixOutputDir=$(_MsixBundlePackagesDir);
         MsixFileName=$(MsixFileName)-%(_MsixBundleArch.Identity);
+        _MsixSplitResourceQualifiers=$(MsixBundleAutoResourcePackageQualifiers);
         MsixSigningEnabled=false;
         MsixSymbolPackageEnabled=false;
         MsixAppInstallerEnabled=false;
@@ -588,6 +620,18 @@
     <Copy SourceFiles="@(_MsixRepresentativeLayout)"
           DestinationFiles="@(_MsixRepresentativeLayout->'$(MsixLayoutDir)\%(RecursiveDir)%(Filename)%(Extension)')"
           SkipUnchangedFiles="true" />
+
+    <!-- Pack any split resource packages emitted by MakePri when MsixBundleAutoResourcePackageQualifiers is set -->
+    <ItemGroup Condition="'$(MsixBundleAutoResourcePackageQualifiers)' != ''">
+      <_MsixSplitResourceMap Include="$(_MsixBundleRoot)\$(_MsixFirstArch)\MsixLayout\resources.*.map.txt" />
+    </ItemGroup>
+    <WinAppSdkMakeAppxPack
+        Condition="'@(_MsixSplitResourceMap)' != ''"
+        MakeAppxExeFullPath="$(_MakeAppxPath)"
+        FileMap="%(_MsixSplitResourceMap.FullPath)"
+        Output="$(_MsixBundlePackagesDir)\$(MsixFileName).%(_MsixSplitResourceMap.Filename)$(MsixPackageExtension)"
+        HashAlgorithmId="$(MsixHashAlgorithmId)"
+        ResourcePack="true" />
 
     <PropertyGroup>
       <_MsixBundleExtraArgs></_MsixBundleExtraArgs>
@@ -645,7 +689,7 @@
        _PackOneArchitecture with per-architecture global property overrides.
        ============================================================ -->
   <Target Name="_PackArchitecture"
-          DependsOnTargets="PublishToLayout;DiscoverAppxFragments;MergeAppxManifest;CopyMsixAssets;ValidateAppxManifest;GenerateResourceIndex;PackMsix" />
+          DependsOnTargets="PublishToLayout;DiscoverAppxFragments;MergeAppxManifest;CopyMsixAssets;ExpandAppxResources;ValidateAppxManifest;GenerateResourceIndex;PackMsix" />
 
   <!-- ============================================================
        Target: GenerateMsixSymbolPackage (opt-in)

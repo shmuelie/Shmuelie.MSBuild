@@ -46,9 +46,11 @@ Complete MSBuild reference for `Shmuelie.MSBuild.MsixPackaging`. For the compile
 
 | Property | Default | Description |
 | --- | --- | --- |
-| `MsixResourceIndexEnabled` | `auto` | Controls `MakePri.exe`: `auto` (run if `.resw` files exist), `true`, or `false`. |
+| `MsixResourceIndexEnabled` | `auto` | Controls `MakePri.exe`: `auto` (runs if `.resw`, referenced `.pri`, or MRT-qualified assets exist), `true`, or `false`. |
 | `MsixPriConfigPath` | *(empty)* | Optional custom `priconfig.xml` path; auto-generated when empty. |
-| `MsixPriDefaultLanguage` | `en-US` | Default language qualifier used when generating `priconfig.xml`. |
+| `MsixPriDefaultLanguage` | `en-US` | Default language qualifier used for `priconfig.xml` and placed first when expanding `<Resource Language="x-generate" />`. |
+| `MsixMergeReferencedPriFiles` | `true` | Adds `<indexer-config type="PRI" />` to generated `priconfig.xml` so `.pri` files from referenced projects merge into `resources.pri`. |
+| `MsixBundleAutoResourcePackageQualifiers` | *(empty)* | Optional pipe-separated qualifiers (for example `Language\|Scale\|DXFeatureLevel`) to generate and pack split resource packages in bundle mode. |
 
 ### Deployment & Dev Loop
 
