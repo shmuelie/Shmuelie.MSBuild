@@ -18,6 +18,17 @@ Complete MSBuild reference for `Shmuelie.MSBuild.MsixPackaging`. For the compile
 | `MsixTargetArchitecture` | *(empty)* | Optional architecture (`x64`, `x86`, `arm64`) stamped into `Identity/@ProcessorArchitecture`. |
 | `MsixHashAlgorithmId` | `SHA256` | Hash algorithm used for packing and signing. |
 
+### Publishing
+
+| Property | Default | Description |
+| --- | --- | --- |
+| `MsixRuntimeIdentifier` | *(empty)* | Optional RuntimeIdentifier (for example `win-x64` or `win-arm64`) used when publishing referenced projects in single-package mode. |
+| `MsixSelfContained` | `false` | Default `SelfContained` value passed when publishing referenced projects. |
+| `MsixPublishSingleFile` | `false` | Default `PublishSingleFile` value passed when publishing referenced projects (omitted when `PublishAot=true`). |
+| `MsixPublishReadyToRun` | *(empty)* | Optional default `PublishReadyToRun` value passed when publishing referenced projects. |
+| `MsixPublishTrimmed` | *(empty)* | Optional default `PublishTrimmed` value passed when publishing referenced projects. |
+| `MsixPublishAot` | *(empty)* | Optional default `PublishAot` value passed when publishing referenced projects (implies `SelfContained=true` unless overridden). |
+
 ### Resource Indexing (PRI)
 
 | Property | Default | Description |
@@ -83,7 +94,10 @@ Complete MSBuild reference for `Shmuelie.MSBuild.MsixPackaging`. For the compile
 
 | Item | Metadata | Description |
 | --- | --- | --- |
-| `ProjectReference` | `LayoutDir` | Publishes the referenced project into `$(MsixLayoutDir)\$(LayoutDir)\` and discovers `<ProjectDir>\$(AppxFragmentFileName)` and `<ProjectDir>\MsixImages\*.png`. |
+| `ProjectReference` | `LayoutDir` | Destination subdirectory inside `$(MsixLayoutDir)` (use `.` for the package root). Also discovers `<ProjectDir>\$(AppxFragmentFileName)` and `<ProjectDir>\MsixImages\*.png`. |
+| `ProjectReference` | `SelfContained`, `PublishSingleFile`, `PublishReadyToRun`, `PublishTrimmed`, `PublishAot`, `RuntimeIdentifier`, `TargetFramework`, `AdditionalProperties` | Optional per-project overrides forwarded to `Publish` (or `Build`). |
+| `ProjectReference` | `IgnoreBundleRuntimeIdentifier` | Set to `true` to keep the item's `RuntimeIdentifier` even during multi-architecture bundle builds. |
+| `ProjectReference` | `PublishTarget` | Target to invoke (`Publish` by default for managed projects, `Build` automatically for `.vcxproj`, or `Build` to stage build outputs directly; `None` skips staging). |
 | `MsixContent` | `PackagePath` | Copies arbitrary content files into `$(MsixLayoutDir)\$(PackagePath)`. |
 
 ## Targets
