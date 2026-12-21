@@ -11,6 +11,7 @@
 
   <ItemGroup>
     <MsixManifestToken Include="SmokeDisplayName" Value="MSIX Smoke Package" />
+    <MsixContent Include="Strings\fr-FR\Resources.resw" PackagePath="Strings\fr-FR\Resources.resw" />
     <ProjectReference Include="App\App.csproj" LayoutDir="." />
     <ProjectReference Include="Helper\Helper.csproj" LayoutDir="Helper" PublishTarget="Build" />
   </ItemGroup>

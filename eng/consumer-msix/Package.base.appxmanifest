@@ -12,7 +12,7 @@
   <Dependencies>
     <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.26100.0" />
   </Dependencies>
-  <Resources><Resource Language="en-us" /></Resources>
+  <Resources><Resource Language="x-generate" /></Resources>
   <Applications>
     <!-- APPX_FRAGMENTS_INSERTED_HERE -->
   </Applications>
