@@ -181,8 +181,8 @@ try {
         }
     }
     $manifestContent = Get-Content -LiteralPath $mergedManifest -Raw
-    if ($manifestContent -notmatch 'Id="SmokeApp"' -or $manifestContent -notmatch 'Version="2\.1\.0\.0"') {
-        throw 'Merged AppxManifest.xml did not contain expected fragment Application and stamped version.'
+    if ($manifestContent -notmatch 'Id="SmokeApp"' -or $manifestContent -notmatch 'Version="2\.1\.3\.0"' -or $manifestContent -notmatch '<DisplayName>MSIX Smoke Package</DisplayName>') {
+        throw 'Merged AppxManifest.xml did not contain expected fragment Application, auto-derived version, and substituted token.'
     }
     Write-Host 'MSIX SDK consumer smoke test passed (Shmuelie.MSBuild.MsixPackaging).'
     Write-Host 'All package inspections and isolated consumer smoke tests passed.'

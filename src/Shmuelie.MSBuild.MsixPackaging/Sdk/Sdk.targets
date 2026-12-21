@@ -114,9 +114,10 @@
     </_BuildMsixCoreDependsOn>
 
     <!-- Bundle output and the primary artifact downstream targets (sign/appinstaller) act on. -->
-    <MsixBundleOutput Condition="'$(MsixBundleOutput)' == ''">$(MsixOutputDir)\$(MsixFileName).msixbundle</MsixBundleOutput>
+    <MsixBundleOutput Condition="'$(MsixBundleOutput)' == ''">$(MsixOutputDir)\$(MsixFileName)$(MsixBundleExtension)</MsixBundleOutput>
     <_MsixPrimaryPackage Condition="'$(MsixBundleEnabled)' == 'true'">$(MsixBundleOutput)</_MsixPrimaryPackage>
-    <_MsixPrimaryPackage Condition="'$(_MsixPrimaryPackage)' == ''">$(MsixOutputDir)\$(MsixFileName).msix</_MsixPrimaryPackage>
+    <_MsixPrimaryPackage Condition="'$(_MsixPrimaryPackage)' == ''">$(MsixOutputDir)\$(MsixFileName)$(MsixPackageExtension)</_MsixPrimaryPackage>
+    <MsixRevisionFilePath Condition="'$(MsixRevisionFilePath)' == ''">$(IntermediateOutputPath)$(MsixFileName).revision.txt</MsixRevisionFilePath>
 
     <!-- Bundle mode: build every architecture, bundle, then symbol/sign/appinstaller/upload. -->
     <BuildMsixDependsOn Condition="'$(MsixBundleEnabled)' == 'true'">
@@ -263,12 +264,24 @@
     <Warning Text="No $(AppxFragmentFileName) files found in any project reference directory."
              Condition="'@(_DiscoveredFragment)' == ''" />
 
+    <PropertyGroup>
+      <_MsixSourceVersion Condition="'$(VersionPrefix)' != ''">$(VersionPrefix)</_MsixSourceVersion>
+      <_MsixSourceVersion Condition="'$(_MsixSourceVersion)' == ''">$(Version)</_MsixSourceVersion>
+    </PropertyGroup>
+
     <MergeAppxFragments
       BaseManifestPath="$(BaseAppxManifest)"
       FragmentPaths="@(_DiscoveredFragment)"
       OutputPath="$(MsixLayoutDir)\AppxManifest.xml"
       PackageVersion="$(MsixPackageVersion)"
-      TargetArchitecture="$(MsixTargetArchitecture)" />
+      SourceVersion="$(_MsixSourceVersion)"
+      AutoDeriveVersion="$(MsixAutoDeriveVersion)"
+      AutoIncrementRevision="$(MsixAutoIncrementRevision)"
+      RevisionFilePath="$(MsixRevisionFilePath)"
+      ManifestTokens="@(MsixManifestToken)"
+      TargetArchitecture="$(MsixTargetArchitecture)">
+      <Output TaskParameter="EffectivePackageVersion" PropertyName="_MsixResolvedPackageVersion" />
+    </MergeAppxFragments>
   </Target>
 
   <!-- ============================================================
@@ -378,19 +391,27 @@
     </ItemGroup>
     <PropertyGroup>
       <_MsixMapFile>$(IntermediateOutputPath)$(MsixFileName).map.txt</_MsixMapFile>
+      <_MsixPackOutput>$(MsixOutputDir)\$(MsixFileName)$(MsixPackageExtension)</_MsixPackOutput>
+      <_MsixMakeAppxParams></_MsixMakeAppxParams>
+      <_MsixMakeAppxParams Condition="'$(MsixUncompressed)' == 'true'">$(_MsixMakeAppxParams) /nc</_MsixMakeAppxParams>
+      <_MsixMakeAppxParams Condition="'$(MsixSkipSemanticValidation)' == 'true'">$(_MsixMakeAppxParams) /nv</_MsixMakeAppxParams>
+      <_MsixMakeAppxParams Condition="'$(MsixMakeAppxAdditionalParameters)' != ''">$(_MsixMakeAppxParams) $(MsixMakeAppxAdditionalParameters)</_MsixMakeAppxParams>
+      <_MsixMakeAppxParams>$(_MsixMakeAppxParams.Trim())</_MsixMakeAppxParams>
     </PropertyGroup>
     <WriteLinesToFile File="$(_MsixMapFile)" Lines="[Files]" Overwrite="true" />
     <WriteLinesToFile File="$(_MsixMapFile)" Lines="@(_MsixMapLine)" Overwrite="false" />
 
-    <Message Text="Packing MSIX: $(MsixOutputDir)\$(MsixFileName).msix" Importance="high" />
+    <Message Text="Packing MSIX: $(_MsixPackOutput)" Importance="high" />
 
     <WinAppSdkMakeAppxPack
         MakeAppxExeFullPath="$(_MakeAppxPath)"
         FileMap="$(_MsixMapFile)"
-        Output="$(MsixOutputDir)\$(MsixFileName).msix"
-        HashAlgorithmId="$(MsixHashAlgorithmId)" />
+        Output="$(_MsixPackOutput)"
+        HashAlgorithmId="$(MsixHashAlgorithmId)"
+        EncryptAppxPackage="$(MsixEncryptPackage)"
+        Parameters="$(_MsixMakeAppxParams)" />
 
-    <Message Text="MSIX package created: $(MsixOutputDir)\$(MsixFileName).msix" Importance="high" />
+    <Message Text="MSIX package created: $(_MsixPackOutput)" Importance="high" />
   </Target>
 
   <!-- ============================================================
@@ -458,8 +479,15 @@
           DestinationFiles="@(_MsixRepresentativeLayout->'$(MsixLayoutDir)\%(RecursiveDir)%(Filename)%(Extension)')"
           SkipUnchangedFiles="true" />
 
+    <PropertyGroup>
+      <_MsixBundleExtraArgs></_MsixBundleExtraArgs>
+      <_MsixBundleExtraArgs Condition="'$(MsixUncompressed)' == 'true'">$(_MsixBundleExtraArgs) /nc</_MsixBundleExtraArgs>
+      <_MsixBundleExtraArgs Condition="'$(MsixSkipSemanticValidation)' == 'true'">$(_MsixBundleExtraArgs) /nv</_MsixBundleExtraArgs>
+      <_MsixBundleExtraArgs Condition="'$(MsixMakeAppxAdditionalParameters)' != ''">$(_MsixBundleExtraArgs) $(MsixMakeAppxAdditionalParameters)</_MsixBundleExtraArgs>
+    </PropertyGroup>
+
     <Message Text="Bundling MSIX: $(MsixBundleOutput)" Importance="high" />
-    <Exec Command="&quot;$(_MakeAppxPath)&quot; bundle /d &quot;$(_MsixBundlePackagesDir)&quot; /p &quot;$(MsixBundleOutput)&quot; /o" />
+    <Exec Command="&quot;$(_MakeAppxPath)&quot; bundle /d &quot;$(_MsixBundlePackagesDir)&quot; /p &quot;$(MsixBundleOutput)&quot; /o$(_MsixBundleExtraArgs)" />
     <Message Text="MSIX bundle created: $(MsixBundleOutput)" Importance="high" />
   </Target>
 
@@ -548,8 +576,8 @@
       <_AppInstallerNs>&lt;Namespace Prefix='appx' Uri='http://schemas.microsoft.com/appx/manifest/foundation/windows10' /&gt;</_AppInstallerNs>
       <MsixAppInstallerOutput Condition="'$(MsixAppInstallerOutput)' == ''">$(MsixOutputDir)\$(MsixFileName).appinstaller</MsixAppInstallerOutput>
       <_AppInstallerIsBundle Condition="'$(MsixBundleEnabled)' == 'true'">true</_AppInstallerIsBundle>
-      <_AppInstallerPkgFile Condition="'$(_AppInstallerIsBundle)' == 'true'">$(MsixFileName).msixbundle</_AppInstallerPkgFile>
-      <_AppInstallerPkgFile Condition="'$(_AppInstallerPkgFile)' == ''">$(MsixFileName).msix</_AppInstallerPkgFile>
+      <_AppInstallerPkgFile Condition="'$(_AppInstallerIsBundle)' == 'true'">$(MsixFileName)$(MsixBundleExtension)</_AppInstallerPkgFile>
+      <_AppInstallerPkgFile Condition="'$(_AppInstallerPkgFile)' == ''">$(MsixFileName)$(MsixPackageExtension)</_AppInstallerPkgFile>
     </PropertyGroup>
 
     <!-- Read identity from the merged manifest. -->
@@ -599,8 +627,8 @@
        file is not required.
        ============================================================ -->
   <PropertyGroup>
-    <_MsixUseTestCert Condition="'$(MsixSigningEnabled)' == 'true' AND '$(MsixGenerateTestCertificate)' == 'true' AND '$(MsixCertificatePath)' == '' AND '$(MsixAzureCodeSigningEnabled)' != 'true' AND '$(MsixAzureKeyVaultEnabled)' != 'true'">true</_MsixUseTestCert>
-    <_MsixSignReady Condition="'$(MsixSigningEnabled)' == 'true' AND ('$(MsixCertificatePath)' != '' OR '$(_MsixUseTestCert)' == 'true' OR '$(MsixAzureCodeSigningEnabled)' == 'true' OR '$(MsixAzureKeyVaultEnabled)' == 'true')">true</_MsixSignReady>
+    <_MsixUseTestCert Condition="'$(MsixSigningEnabled)' == 'true' AND '$(MsixGenerateTestCertificate)' == 'true' AND '$(MsixCertificatePath)' == '' AND '$(MsixCertificateThumbprint)' == '' AND '$(MsixAzureCodeSigningEnabled)' != 'true' AND '$(MsixAzureKeyVaultEnabled)' != 'true'">true</_MsixUseTestCert>
+    <_MsixSignReady Condition="'$(MsixSigningEnabled)' == 'true' AND ('$(MsixCertificatePath)' != '' OR '$(MsixCertificateThumbprint)' != '' OR '$(_MsixUseTestCert)' == 'true' OR '$(MsixAzureCodeSigningEnabled)' == 'true' OR '$(MsixAzureKeyVaultEnabled)' == 'true')">true</_MsixSignReady>
   </PropertyGroup>
 
   <!-- ============================================================
@@ -660,11 +688,11 @@
     <Message Text="Signing MSIX: $(_MsixPrimaryPackage)" Importance="high" />
 
     <!-- Validate the manifest Publisher matches the signing certificate (skipped for Azure modes). -->
-    <ItemGroup Condition="'$(MsixValidateSigningCertificate)' == 'true' AND '$(_MsixSignCertFile)' != '' AND '$(MsixAzureCodeSigningEnabled)' != 'true' AND '$(MsixAzureKeyVaultEnabled)' != 'true'">
+    <ItemGroup Condition="'$(MsixValidateSigningCertificate)' == 'true' AND ('$(_MsixSignCertFile)' != '' OR '$(MsixCertificateThumbprint)' != '') AND '$(MsixAzureCodeSigningEnabled)' != 'true' AND '$(MsixAzureKeyVaultEnabled)' != 'true'">
       <_MsixMergedManifest Include="$(MsixLayoutDir)\AppxManifest.xml" />
     </ItemGroup>
     <WinAppSdkValidateSigningCertificate
-        Condition="'@(_MsixMergedManifest)' != ''"
+        Condition="'@(_MsixMergedManifest)' != '' AND '$(_MsixSignCertFile)' != ''"
         CertificateFile="$(_MsixSignCertFile)"
         CertificatePassword="$(_MsixSignCertPassword)" />
     <WinAppSdkValidatePublisherName
@@ -673,6 +701,7 @@
         EnableSigningChecks="true"
         CertificateFile="$(_MsixSignCertFile)"
         CertificatePassword="$(_MsixSignCertPassword)"
+        CertificateThumbprint="$(MsixCertificateThumbprint)"
         AppxManifest="@(_MsixMergedManifest)" />
 
     <WinAppSdkSignAppxPackage
@@ -680,6 +709,7 @@
         SignAppxPackageExeFullPath="$(_SignToolPath)"
         CertificateFile="$(_MsixSignCertFile)"
         CertificatePassword="$(_MsixSignCertPassword)"
+        CertificateThumbprint="$(MsixCertificateThumbprint)"
         TempCertificateFilePath="$(IntermediateOutputPath)$(MsixFileName).signing.cer"
         HashAlgorithmId="$(MsixHashAlgorithmId)"
         SigningTimestampServerUrl="$(MsixTimestampUrl)"
@@ -710,7 +740,7 @@
           IgnoreExitCode="true"
           Condition="'$(MsixDeployOnBuild)' == 'true'" />
     <RemoveDir Directories="$(MsixLayoutDir)" />
-    <Delete Files="$(MsixOutputDir)\$(MsixFileName).msix" Condition="Exists('$(MsixOutputDir)\$(MsixFileName).msix')" />
+    <Delete Files="$(MsixOutputDir)\$(MsixFileName)$(MsixPackageExtension)" Condition="Exists('$(MsixOutputDir)\$(MsixFileName)$(MsixPackageExtension)')" />
     <Message Text="Cleaned MSIX layout and output" Importance="high" />
   </Target>
 
@@ -731,11 +761,11 @@
        Auto-installs the built MSIX during build (deploy-on-build).
        ============================================================ -->
   <Target Name="DeployMsixInstall">
-    <Error Text="MSIX not found: $(MsixOutputDir)\$(MsixFileName).msix"
-           Condition="!Exists('$(MsixOutputDir)\$(MsixFileName).msix')" />
+    <Error Text="MSIX not found: $(MsixOutputDir)\$(MsixFileName)$(MsixPackageExtension)"
+           Condition="!Exists('$(MsixOutputDir)\$(MsixFileName)$(MsixPackageExtension)')" />
     <Message Text="Installing MSIX package..." Importance="high" />
-    <Exec Command="powershell -NoProfile -Command &quot;Add-AppxPackage -Path '$(MsixOutputDir)\$(MsixFileName).msix' -ForceApplicationShutdown&quot;" />
-    <Message Text="  Installed $(MsixFileName).msix" Importance="high" />
+    <Exec Command="powershell -NoProfile -Command &quot;Add-AppxPackage -Path '$(MsixOutputDir)\$(MsixFileName)$(MsixPackageExtension)' -ForceApplicationShutdown&quot;" />
+    <Message Text="  Installed $(MsixFileName)$(MsixPackageExtension)" Importance="high" />
   </Target>
 
   <!-- ============================================================
@@ -743,10 +773,10 @@
        Invoke with: dotnet msbuild -t:InstallMsix
        ============================================================ -->
   <Target Name="InstallMsix">
-    <Error Text="MSIX not found: $(MsixOutputDir)\$(MsixFileName).msix. Run a build first."
-           Condition="!Exists('$(MsixOutputDir)\$(MsixFileName).msix')" />
-    <Exec Command="powershell -NoProfile -Command &quot;Add-AppxPackage -Path '$(MsixOutputDir)\$(MsixFileName).msix' -ForceApplicationShutdown&quot;" />
-    <Message Text="Installed $(MsixFileName).msix" Importance="high" />
+    <Error Text="MSIX not found: $(MsixOutputDir)\$(MsixFileName)$(MsixPackageExtension). Run a build first."
+           Condition="!Exists('$(MsixOutputDir)\$(MsixFileName)$(MsixPackageExtension)')" />
+    <Exec Command="powershell -NoProfile -Command &quot;Add-AppxPackage -Path '$(MsixOutputDir)\$(MsixFileName)$(MsixPackageExtension)' -ForceApplicationShutdown&quot;" />
+    <Message Text="Installed $(MsixFileName)$(MsixPackageExtension)" Importance="high" />
   </Target>
 
   <!-- ============================================================

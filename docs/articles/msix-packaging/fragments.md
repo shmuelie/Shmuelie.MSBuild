@@ -73,10 +73,19 @@ Structured child elements are routed automatically by element name:
 > [!NOTE]
 > Common MSIX XML namespace prefixes (`uap`, `uap3`, `uap5`, `desktop`, `desktop6`, `rescap`) are pre-declared while parsing structured fragments, so fragment files do not need redundant `xmlns:*` attributes as long as `Package.base.appxmanifest` declares those prefixes on `<Package>`.
 
-## Version & Architecture Stamping
+## Version, Architecture Stamping & Token Substitution
 
 - **`MsixPackageVersion`**: When set, must be a four-part numeric version (`Major.Minor.Build.Revision`, each `0..65535`). Replaces `Identity/@Version` in the merged manifest.
+- **`MsixAutoDeriveVersion`**: Opt-in (`false` by default). When `true` and `MsixPackageVersion` is unset, derives a four-part version from MSBuild `<VersionPrefix>` / `<Version>` (for example `1.2.3-rc.1` -> `1.2.3.0`).
+- **`MsixAutoIncrementRevision`**: Opt-in (`false` by default). Automatically increments the fourth version segment across builds using `MsixRevisionFilePath`.
 - **`MsixTargetArchitecture`**: When set (for example `x64`, `x86`, `arm64`, or automatically per architecture during bundle builds), replaces `Identity/@ProcessorArchitecture`.
+- **`MsixManifestToken`**: Replaces `$(Name)` and `$Name$` placeholders in the merged manifest:
+
+```xml
+<ItemGroup>
+  <MsixManifestToken Include="DisplayName" Value="My App Suite" />
+</ItemGroup>
+```
 
 ## Manifest Validation
 

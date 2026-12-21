@@ -196,4 +196,93 @@ public sealed class MergeAppxFragmentsTests : IDisposable
         };
         Assert.False(invalidVersionTask.Execute());
     }
+
+    [Theory]
+    [InlineData("1.2", "1.2.0.0")]
+    [InlineData("1.2.3", "1.2.3.0")]
+    [InlineData("1.2.3-preview.1", "1.2.3.0")]
+    [InlineData("1.2.3+deadbeef", "1.2.3.0")]
+    [InlineData("1.2.3.4", "1.2.3.4")]
+    public void TryNormalizeToFourPartVersion_NormalizesValidInputs(string input, string expected)
+    {
+        Assert.True(MergeAppxFragments.TryNormalizeToFourPartVersion(input, out string actual));
+        Assert.Equal(expected, actual);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("1.2.3.4.5")]
+    [InlineData("1.2.abc")]
+    [InlineData("70000.0.0.0")]
+    public void TryNormalizeToFourPartVersion_RejectsInvalidInputs(string input)
+    {
+        Assert.False(MergeAppxFragments.TryNormalizeToFourPartVersion(input, out _));
+    }
+
+    [Fact]
+    public void Execute_AutoDerivesVersion_IncrementsRevision_AndSubstitutesTokens()
+    {
+        string basePath = Path.Combine(tempDir, "base.xml");
+        string outputPath = Path.Combine(tempDir, "out.xml");
+        string revisionFile = Path.Combine(tempDir, "rev.txt");
+        File.WriteAllText(basePath, """
+            <Package>
+              <Identity Name="$(PkgName)" Publisher="CN=$Pub$" Version="0.0.0.0" />
+              <Applications><!-- APPX_FRAGMENTS_INSERTED_HERE --></Applications>
+            </Package>
+            """);
+
+        TaskItem nameToken = new TaskItem("PkgName");
+        nameToken.SetMetadata("Value", "MyTokenApp");
+        TaskItem pubToken = new TaskItem("Pub");
+        pubToken.SetMetadata("Value", "TokenPublisher");
+
+        MockBuildEngine engine = new MockBuildEngine();
+        MergeAppxFragments first = new MergeAppxFragments
+        {
+            BuildEngine = engine,
+            BaseManifestPath = basePath,
+            OutputPath = outputPath,
+            SourceVersion = "3.4.5-rc.1",
+            AutoDeriveVersion = true,
+            AutoIncrementRevision = true,
+            RevisionFilePath = revisionFile,
+            ManifestTokens = [nameToken, pubToken],
+        };
+
+        Assert.True(first.Execute());
+        Assert.Equal("3.4.5.0", first.EffectivePackageVersion);
+        string firstXml = File.ReadAllText(outputPath);
+        Assert.Contains("Name=\"MyTokenApp\"", firstXml, StringComparison.Ordinal);
+        Assert.Contains("Publisher=\"CN=TokenPublisher\"", firstXml, StringComparison.Ordinal);
+        Assert.Contains("Version=\"3.4.5.0\"", firstXml, StringComparison.Ordinal);
+
+        MergeAppxFragments second = new MergeAppxFragments
+        {
+            BuildEngine = engine,
+            BaseManifestPath = basePath,
+            OutputPath = outputPath,
+            SourceVersion = "3.4.5",
+            AutoDeriveVersion = true,
+            AutoIncrementRevision = true,
+            RevisionFilePath = revisionFile,
+        };
+
+        Assert.True(second.Execute());
+        Assert.Equal("3.4.5.1", second.EffectivePackageVersion);
+        Assert.Contains("Version=\"3.4.5.1\"", File.ReadAllText(outputPath), StringComparison.Ordinal);
+
+        MergeAppxFragments disabled = new MergeAppxFragments
+        {
+            BuildEngine = engine,
+            BaseManifestPath = basePath,
+            OutputPath = outputPath,
+            SourceVersion = "9.9.9",
+            AutoDeriveVersion = false,
+        };
+
+        Assert.True(disabled.Execute());
+        Assert.Null(disabled.EffectivePackageVersion);
+        Assert.Contains("Version=\"0.0.0.0\"", File.ReadAllText(outputPath), StringComparison.Ordinal);
+    }
 }
