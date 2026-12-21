@@ -1,0 +1,74 @@
+# Dev Loop, Visual Studio & Opt-In Targets
+
+`Shmuelie.MSBuild.MsixPackaging` provides a fast inner development loop in both the CLI and Visual Studio without requiring a VSIX extension.
+
+## Fast Layout Deployment
+
+For day-to-day development, set `MsixDeployOnBuild=true` with `MsixDeployMode=layout` (the default):
+
+```powershell
+dotnet build MyAppPackage.msbuildproj -p:MsixDeployOnBuild=true
+```
+
+In `layout` mode:
+- `BuildMsix` skips `PackMsix` and `SignMsix` completely.
+- `DeployMsixLayout` registers `$(MsixLayoutDir)\AppxManifest.xml` directly using `Add-AppxPackage -Register ... -ForceApplicationShutdown`.
+- Your packaged apps appear immediately in the Start Menu and App Execution Aliases work right away.
+
+To test the full packed and signed `.msix` installer on build instead, set `MsixDeployMode=msix`:
+
+```powershell
+dotnet build MyAppPackage.msbuildproj -p:MsixDeployOnBuild=true -p:MsixDeployMode=msix
+```
+
+## Visual Studio Integration
+
+### Auto-Deploy in Visual Studio
+
+When building inside Visual Studio (`BuildingInsideVisualStudio=true`) and `MsixAutoDeployInVS=true` (the default), the SDK automatically enables `MsixDeployOnBuild=true` so pressing **Build** registers the layout immediately. To disable automatic registration in Visual Studio, set:
+
+```xml
+<PropertyGroup>
+  <MsixAutoDeployInVS>false</MsixAutoDeployInVS>
+</PropertyGroup>
+```
+
+### Visual Studio Project Property Page
+
+`Sdk.props` registers `Sdk/Shmuelie.MSBuild.MsixPackaging.PropertyPage.xaml` as a `PropertyPageSchema`, adding an **MSIX Packaging** page to Visual Studio's Project Properties UI with six categories:
+
+- **Package Identity**: `MsixFileName`, `MsixPackageVersion`, `MsixTargetArchitecture`
+- **Deployment**: `MsixDeployOnBuild`, `MsixAutoDeployInVS`, `MsixDeployMode`
+- **Signing**: `MsixSigningEnabled`, `MsixCertificatePath`, `MsixGenerateTestCertificate`, `MsixValidateSigningCertificate`, `MsixTimestampUrl`
+- **Bundle**: `MsixBundleEnabled`, `MsixBundlePlatforms`, `MsixStoreUploadEnabled`
+- **Distribution**: `MsixSymbolPackageEnabled`, `MsixAppInstallerEnabled`, `MsixAppInstallerUri`
+- **Resources**: `MsixResourceIndexEnabled`, `MsixPriDefaultLanguage`
+
+Per-user settings saved in `<Project>.msbuildproj.user` are imported automatically by `Sdk.props`.
+
+## Opt-In Command-Line Targets
+
+Invoke lifecycle targets directly with `dotnet msbuild -t:<Target>`:
+
+```powershell
+# Register the unpacked layout directory without repacking
+dotnet msbuild MyAppPackage.msbuildproj -t:RegisterMsixLayout
+
+# Install the built .msix package
+dotnet msbuild MyAppPackage.msbuildproj -t:InstallMsix
+
+# Uninstall the package by MsixFileName
+dotnet msbuild MyAppPackage.msbuildproj -t:UninstallMsix
+
+# Clean layout directory, .msix output, and unregister deployed layout
+dotnet clean MyAppPackage.msbuildproj
+```
+
+## Alternative NuGet `PackageReference` Consumption
+
+While `<Project Sdk="Shmuelie.MSBuild.MsixPackaging/1.0.0">` is the recommended approach, the package also ships `build/` and `buildTransitive/` `.props` and `.targets` files that import `Sdk\Sdk.props` and `Sdk\Sdk.targets` for traditional NuGet package consumption.
+
+## Pinning Windows SDK & Build Tools Versions
+
+- **`MsixWindowsSdkVersion`**: Leave empty to auto-detect the newest installed Windows 10/11 SDK containing `MakeAppx.exe` under `Windows Kits\10\bin\10.*`, or pin an exact version such as `10.0.26100.0`.
+- **`MsixSdkBuildToolsVersion`**: Controls the version of `Microsoft.Windows.SDK.BuildTools.MSIX` restored for `MakeAppx`, `SignTool`, symbol, and Store tasks. Under Central Package Management (`ManagePackageVersionsCentrally=true`), the SDK automatically uses `VersionOverride` so you do not need to add a central `<PackageVersion>` entry.

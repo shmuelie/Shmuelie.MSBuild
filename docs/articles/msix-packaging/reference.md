@@ -1,0 +1,112 @@
+# Properties, Items & Targets Reference
+
+Complete MSBuild reference for `Shmuelie.MSBuild.MsixPackaging`. For the compiled task classes, see the [API Reference](../../api/index.md) for `Shmuelie.MSBuild.MsixPackaging.Tasks.MergeAppxFragments` and `Shmuelie.MSBuild.MsixPackaging.Tasks.ValidateAppxManifest`.
+
+## Properties
+
+### Core & Layout
+
+| Property | Default | Description |
+| --- | --- | --- |
+| `MsixFileName` | `$(MSBuildProjectName)` | Output package file name (without extension). |
+| `MsixLayoutDir` | `$(MSBuildProjectDirectory)\$(IntermediateOutputPath)MsixLayout` | Intermediate directory where published apps, assets, and merged `AppxManifest.xml` are staged. |
+| `MsixOutputDir` | `$(MSBuildProjectDirectory)\$(OutputPath)` | Directory where `.msix`, `.msixbundle`, `.msixsym`, `.appinstaller`, and `.msixupload` outputs are written. |
+| `BaseAppxManifest` | `$(MSBuildProjectDirectory)\Package.base.appxmanifest` | Path to the base manifest template containing fragment markers. |
+| `AppxFragmentFileName` | `AppxFragment.xml` | Filename searched inside each `ProjectReference` directory. |
+| `MsixPackageImagesDir` | `$(MSBuildProjectDirectory)\Images` | Directory containing package-level `.png` logos (such as `StoreLogo.png`). |
+| `MsixPackageVersion` | *(empty)* | Optional four-part numeric version (`1.2.3.0`) stamped into `Identity/@Version`. |
+| `MsixTargetArchitecture` | *(empty)* | Optional architecture (`x64`, `x86`, `arm64`) stamped into `Identity/@ProcessorArchitecture`. |
+| `MsixHashAlgorithmId` | `SHA256` | Hash algorithm used for packing and signing. |
+
+### Resource Indexing (PRI)
+
+| Property | Default | Description |
+| --- | --- | --- |
+| `MsixResourceIndexEnabled` | `auto` | Controls `MakePri.exe`: `auto` (run if `.resw` files exist), `true`, or `false`. |
+| `MsixPriConfigPath` | *(empty)* | Optional custom `priconfig.xml` path; auto-generated when empty. |
+| `MsixPriDefaultLanguage` | `en-US` | Default language qualifier used when generating `priconfig.xml`. |
+
+### Deployment & Dev Loop
+
+| Property | Default | Description |
+| --- | --- | --- |
+| `MsixDeployOnBuild` | `false` | Automatically deploy the package/layout at the end of `BuildMsix`. |
+| `MsixAutoDeployInVS` | `true` | Automatically sets `MsixDeployOnBuild=true` when `BuildingInsideVisualStudio=true`. |
+| `MsixDeployMode` | `layout` | Deployment mode: `layout` (`Add-AppxPackage -Register`, skips pack/sign) or `msix` (full pack + install). |
+
+### Signing
+
+| Property | Default | Description |
+| --- | --- | --- |
+| `MsixSigningEnabled` | `false` | Enables `SignMsix`. |
+| `MsixCertificatePath` | *(empty)* | Path to a `.pfx` code-signing certificate. |
+| `MsixCertificatePassword` | *(empty)* | Password for `MsixCertificatePath`. |
+| `MsixGenerateTestCertificate` | `false` | Generates a throwaway in-memory self-signed `.pfx` matching `Identity/@Publisher` when signing without an explicit cert or Azure signing mode. |
+| `MsixValidateSigningCertificate` | `true` | Validates certificate integrity and `Identity/@Publisher` match before signing with a `.pfx`. |
+| `MsixTimestampUrl` | *(empty)* | Optional RFC 3161 timestamp server URL. |
+| `MsixTimestampDigestAlgorithm` | `SHA256` | Digest algorithm used for RFC 3161 timestamping. |
+| `MsixAzureCodeSigningEnabled` | `false` | Enables Azure Code Signing (Trusted Signing). |
+| `MsixAzureCodeSigningDlibPath` | *(empty)* | Path to the Azure Code Signing `dlib`. |
+| `MsixAzureCodeSigningEndpoint` | *(empty)* | Azure Code Signing endpoint URI. |
+| `MsixAzureCodeSigningAccountName` | *(empty)* | Azure Code Signing account name. |
+| `MsixAzureCodeSigningCertificateProfileName` | *(empty)* | Azure Code Signing certificate profile name. |
+| `MsixAzureKeyVaultEnabled` | `false` | Enables Azure Key Vault signing. |
+| `MsixAzureKeyVaultDlibPath` | *(empty)* | Path to the Azure Key Vault signing `dlib`. |
+| `MsixAzureKeyVaultUrl` | *(empty)* | Azure Key Vault URI. |
+| `MsixAzureKeyVaultCertificateId` | *(empty)* | Certificate identifier in Azure Key Vault. |
+
+### Bundles & Distribution
+
+| Property | Default | Description |
+| --- | --- | --- |
+| `MsixBundleEnabled` | `false` | Builds per-architecture `.msix` packages and combines them into an `.msixbundle`. |
+| `MsixBundlePlatforms` | `x64` | Pipe-separated architectures to build and bundle (for example `x64\|x86\|arm64`). |
+| `MsixBundleOutput` | `$(MsixOutputDir)\$(MsixFileName).msixbundle` | Output path for the `.msixbundle`. |
+| `MsixSymbolPackageEnabled` | `false` | Packages layout `.pdb` files into a `.msixsym` symbol archive. |
+| `MsixSymbolPackageOutput` | `$(MsixOutputDir)\$(MsixFileName).msixsym` | Output path for `.msixsym`. |
+| `MsixAppInstallerEnabled` | `false` | Generates an `.appinstaller` file for sideload auto-updates. |
+| `MsixAppInstallerUri` | *(empty)* | Public URL where the `.appinstaller` file is hosted (required when enabled). |
+| `MsixAppInstallerPackageUri` | *(derived)* | Public URL of the `.msix`/`.msixbundle`; derived as a sibling of `MsixAppInstallerUri` when empty. |
+| `MsixAppInstallerUpdateCheckHours` | `0` | Hours between update checks on launch (`0` checks every launch). |
+| `MsixAppInstallerOutput` | `$(MsixOutputDir)\$(MsixFileName).appinstaller` | Output path for `.appinstaller`. |
+| `MsixStoreUploadEnabled` | `false` | Creates a Partner Center `.msixupload` container (requires `MsixBundleEnabled=true`). |
+| `MsixStoreUploadOutput` | `$(MsixOutputDir)\$(MsixFileName).msixupload` | Output path for `.msixupload`. |
+
+### Windows SDK & Build Tools
+
+| Property | Default | Description |
+| --- | --- | --- |
+| `MsixWindowsSdkVersion` | *(auto-detect)* | Windows 10/11 SDK version (for example `10.0.26100.0`) used to locate `MakeAppx.exe`, `SignTool.exe`, and `MakePri.exe`. |
+| `MsixSdkBuildToolsVersion` | `1.7.261119100` | Version of `Microsoft.Windows.SDK.BuildTools.MSIX` restored for compiled SDK tasks. |
+
+## Items
+
+| Item | Metadata | Description |
+| --- | --- | --- |
+| `ProjectReference` | `LayoutDir` | Publishes the referenced project into `$(MsixLayoutDir)\$(LayoutDir)\` and discovers `<ProjectDir>\$(AppxFragmentFileName)` and `<ProjectDir>\MsixImages\*.png`. |
+| `MsixContent` | `PackagePath` | Copies arbitrary content files into `$(MsixLayoutDir)\$(PackagePath)`. |
+
+## Targets
+
+| Target | Category | Description |
+| --- | --- | --- |
+| `BuildMsix` | Orchestrator | Runs after `Build` and coordinates the active packaging pipeline. |
+| `PublishToLayout` | Pipeline | Publishes each `ProjectReference` with `LayoutDir` metadata into the layout. |
+| `DiscoverAppxFragments` | Pipeline | Discovers existing fragment files across referenced project directories. |
+| `MergeAppxManifest` | Pipeline | Runs `MergeAppxFragments` to generate `$(MsixLayoutDir)\AppxManifest.xml`. |
+| `ValidateAppxManifest` | Pipeline | Runs `ValidateAppxManifest` against the merged manifest. |
+| `CopyMsixAssets` | Pipeline | Copies package images, per-project `MsixImages\*.png`, and `MsixContent` items. |
+| `GenerateResourceIndex` | Pipeline | Runs `MakePri.exe` to generate `resources.pri` when enabled/detected. |
+| `PackMsix` | Pipeline | Generates the MakeAppx file map and runs `WinAppSdkMakeAppxPack`. |
+| `BundleMsix` | Pipeline (bundle) | Packs each architecture in `MsixBundlePlatforms` and runs `MakeAppx.exe bundle`. |
+| `GenerateMsixSymbolPackage` | Pipeline (opt-in) | Runs `WinAppSdkGenerateAppxSymbolPackage` over layout `.pdb` files. |
+| `GenerateMsixTestCertificate` | Pipeline (opt-in) | Runs `New-MsixTestCertificate.ps1` to generate a throwaway `.pfx` matching `Identity/@Publisher`. |
+| `SignMsix` | Pipeline (opt-in) | Validates publisher/certificate and signs the `.msix`/`.msixbundle` via `WinAppSdkSignAppxPackage`. |
+| `GenerateMsixAppInstaller` | Pipeline (opt-in) | Reads manifest identity via `XmlPeek` and writes the `.appinstaller` XML. |
+| `CreateMsixUpload` | Pipeline (opt-in) | Wraps `.msixbundle` (and `.msixsym`) into `.msixupload` via `WinAppSdkCreateAppStoreContainer`. |
+| `DeployMsixLayout` | Pipeline (dev) | Registers `$(MsixLayoutDir)\AppxManifest.xml` via `Add-AppxPackage -Register`. |
+| `DeployMsixInstall` | Pipeline (dev) | Installs the built `.msix` via `Add-AppxPackage`. |
+| `InstallMsix` | Opt-in CLI | Installs the built `.msix` (`dotnet msbuild -t:InstallMsix`). |
+| `RegisterMsixLayout` | Opt-in CLI | Registers the layout directory (`dotnet msbuild -t:RegisterMsixLayout`). |
+| `UninstallMsix` | Opt-in CLI | Removes the installed package (`dotnet msbuild -t:UninstallMsix`). |
+| `CleanMsixLayout` | Clean | Runs after `Clean` to remove layout, `.msix`, and unregister deployed layout. |
