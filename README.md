@@ -7,6 +7,7 @@ Reusable MSBuild tasks and SDKs for archive compression/extraction, NuGet packag
 | Package | Description |
 | --- | --- |
 | [`Shmuelie.MSBuild.Compression`](src/Shmuelie.MSBuild.Compression/README.md) | MSBuild tasks for creating and extracting archives (`ArchiveDirectory`, `ArchiveFile`, `ExtractArchive`). |
+| [`Shmuelie.MSBuild.MsixPackaging`](src/Shmuelie.MSBuild.MsixPackaging/README.md) | MSBuild SDK for packaging multiple .NET projects into a sideloadable MSIX or multi-architecture bundle using `AppxFragment.xml` manifest merging. |
 | [`Shmuelie.MSBuild.Publish`](src/Shmuelie.MSBuild.Publish/README.md) | MSBuild task for publishing NuGet packages (`NugetPublish`). |
 
 ## Building and Testing

@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <Product>MSBuild MSIX Packaging SDK</Product>
+    <Description>MSBuild SDK for packaging multiple .NET projects into a single sideloadable MSIX using per-project AppxFragment manifest merging.</Description>
+    <PackageTags>$(PackageTags);msbuild-sdk;msix;packaging;appxmanifest;windows</PackageTags>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
+    <NoPackageAnalysis>true</NoPackageAnalysis>
+    <!-- The Sdk/*.ps1 helper is invoked by targets, not a NuGet install script. -->
+    <NoWarn>$(NoWarn);NU5110;NU5111</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Shmuelie.MSBuild.MsixPackaging.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Build.Framework" PrivateAssets="all" ExcludeAssets="runtime" />
+    <PackageReference Include="Microsoft.Build.Utilities.Core" PrivateAssets="all" ExcludeAssets="runtime" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="build/Shmuelie.MSBuild.MsixPackaging.props" Pack="true" PackagePath="build;buildTransitive" />
+    <None Include="build/Shmuelie.MSBuild.MsixPackaging.targets" Pack="true" PackagePath="build;buildTransitive" />
+    <None Include="Sdk/**" Pack="true" PackagePath="Sdk" />
+    <None Include="$(OutputPath)$(AssemblyName).dll" Pack="true" PackagePath="tasks/netstandard2.0" Visible="false" />
+  </ItemGroup>
+
+</Project>

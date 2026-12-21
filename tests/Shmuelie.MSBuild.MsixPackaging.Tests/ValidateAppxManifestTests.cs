@@ -1,0 +1,194 @@
+// Copyright (c) Shmueli Englard. All rights reserved.
+// Licensed under the MIT license.
+
+using Shmuelie.MSBuild.MsixPackaging.Tasks;
+
+namespace Shmuelie.MSBuild.MsixPackaging.Tests;
+
+public sealed class ValidateAppxManifestTests : IDisposable
+{
+    private const string ValidManifest = """
+        <?xml version="1.0" encoding="utf-8"?>
+        <Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10">
+          <Identity Name="TestApp" Publisher="CN=Test" Version="1.0.0.0" ProcessorArchitecture="x64" />
+          <Properties>
+            <DisplayName>Test App</DisplayName>
+            <PublisherDisplayName>Test</PublisherDisplayName>
+            <Logo>Images\StoreLogo.png</Logo>
+          </Properties>
+          <Dependencies>
+            <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.26100.0" />
+          </Dependencies>
+          <Resources><Resource Language="en-us" /></Resources>
+          <Applications>
+            <Application Id="App1" Executable="App1\App1.exe" EntryPoint="Windows.FullTrustApplication" />
+          </Applications>
+        </Package>
+        """;
+
+    private readonly string tempDir;
+
+    public ValidateAppxManifestTests()
+    {
+        tempDir = Path.Combine(Path.GetTempPath(), "ShmuelieMsixVal_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempDir);
+    }
+
+    public void Dispose()
+    {
+        if (Directory.Exists(tempDir))
+        {
+            Directory.Delete(tempDir, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void ValidManifest_Passes()
+    {
+        string path = CreateTempManifest(ValidManifest);
+        ValidateAppxManifest task = new ValidateAppxManifest
+        {
+            ManifestPath = path,
+            BuildEngine = new MockBuildEngine(),
+        };
+
+        Assert.True(task.Execute());
+    }
+
+    [Fact]
+    public void MissingIdentity_Fails()
+    {
+        string manifest = """
+            <?xml version="1.0" encoding="utf-8"?>
+            <Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10">
+              <Properties>
+                <DisplayName>Test</DisplayName>
+                <Logo>Images\StoreLogo.png</Logo>
+              </Properties>
+              <Dependencies>
+                <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.26100.0" />
+              </Dependencies>
+              <Applications>
+                <Application Id="App1" Executable="App1\App1.exe" EntryPoint="Windows.FullTrustApplication" />
+              </Applications>
+            </Package>
+            """;
+
+        string path = CreateTempManifest(manifest);
+        MockBuildEngine engine = new MockBuildEngine();
+        ValidateAppxManifest task = new ValidateAppxManifest
+        {
+            ManifestPath = path,
+            TreatWarningsAsErrors = true,
+            BuildEngine = engine,
+        };
+
+        Assert.False(task.Execute());
+        Assert.NotEmpty(engine.Errors);
+    }
+
+    [Fact]
+    public void DuplicateApplicationIds_Fails()
+    {
+        string manifest = """
+            <?xml version="1.0" encoding="utf-8"?>
+            <Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10">
+              <Identity Name="TestApp" Publisher="CN=Test" Version="1.0.0.0" />
+              <Properties>
+                <DisplayName>Test</DisplayName>
+                <PublisherDisplayName>Test</PublisherDisplayName>
+                <Logo>Images\StoreLogo.png</Logo>
+              </Properties>
+              <Dependencies>
+                <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.26100.0" />
+              </Dependencies>
+              <Applications>
+                <Application Id="App1" Executable="App1\App1.exe" EntryPoint="Windows.FullTrustApplication" />
+                <Application Id="App1" Executable="App2\App2.exe" EntryPoint="Windows.FullTrustApplication" />
+              </Applications>
+            </Package>
+            """;
+
+        string path = CreateTempManifest(manifest);
+        MockBuildEngine engine = new MockBuildEngine();
+        ValidateAppxManifest task = new ValidateAppxManifest
+        {
+            ManifestPath = path,
+            TreatWarningsAsErrors = true,
+            BuildEngine = engine,
+        };
+
+        Assert.False(task.Execute());
+        Assert.Contains(engine.Errors, e => e.Message is not null && e.Message.Contains("Duplicate Application Id", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void MalformedXml_Fails()
+    {
+        string path = CreateTempManifest("<Package><not closed");
+        MockBuildEngine engine = new MockBuildEngine();
+        ValidateAppxManifest task = new ValidateAppxManifest
+        {
+            ManifestPath = path,
+            BuildEngine = engine,
+        };
+
+        Assert.False(task.Execute());
+        Assert.NotEmpty(engine.Errors);
+    }
+
+    [Fact]
+    public void MissingFile_Fails()
+    {
+        MockBuildEngine engine = new MockBuildEngine();
+        ValidateAppxManifest task = new ValidateAppxManifest
+        {
+            ManifestPath = Path.Combine(tempDir, "nonexistent-manifest.xml"),
+            BuildEngine = engine,
+        };
+
+        Assert.False(task.Execute());
+        Assert.NotEmpty(engine.Errors);
+    }
+
+    [Fact]
+    public void InvalidVersion_Fails()
+    {
+        string manifest = """
+            <?xml version="1.0" encoding="utf-8"?>
+            <Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10">
+              <Identity Name="TestApp" Publisher="CN=Test" Version="1.0.0" />
+              <Properties>
+                <DisplayName>Test</DisplayName>
+                <PublisherDisplayName>Test</PublisherDisplayName>
+                <Logo>Images\StoreLogo.png</Logo>
+              </Properties>
+              <Dependencies>
+                <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.26100.0" />
+              </Dependencies>
+              <Applications>
+                <Application Id="App1" Executable="App1\App1.exe" EntryPoint="Windows.FullTrustApplication" />
+              </Applications>
+            </Package>
+            """;
+
+        string path = CreateTempManifest(manifest);
+        MockBuildEngine engine = new MockBuildEngine();
+        ValidateAppxManifest task = new ValidateAppxManifest
+        {
+            ManifestPath = path,
+            TreatWarningsAsErrors = true,
+            BuildEngine = engine,
+        };
+
+        Assert.False(task.Execute());
+        Assert.NotEmpty(engine.Errors);
+    }
+
+    private string CreateTempManifest(string content)
+    {
+        string path = Path.Combine(tempDir, Path.GetRandomFileName() + ".xml");
+        File.WriteAllText(path, content);
+        return path;
+    }
+}

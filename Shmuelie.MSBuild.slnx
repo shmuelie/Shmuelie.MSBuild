@@ -1,10 +1,12 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/Shmuelie.MSBuild.Compression/Shmuelie.MSBuild.Compression.csproj" />
+    <Project Path="src/Shmuelie.MSBuild.MsixPackaging/Shmuelie.MSBuild.MsixPackaging.csproj" />
     <Project Path="src/Shmuelie.MSBuild.Publish/Shmuelie.MSBuild.Publish.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Shmuelie.MSBuild.Compression.Tests/Shmuelie.MSBuild.Compression.Tests.csproj" />
+    <Project Path="tests/Shmuelie.MSBuild.MsixPackaging.Tests/Shmuelie.MSBuild.MsixPackaging.Tests.csproj" />
     <Project Path="tests/Shmuelie.MSBuild.Publish.Tests/Shmuelie.MSBuild.Publish.Tests.csproj" />
   </Folder>
 </Solution>
