@@ -115,9 +115,18 @@
 
     <!-- Bundle output and the primary artifact downstream targets (sign/appinstaller) act on. -->
     <MsixBundleOutput Condition="'$(MsixBundleOutput)' == ''">$(MsixOutputDir)\$(MsixFileName)$(MsixBundleExtension)</MsixBundleOutput>
+    <MsixSymbolPackageOutput Condition="'$(MsixSymbolPackageOutput)' == ''">$(MsixOutputDir)\$(MsixFileName).msixsym</MsixSymbolPackageOutput>
+    <MsixAppInstallerOutput Condition="'$(MsixAppInstallerOutput)' == ''">$(MsixOutputDir)\$(MsixFileName).appinstaller</MsixAppInstallerOutput>
+    <MsixStoreUploadOutput Condition="'$(MsixStoreUploadOutput)' == ''">$(MsixOutputDir)\$(MsixFileName).msixupload</MsixStoreUploadOutput>
     <_MsixPrimaryPackage Condition="'$(MsixBundleEnabled)' == 'true'">$(MsixBundleOutput)</_MsixPrimaryPackage>
     <_MsixPrimaryPackage Condition="'$(_MsixPrimaryPackage)' == ''">$(MsixOutputDir)\$(MsixFileName)$(MsixPackageExtension)</_MsixPrimaryPackage>
     <MsixRevisionFilePath Condition="'$(MsixRevisionFilePath)' == ''">$(IntermediateOutputPath)$(MsixFileName).revision.txt</MsixRevisionFilePath>
+    <_MsixManifestInputsCache>$(IntermediateOutputPath)$(MsixFileName).manifest.inputs.cache</_MsixManifestInputsCache>
+    <_MsixValidateStamp>$(IntermediateOutputPath)$(MsixFileName).validate.stamp</_MsixValidateStamp>
+    <_MsixPackInputsCache>$(IntermediateOutputPath)$(MsixFileName).pack.inputs.cache</_MsixPackInputsCache>
+    <_MsixSignInputsCache>$(IntermediateOutputPath)$(MsixFileName).sign.inputs.cache</_MsixSignInputsCache>
+    <_MsixSignStamp>$(IntermediateOutputPath)$(MsixFileName).sign.stamp</_MsixSignStamp>
+    <_MsixAppInstallerInputsCache>$(IntermediateOutputPath)$(MsixFileName).appinstaller.inputs.cache</_MsixAppInstallerInputsCache>
 
     <!-- Bundle mode: build every architecture, bundle, then symbol/sign/appinstaller/upload. -->
     <BuildMsixDependsOn Condition="'$(MsixBundleEnabled)' == 'true'">
@@ -253,21 +262,57 @@
   </Target>
 
   <!-- ============================================================
-       Target: MergeAppxManifest
-       Discovers AppxFragment.xml from project dirs and merges.
+       Target: _WriteMsixManifestInputsHash
+       Tracks manifest merge properties and fragment list for incremental builds.
        ============================================================ -->
-  <Target Name="MergeAppxManifest" DependsOnTargets="DiscoverAppxFragments">
+  <Target Name="_WriteMsixManifestInputsHash" DependsOnTargets="DiscoverAppxFragments">
+    <PropertyGroup>
+      <_MsixSourceVersion Condition="'$(VersionPrefix)' != ''">$(VersionPrefix)</_MsixSourceVersion>
+      <_MsixSourceVersion Condition="'$(_MsixSourceVersion)' == ''">$(Version)</_MsixSourceVersion>
+    </PropertyGroup>
+
+    <ItemGroup>
+      <_MsixManifestHashInput Include="Base=$(BaseAppxManifest)" />
+      <_MsixManifestHashInput Include="Version=$(MsixPackageVersion)" />
+      <_MsixManifestHashInput Include="SourceVersion=$(_MsixSourceVersion)" />
+      <_MsixManifestHashInput Include="AutoDerive=$(MsixAutoDeriveVersion)" />
+      <_MsixManifestHashInput Include="AutoInc=$(MsixAutoIncrementRevision)" />
+      <_MsixManifestHashInput Include="Arch=$(MsixTargetArchitecture)" />
+      <_MsixManifestHashInput Include="Frag=%(_DiscoveredFragment.Identity)" Condition="'@(_DiscoveredFragment)' != ''" />
+      <_MsixManifestHashInput Include="Tok=%(MsixManifestToken.Identity)=%(MsixManifestToken.Value)" Condition="'@(MsixManifestToken)' != ''" />
+    </ItemGroup>
+
+    <Hash ItemsToHash="@(_MsixManifestHashInput)">
+      <Output TaskParameter="HashResult" PropertyName="_MsixManifestInputsHash" />
+    </Hash>
+
+    <MakeDir Directories="$(IntermediateOutputPath)" />
+    <WriteLinesToFile
+      File="$(_MsixManifestInputsCache)"
+      Lines="$(_MsixManifestInputsHash)"
+      Overwrite="true"
+      WriteOnlyWhenDifferent="true" />
+    <Touch Files="$(_MsixManifestInputsCache)" Condition="'$(MsixAutoIncrementRevision)' == 'true' AND Exists('$(_MsixManifestInputsCache)')" />
+
+    <ItemGroup>
+      <FileWrites Include="$(_MsixManifestInputsCache)" />
+    </ItemGroup>
+  </Target>
+
+  <!-- ============================================================
+       Target: MergeAppxManifest
+       Discovers AppxFragment.xml from project dirs and merges incrementally.
+       ============================================================ -->
+  <Target Name="MergeAppxManifest"
+          DependsOnTargets="DiscoverAppxFragments;_WriteMsixManifestInputsHash"
+          Inputs="$(BaseAppxManifest);@(_DiscoveredFragment);$(_MsixManifestInputsCache)"
+          Outputs="$(MsixLayoutDir)\AppxManifest.xml">
     <Message Text="Merging AppxManifest from fragments..." Importance="high" />
 
     <Message Text="  Found fragment: %(_DiscoveredFragment.Identity)" Importance="high"
              Condition="'@(_DiscoveredFragment)' != ''" />
     <Warning Text="No $(AppxFragmentFileName) files found in any project reference directory."
              Condition="'@(_DiscoveredFragment)' == ''" />
-
-    <PropertyGroup>
-      <_MsixSourceVersion Condition="'$(VersionPrefix)' != ''">$(VersionPrefix)</_MsixSourceVersion>
-      <_MsixSourceVersion Condition="'$(_MsixSourceVersion)' == ''">$(Version)</_MsixSourceVersion>
-    </PropertyGroup>
 
     <MergeAppxFragments
       BaseManifestPath="$(BaseAppxManifest)"
@@ -282,14 +327,26 @@
       TargetArchitecture="$(MsixTargetArchitecture)">
       <Output TaskParameter="EffectivePackageVersion" PropertyName="_MsixResolvedPackageVersion" />
     </MergeAppxFragments>
+
+    <ItemGroup>
+      <FileWrites Include="$(MsixLayoutDir)\AppxManifest.xml" />
+    </ItemGroup>
   </Target>
 
   <!-- ============================================================
        Target: ValidateAppxManifest
-       Validates the merged manifest for well-formedness and required elements.
+       Validates the merged manifest incrementally.
        ============================================================ -->
-  <Target Name="ValidateAppxManifest">
+  <Target Name="ValidateAppxManifest"
+          Inputs="$(MsixLayoutDir)\AppxManifest.xml"
+          Outputs="$(_MsixValidateStamp)">
     <ValidateAppxManifest ManifestPath="$(MsixLayoutDir)\AppxManifest.xml" />
+
+    <MakeDir Directories="$(IntermediateOutputPath)" />
+    <Touch Files="$(_MsixValidateStamp)" AlwaysCreate="true" />
+    <ItemGroup>
+      <FileWrites Include="$(_MsixValidateStamp)" />
+    </ItemGroup>
   </Target>
 
   <!-- ============================================================
@@ -328,12 +385,11 @@
   </Target>
 
   <!-- ============================================================
-       Target: GenerateResourceIndex
-       Runs MakePri.exe to create resources.pri for localized assets.
+       Target: _PrepareResourceIndex / GenerateResourceIndex
+       Runs MakePri.exe incrementally to create resources.pri for localized assets.
        ============================================================ -->
-  <Target Name="GenerateResourceIndex" DependsOnTargets="ResolveWindowsSdkVersion">
-    <!-- Auto-detect: check if any .resw files exist in the layout -->
-    <ItemGroup Condition="'$(MsixResourceIndexEnabled)' == 'auto'">
+  <Target Name="_PrepareResourceIndex">
+    <ItemGroup>
       <_ReswFile Include="$(MsixLayoutDir)\**\*.resw" />
     </ItemGroup>
 
@@ -351,44 +407,48 @@
     <Message Text="Resource indexing skipped (no .resw files found in layout)" Importance="normal"
              Condition="'$(_RunMakePri)' == 'false' AND '$(MsixResourceIndexEnabled)' == 'auto'" />
 
+    <ItemGroup Condition="'$(_RunMakePri)' == 'true'">
+      <_MsixPriInputs Include="$(MsixLayoutDir)\AppxManifest.xml" />
+      <_MsixPriInputs Include="@(_ReswFile)" />
+      <_MsixPriInputs Include="$(MsixPriConfigPath)" Condition="'$(MsixPriConfigPath)' != '' AND Exists('$(MsixPriConfigPath)')" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="_ExecuteMakePri"
+          DependsOnTargets="ResolveWindowsSdkVersion;_PrepareResourceIndex"
+          Condition="'$(_RunMakePri)' == 'true'"
+          Inputs="@(_MsixPriInputs)"
+          Outputs="$(MsixLayoutDir)\resources.pri">
     <!-- Locate MakePri.exe via the Windows SDK build tools -->
-    <WinAppSdkGetSdkFileFullPath FileName="makepri.exe" TargetPlatformVersion="$(_MsixResolvedSdkVersion)" Condition="'$(_RunMakePri)' == 'true'">
+    <WinAppSdkGetSdkFileFullPath FileName="makepri.exe" TargetPlatformVersion="$(_MsixResolvedSdkVersion)">
       <Output TaskParameter="ActualFullFilePath" PropertyName="_MakePriPath" />
     </WinAppSdkGetSdkFileFullPath>
 
     <!-- Auto-generate a PRI config if the consumer didn't provide one -->
+    <MakeDir Directories="$(IntermediateOutputPath)" />
     <Exec Command="&quot;$(_MakePriPath)&quot; createconfig /cf &quot;$(_PriConfigPath)&quot; /dq &quot;$(MsixPriDefaultLanguage)&quot; /o"
           Condition="'$(_GeneratePriConfig)' == 'true'" />
 
     <!-- Generate resources.pri -->
-    <Message Text="Generating resources.pri from layout..." Importance="high"
-             Condition="'$(_RunMakePri)' == 'true'" />
+    <Message Text="Generating resources.pri from layout..." Importance="high" />
 
-    <Exec Command="&quot;$(_MakePriPath)&quot; new /pr &quot;$(MsixLayoutDir)&quot; /cf &quot;$(_PriConfigPath)&quot; /of &quot;$(MsixLayoutDir)\resources.pri&quot; /mn &quot;$(MsixLayoutDir)\AppxManifest.xml&quot; /o"
-          Condition="'$(_RunMakePri)' == 'true'" />
+    <Exec Command="&quot;$(_MakePriPath)&quot; new /pr &quot;$(MsixLayoutDir)&quot; /cf &quot;$(_PriConfigPath)&quot; /of &quot;$(MsixLayoutDir)\resources.pri&quot; /mn &quot;$(MsixLayoutDir)\AppxManifest.xml&quot; /o" />
 
-    <Message Text="  Generated resources.pri" Importance="high"
-             Condition="'$(_RunMakePri)' == 'true'" />
+    <ItemGroup>
+      <FileWrites Include="$(MsixLayoutDir)\resources.pri" />
+      <FileWrites Include="$(_PriConfigPath)" Condition="'$(_GeneratePriConfig)' == 'true'" />
+    </ItemGroup>
+
+    <Message Text="  Generated resources.pri" Importance="high" />
   </Target>
 
+  <Target Name="GenerateResourceIndex" DependsOnTargets="_PrepareResourceIndex;_ExecuteMakePri" />
+
   <!-- ============================================================
-       Target: PackMsix
-       Produces the .msix from the layout using the MakeAppx build task.
-       The task packs from a generated mapping file (the [Files] section
-       lists each layout file and its package-relative destination).
+       Target: _PreparePackMsix / PackMsix
+       Produces the .msix incrementally from the layout using MakeAppx.
        ============================================================ -->
-  <Target Name="PackMsix" DependsOnTargets="ResolveWindowsSdkVersion">
-    <WinAppSdkGetSdkFileFullPath FileName="MakeAppx.exe" TargetPlatformVersion="$(_MsixResolvedSdkVersion)">
-      <Output TaskParameter="ActualFullFilePath" PropertyName="_MakeAppxPath" />
-    </WinAppSdkGetSdkFileFullPath>
-
-    <MakeDir Directories="$(MsixOutputDir)" />
-
-    <!-- Build a MakeAppx mapping file describing every file in the layout. -->
-    <ItemGroup>
-      <_MsixLayoutFile Include="$(MsixLayoutDir)\**\*" />
-      <_MsixMapLine Include="&quot;%(_MsixLayoutFile.FullPath)&quot; &quot;%(_MsixLayoutFile.RecursiveDir)%(_MsixLayoutFile.Filename)%(_MsixLayoutFile.Extension)&quot;" />
-    </ItemGroup>
+  <Target Name="_PreparePackMsix">
     <PropertyGroup>
       <_MsixMapFile>$(IntermediateOutputPath)$(MsixFileName).map.txt</_MsixMapFile>
       <_MsixPackOutput>$(MsixOutputDir)\$(MsixFileName)$(MsixPackageExtension)</_MsixPackOutput>
@@ -398,8 +458,47 @@
       <_MsixMakeAppxParams Condition="'$(MsixMakeAppxAdditionalParameters)' != ''">$(_MsixMakeAppxParams) $(MsixMakeAppxAdditionalParameters)</_MsixMakeAppxParams>
       <_MsixMakeAppxParams>$(_MsixMakeAppxParams.Trim())</_MsixMakeAppxParams>
     </PropertyGroup>
-    <WriteLinesToFile File="$(_MsixMapFile)" Lines="[Files]" Overwrite="true" />
-    <WriteLinesToFile File="$(_MsixMapFile)" Lines="@(_MsixMapLine)" Overwrite="false" />
+
+    <ItemGroup>
+      <_MsixLayoutFile Include="$(MsixLayoutDir)\**\*" />
+      <_MsixPackHashInput Include="Hash=$(MsixHashAlgorithmId)" />
+      <_MsixPackHashInput Include="Encrypt=$(MsixEncryptPackage)" />
+      <_MsixPackHashInput Include="Params=$(_MsixMakeAppxParams)" />
+      <_MsixPackHashInput Include="Out=$(_MsixPackOutput)" />
+      <_MsixPackHashInput Include="File=%(_MsixLayoutFile.RecursiveDir)%(_MsixLayoutFile.Filename)%(_MsixLayoutFile.Extension)" />
+    </ItemGroup>
+
+    <Hash ItemsToHash="@(_MsixPackHashInput)">
+      <Output TaskParameter="HashResult" PropertyName="_MsixPackInputsHash" />
+    </Hash>
+
+    <MakeDir Directories="$(IntermediateOutputPath)" />
+    <WriteLinesToFile
+      File="$(_MsixPackInputsCache)"
+      Lines="$(_MsixPackInputsHash)"
+      Overwrite="true"
+      WriteOnlyWhenDifferent="true" />
+
+    <ItemGroup>
+      <FileWrites Include="$(_MsixPackInputsCache)" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="PackMsix"
+          DependsOnTargets="ResolveWindowsSdkVersion;_PreparePackMsix"
+          Inputs="@(_MsixLayoutFile);$(_MsixPackInputsCache)"
+          Outputs="$(_MsixPackOutput)">
+    <WinAppSdkGetSdkFileFullPath FileName="MakeAppx.exe" TargetPlatformVersion="$(_MsixResolvedSdkVersion)">
+      <Output TaskParameter="ActualFullFilePath" PropertyName="_MakeAppxPath" />
+    </WinAppSdkGetSdkFileFullPath>
+
+    <MakeDir Directories="$(MsixOutputDir)" />
+
+    <ItemGroup>
+      <_MsixMapLine Include="[Files]" />
+      <_MsixMapLine Include="&quot;%(_MsixLayoutFile.FullPath)&quot; &quot;%(_MsixLayoutFile.RecursiveDir)%(_MsixLayoutFile.Filename)%(_MsixLayoutFile.Extension)&quot;" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(_MsixMapFile)" Lines="@(_MsixMapLine)" Overwrite="true" WriteOnlyWhenDifferent="true" />
 
     <Message Text="Packing MSIX: $(_MsixPackOutput)" Importance="high" />
 
@@ -410,6 +509,10 @@
         HashAlgorithmId="$(MsixHashAlgorithmId)"
         EncryptAppxPackage="$(MsixEncryptPackage)"
         Parameters="$(_MsixMakeAppxParams)" />
+
+    <ItemGroup>
+      <FileWrites Include="$(_MsixMapFile);$(_MsixPackOutput)" />
+    </ItemGroup>
 
     <Message Text="MSIX package created: $(_MsixPackOutput)" Importance="high" />
   </Target>
@@ -496,21 +599,23 @@
        Wraps the .msixbundle (and the .msixsym symbol package when present)
        into a .msixupload container for Partner Center submission.
        ============================================================ -->
-  <Target Name="CreateMsixUpload" Condition="'$(MsixStoreUploadEnabled)' == 'true'">
+  <Target Name="_PrepareCreateMsixUpload" Condition="'$(MsixStoreUploadEnabled)' == 'true'">
+    <ItemGroup>
+      <_MsixUploadItem Include="$(MsixBundleOutput)" Condition="Exists('$(MsixBundleOutput)')" />
+      <_MsixUploadItem Include="$(MsixSymbolPackageOutput)"
+                       Condition="'$(MsixSymbolPackageEnabled)' == 'true' AND '$(MsixSymbolPackageOutput)' != '' AND Exists('$(MsixSymbolPackageOutput)')" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="CreateMsixUpload"
+          DependsOnTargets="_PrepareCreateMsixUpload"
+          Condition="'$(MsixStoreUploadEnabled)' == 'true'"
+          Inputs="@(_MsixUploadItem)"
+          Outputs="$(MsixStoreUploadOutput)">
     <Error Text="MsixStoreUploadEnabled requires MsixBundleEnabled=true (a .msixupload wraps a bundle)."
            Condition="'$(MsixBundleEnabled)' != 'true'" />
     <Error Text="Bundle not found: $(MsixBundleOutput). Run a bundle build first."
            Condition="!Exists('$(MsixBundleOutput)')" />
-
-    <PropertyGroup>
-      <MsixStoreUploadOutput Condition="'$(MsixStoreUploadOutput)' == ''">$(MsixOutputDir)\$(MsixFileName).msixupload</MsixStoreUploadOutput>
-    </PropertyGroup>
-
-    <ItemGroup>
-      <_MsixUploadItem Include="$(MsixBundleOutput)" />
-      <_MsixUploadItem Include="$(MsixSymbolPackageOutput)"
-                       Condition="'$(MsixSymbolPackageEnabled)' == 'true' AND '$(MsixSymbolPackageOutput)' != '' AND Exists('$(MsixSymbolPackageOutput)')" />
-    </ItemGroup>
 
     <Delete Files="$(MsixStoreUploadOutput)" Condition="Exists('$(MsixStoreUploadOutput)')" />
     <Message Text="Creating Store upload package: $(MsixStoreUploadOutput)" Importance="high" />
@@ -519,6 +624,10 @@
         Items="@(_MsixUploadItem)"
         ProjectName="$(MsixFileName)"
         OutputPath="$(MsixStoreUploadOutput)" />
+
+    <ItemGroup>
+      <FileWrites Include="$(MsixStoreUploadOutput)" />
+    </ItemGroup>
 
     <Message Text="  Store upload package created: $(MsixStoreUploadOutput)" Importance="high" />
   </Target>
@@ -536,15 +645,17 @@
        Bundles the PDBs from the layout into a .msixsym symbol package for
        Partner Center crash analysis. Enabled with MsixSymbolPackageEnabled.
        ============================================================ -->
-  <Target Name="GenerateMsixSymbolPackage" Condition="'$(MsixSymbolPackageEnabled)' == 'true'">
-    <PropertyGroup>
-      <MsixSymbolPackageOutput Condition="'$(MsixSymbolPackageOutput)' == ''">$(MsixOutputDir)\$(MsixFileName).msixsym</MsixSymbolPackageOutput>
-    </PropertyGroup>
-
+  <Target Name="_PrepareMsixSymbolPackage" Condition="'$(MsixSymbolPackageEnabled)' == 'true'">
     <ItemGroup>
       <_MsixPdbPayload Include="$(MsixLayoutDir)\**\*.pdb" />
     </ItemGroup>
+  </Target>
 
+  <Target Name="GenerateMsixSymbolPackage"
+          DependsOnTargets="_PrepareMsixSymbolPackage"
+          Condition="'$(MsixSymbolPackageEnabled)' == 'true'"
+          Inputs="@(_MsixPdbPayload);$(MsixLayoutDir)\AppxManifest.xml"
+          Outputs="$(MsixSymbolPackageOutput)">
     <Warning Text="No .pdb files were found in the layout; the symbol package will be empty."
              Condition="'@(_MsixPdbPayload)' == ''" />
 
@@ -557,16 +668,49 @@
         IntermediateSymbolRoot="$(IntermediateOutputPath)symbols"
         AppxSymbolPackageOutput="$(MsixSymbolPackageOutput)" />
 
+    <ItemGroup>
+      <FileWrites Include="$(MsixSymbolPackageOutput)" />
+    </ItemGroup>
+
     <Message Text="  Symbol package created: $(MsixSymbolPackageOutput)" Importance="high" />
   </Target>
 
   <!-- ============================================================
-       Target: GenerateMsixAppInstaller (opt-in)
-       Generates an .appinstaller file for sideload auto-update. Reads the
-       package identity from the merged manifest and points at the hosted
-       package. References the bundle when MsixBundleEnabled=true, else the .msix.
+       Target: _WriteMsixAppInstallerInputsHash / GenerateMsixAppInstaller (opt-in)
+       Generates an .appinstaller file incrementally for sideload auto-update.
        ============================================================ -->
-  <Target Name="GenerateMsixAppInstaller" Condition="'$(MsixAppInstallerEnabled)' == 'true'">
+  <Target Name="_WriteMsixAppInstallerInputsHash" Condition="'$(MsixAppInstallerEnabled)' == 'true'">
+    <ItemGroup>
+      <_MsixAppInstallerHashInput Include="Uri=$(MsixAppInstallerUri)" />
+      <_MsixAppInstallerHashInput Include="PkgUri=$(MsixAppInstallerPackageUri)" />
+      <_MsixAppInstallerHashInput Include="Hours=$(MsixAppInstallerUpdateCheckHours)" />
+      <_MsixAppInstallerHashInput Include="Bundle=$(MsixBundleEnabled)" />
+      <_MsixAppInstallerHashInput Include="PkgExt=$(MsixPackageExtension)" />
+      <_MsixAppInstallerHashInput Include="BundleExt=$(MsixBundleExtension)" />
+      <_MsixAppInstallerHashInput Include="FileName=$(MsixFileName)" />
+    </ItemGroup>
+
+    <Hash ItemsToHash="@(_MsixAppInstallerHashInput)">
+      <Output TaskParameter="HashResult" PropertyName="_MsixAppInstallerInputsHash" />
+    </Hash>
+
+    <MakeDir Directories="$(IntermediateOutputPath)" />
+    <WriteLinesToFile
+      File="$(_MsixAppInstallerInputsCache)"
+      Lines="$(_MsixAppInstallerInputsHash)"
+      Overwrite="true"
+      WriteOnlyWhenDifferent="true" />
+
+    <ItemGroup>
+      <FileWrites Include="$(_MsixAppInstallerInputsCache)" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="GenerateMsixAppInstaller"
+          DependsOnTargets="_WriteMsixAppInstallerInputsHash"
+          Condition="'$(MsixAppInstallerEnabled)' == 'true'"
+          Inputs="$(MsixLayoutDir)\AppxManifest.xml;$(_MsixAppInstallerInputsCache)"
+          Outputs="$(MsixAppInstallerOutput)">
     <Error Text="MsixAppInstallerUri must be set to the URL where the .appinstaller file will be hosted."
            Condition="'$(MsixAppInstallerUri)' == ''" />
     <Error Text="Merged manifest not found at $(MsixLayoutDir)\AppxManifest.xml"
@@ -574,7 +718,6 @@
 
     <PropertyGroup>
       <_AppInstallerNs>&lt;Namespace Prefix='appx' Uri='http://schemas.microsoft.com/appx/manifest/foundation/windows10' /&gt;</_AppInstallerNs>
-      <MsixAppInstallerOutput Condition="'$(MsixAppInstallerOutput)' == ''">$(MsixOutputDir)\$(MsixFileName).appinstaller</MsixAppInstallerOutput>
       <_AppInstallerIsBundle Condition="'$(MsixBundleEnabled)' == 'true'">true</_AppInstallerIsBundle>
       <_AppInstallerPkgFile Condition="'$(_AppInstallerIsBundle)' == 'true'">$(MsixFileName)$(MsixBundleExtension)</_AppInstallerPkgFile>
       <_AppInstallerPkgFile Condition="'$(_AppInstallerPkgFile)' == ''">$(MsixFileName)$(MsixPackageExtension)</_AppInstallerPkgFile>
@@ -616,6 +759,10 @@
     <WriteLinesToFile File="$(MsixAppInstallerOutput)" Lines="&lt;?xml version=&quot;1.0&quot; encoding=&quot;utf-8&quot;?&gt;" Overwrite="true" />
     <WriteLinesToFile File="$(MsixAppInstallerOutput)" Lines="@(_AppInstallerLines)" Overwrite="false" />
 
+    <ItemGroup>
+      <FileWrites Include="$(MsixAppInstallerOutput)" />
+    </ItemGroup>
+
     <Message Text="  App Installer file created: $(MsixAppInstallerOutput)" Importance="high" />
   </Target>
 
@@ -638,7 +785,11 @@
        and removes it from the certificate store. Used only for local/dev
        signing when MsixGenerateTestCertificate=true and no certificate is set.
        ============================================================ -->
-  <Target Name="GenerateMsixTestCertificate" Condition="'$(_MsixUseTestCert)' == 'true'">
+  <Target Name="GenerateMsixTestCertificate"
+          DependsOnTargets="_WriteMsixSignInputsHash"
+          Condition="'$(_MsixUseTestCert)' == 'true'"
+          Inputs="$(_MsixPrimaryPackage);$(MsixLayoutDir)\AppxManifest.xml;$(_MsixSignInputsCache)"
+          Outputs="$(_MsixSignStamp)">
     <Error Text="Cannot generate a test certificate: merged manifest not found at $(MsixLayoutDir)\AppxManifest.xml"
            Condition="!Exists('$(MsixLayoutDir)\AppxManifest.xml')" />
 
@@ -670,9 +821,39 @@
        timestamping, Azure Code Signing, and Azure Key Vault. When an Azure
        signing mode is enabled a certificate file is not required.
        ============================================================ -->
+  <Target Name="_WriteMsixSignInputsHash" Condition="'$(_MsixSignReady)' == 'true'">
+    <ItemGroup>
+      <_MsixSignHashInput Include="Pkg=$(_MsixPrimaryPackage)" />
+      <_MsixSignHashInput Include="Cert=$(MsixCertificatePath)" />
+      <_MsixSignHashInput Include="Thumb=$(MsixCertificateThumbprint)" />
+      <_MsixSignHashInput Include="TestCert=$(_MsixUseTestCert)" />
+      <_MsixSignHashInput Include="Ts=$(MsixTimestampUrl)|$(MsixTimestampDigestAlgorithm)" />
+      <_MsixSignHashInput Include="Hash=$(MsixHashAlgorithmId)" />
+      <_MsixSignHashInput Include="Acs=$(MsixAzureCodeSigningEnabled)|$(MsixAzureCodeSigningEndpoint)|$(MsixAzureCodeSigningAccountName)|$(MsixAzureCodeSigningCertificateProfileName)" />
+      <_MsixSignHashInput Include="Akv=$(MsixAzureKeyVaultEnabled)|$(MsixAzureKeyVaultUrl)|$(MsixAzureKeyVaultCertificateId)" />
+    </ItemGroup>
+
+    <Hash ItemsToHash="@(_MsixSignHashInput)">
+      <Output TaskParameter="HashResult" PropertyName="_MsixSignInputsHash" />
+    </Hash>
+
+    <MakeDir Directories="$(IntermediateOutputPath)" />
+    <WriteLinesToFile
+      File="$(_MsixSignInputsCache)"
+      Lines="$(_MsixSignInputsHash)"
+      Overwrite="true"
+      WriteOnlyWhenDifferent="true" />
+
+    <ItemGroup>
+      <FileWrites Include="$(_MsixSignInputsCache)" />
+    </ItemGroup>
+  </Target>
+
   <Target Name="SignMsix"
-          DependsOnTargets="ResolveWindowsSdkVersion;GenerateMsixTestCertificate"
-          Condition="'$(_MsixSignReady)' == 'true'">
+          DependsOnTargets="ResolveWindowsSdkVersion;_WriteMsixSignInputsHash;GenerateMsixTestCertificate"
+          Condition="'$(_MsixSignReady)' == 'true'"
+          Inputs="$(_MsixPrimaryPackage);$(MsixLayoutDir)\AppxManifest.xml;$(_MsixSignInputsCache)"
+          Outputs="$(_MsixSignStamp)">
     <WinAppSdkGetSdkFileFullPath FileName="signtool.exe" TargetPlatformVersion="$(_MsixResolvedSdkVersion)">
       <Output TaskParameter="ActualFullFilePath" PropertyName="_SignToolPath" />
     </WinAppSdkGetSdkFileFullPath>
@@ -727,21 +908,39 @@
     <!-- The generated test certificate is throwaway; remove it once signing is done. -->
     <Delete Files="$(_MsixTestCertPath)" Condition="'$(_MsixUseTestCert)' == 'true' AND Exists('$(_MsixTestCertPath)')" />
 
+    <Touch Files="$(_MsixSignStamp)" AlwaysCreate="true" />
+    <ItemGroup>
+      <FileWrites Include="$(_MsixSignStamp)" />
+    </ItemGroup>
+
     <Message Text="MSIX signed successfully" Importance="high" />
   </Target>
 
   <!-- ============================================================
        Target: CleanMsixLayout
-       Removes MSIX build artifacts and unregisters the package on clean.
+       Removes all MSIX intermediate and output artifacts and unregisters deployed layout.
        ============================================================ -->
   <Target Name="CleanMsixLayout" AfterTargets="Clean">
     <!-- Unregister the package if it was deployed via layout registration -->
     <Exec Command="powershell -NoProfile -Command &quot;Get-AppxPackage -Name '$(MsixFileName)' -ErrorAction SilentlyContinue | Remove-AppxPackage -ErrorAction SilentlyContinue&quot;"
           IgnoreExitCode="true"
           Condition="'$(MsixDeployOnBuild)' == 'true'" />
-    <RemoveDir Directories="$(MsixLayoutDir)" />
-    <Delete Files="$(MsixOutputDir)\$(MsixFileName)$(MsixPackageExtension)" Condition="Exists('$(MsixOutputDir)\$(MsixFileName)$(MsixPackageExtension)')" />
-    <Message Text="Cleaned MSIX layout and output" Importance="high" />
+    <RemoveDir Directories="$(MsixLayoutDir);$([System.IO.Path]::Combine($(MSBuildProjectDirectory), $(IntermediateOutputPath), 'bundle'));$(IntermediateOutputPath)symbols" />
+    <ItemGroup>
+      <_MsixCleanFiles Include="$(MsixOutputDir)\$(MsixFileName)$(MsixPackageExtension)" />
+      <_MsixCleanFiles Include="$(MsixBundleOutput)" />
+      <_MsixCleanFiles Include="$(MsixSymbolPackageOutput)" />
+      <_MsixCleanFiles Include="$(MsixAppInstallerOutput)" />
+      <_MsixCleanFiles Include="$(MsixStoreUploadOutput)" />
+      <_MsixCleanFiles Include="$(IntermediateOutputPath)priconfig.xml" />
+      <_MsixCleanFiles Include="$(IntermediateOutputPath)$(MsixFileName).map.txt" />
+      <_MsixCleanFiles Include="$(IntermediateOutputPath)$(MsixFileName).signing.cer" />
+      <_MsixCleanFiles Include="$(IntermediateOutputPath)$(MsixFileName).testcert.pfx" />
+      <_MsixCleanFiles Include="$(_MsixManifestInputsCache);$(_MsixValidateStamp);$(_MsixPackInputsCache);$(_MsixSignInputsCache);$(_MsixSignStamp);$(_MsixAppInstallerInputsCache)" />
+      <_MsixCleanFiles Include="$(MsixRevisionFilePath)" />
+    </ItemGroup>
+    <Delete Files="@(_MsixCleanFiles)" Condition="Exists('%(Identity)')" />
+    <Message Text="Cleaned MSIX layout and outputs" Importance="high" />
   </Target>
 
   <!-- ============================================================

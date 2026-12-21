@@ -5,6 +5,8 @@
     <MsixFileName>MsixSmoke</MsixFileName>
     <MsixAutoDeriveVersion>true</MsixAutoDeriveVersion>
     <MsixTargetArchitecture>x64</MsixTargetArchitecture>
+    <MsixAppInstallerEnabled>true</MsixAppInstallerEnabled>
+    <MsixAppInstallerUri>https://example.com/smoke/MsixSmoke.appinstaller</MsixAppInstallerUri>
   </PropertyGroup>
 
   <ItemGroup>

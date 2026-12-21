@@ -61,9 +61,14 @@ dotnet msbuild MyAppPackage.msbuildproj -t:InstallMsix
 # Uninstall the package by MsixFileName
 dotnet msbuild MyAppPackage.msbuildproj -t:UninstallMsix
 
-# Clean layout directory, .msix output, and unregister deployed layout
+# Clean layout directory, .msix/.msixbundle/.msixsym/.appinstaller/.msixupload outputs,
+# intermediate bundle/symbols/stamp/cache files, and unregister deployed layout
 dotnet clean MyAppPackage.msbuildproj
 ```
+
+## Incremental Builds
+
+Core pipeline targets (`MergeAppxManifest`, `ValidateAppxManifest`, `GenerateResourceIndex`, `PackMsix`, `GenerateMsixSymbolPackage`, `SignMsix`, `GenerateMsixAppInstaller`, and `CreateMsixUpload`) declare MSBuild `Inputs`/`Outputs` along with property-hash caches and stamp files under `$(IntermediateOutputPath)` tracked in `FileWrites`. Re-running `dotnet build` when inputs and properties are unchanged skips those targets automatically.
 
 ## Alternative NuGet `PackageReference` Consumption
 
