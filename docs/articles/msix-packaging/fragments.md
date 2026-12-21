@@ -1,0 +1,113 @@
+# Fragments, Manifests, Assets & Resources
+
+`Shmuelie.MSBuild.MsixPackaging` builds the final `AppxManifest.xml` by merging per-project fragment files into a shared `Package.base.appxmanifest` template, stamping identity attributes, validating the merged XML, copying image and content assets, and optionally generating `resources.pri`.
+
+## Insertion Markers
+
+`MergeAppxFragments` supports four comment markers in `Package.base.appxmanifest`:
+
+| Marker | Manifest Section | Required |
+| --- | --- | --- |
+| `<!-- APPX_FRAGMENTS_INSERTED_HERE -->` | `<Applications>` | Yes |
+| `<!-- APPX_CAPABILITIES_INSERTED_HERE -->` | `<Capabilities>` | Optional |
+| `<!-- APPX_EXTENSIONS_INSERTED_HERE -->` | `<Extensions>` | Optional |
+| `<!-- APPX_DEPENDENCIES_INSERTED_HERE -->` | `<Dependencies>` | Optional |
+
+Fragment files are discovered from every `ProjectReference` directory using `$(AppxFragmentFileName)` (default `AppxFragment.xml`) and merged in deterministic, case-insensitive alphabetical path order.
+
+## Plain vs. Structured Fragments
+
+### Plain fragment (Application only)
+
+When an `AppxFragment.xml` file does not start with `<AppxFragment`, its entire contents are inserted into `<Applications>` at the primary marker:
+
+```xml
+<Application Id="SampleWpfApp"
+             Executable="SampleWpfApp\SampleWpfApp.exe"
+             EntryPoint="Windows.FullTrustApplication">
+  <uap3:VisualElements DisplayName="Sample WPF App"
+                       Description="WPF GUI sample"
+                       Square150x150Logo="Images\SampleWpfApp.Square44x44Logo.png"
+                       Square44x44Logo="Images\SampleWpfApp.Square44x44Logo.png"
+                       BackgroundColor="transparent" />
+</Application>
+```
+
+### Structured multi-section fragment
+
+Wrap elements in `<AppxFragment>...</AppxFragment>` when a single project needs to contribute to multiple manifest sections:
+
+```xml
+<AppxFragment>
+  <Application Id="SampleConsoleApp"
+               Executable="SampleConsoleApp\SampleConsoleApp.exe"
+               EntryPoint="Windows.FullTrustApplication">
+    <uap3:VisualElements DisplayName="Sample Console App"
+                         Description="CLI tool"
+                         Square150x150Logo="Images\SampleConsoleApp.Square44x44Logo.png"
+                         Square44x44Logo="Images\SampleConsoleApp.Square44x44Logo.png"
+                         BackgroundColor="transparent" />
+    <Extensions>
+      <uap5:Extension Category="windows.appExecutionAlias">
+        <uap5:AppExecutionAlias>
+          <uap5:ExecutionAlias Alias="sample-cli.exe" />
+        </uap5:AppExecutionAlias>
+      </uap5:Extension>
+    </Extensions>
+  </Application>
+
+  <Capability Name="webcam" />
+  <rescap:Capability Name="broadFileSystemAccess" />
+  <uap5:Extension Category="windows.appExtensionHost" />
+  <PackageDependency Name="Microsoft.VCLibs.140.00.UWPDesktop" MinVersion="14.0.30704.0" Publisher="CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US" />
+</AppxFragment>
+```
+
+Structured child elements are routed automatically by element name:
+
+- `Application` -> `<Applications>` marker
+- `Capability`, `rescap:Capability`, `DeviceCapability` -> `<Capabilities>` marker
+- `Extension`, `uap:Extension`, `uap3:Extension`, `uap5:Extension`, `desktop:Extension` -> `<Extensions>` marker
+- `TargetDeviceFamily`, `PackageDependency` -> `<Dependencies>` marker
+
+> [!NOTE]
+> Common MSIX XML namespace prefixes (`uap`, `uap3`, `uap5`, `desktop`, `desktop6`, `rescap`) are pre-declared while parsing structured fragments, so fragment files do not need redundant `xmlns:*` attributes as long as `Package.base.appxmanifest` declares those prefixes on `<Package>`.
+
+## Version & Architecture Stamping
+
+- **`MsixPackageVersion`**: When set, must be a four-part numeric version (`Major.Minor.Build.Revision`, each `0..65535`). Replaces `Identity/@Version` in the merged manifest.
+- **`MsixTargetArchitecture`**: When set (for example `x64`, `x86`, `arm64`, or automatically per architecture during bundle builds), replaces `Identity/@ProcessorArchitecture`.
+
+## Manifest Validation
+
+`ValidateAppxManifest` runs immediately after `MergeAppxManifest` and verifies:
+
+- The merged file exists and is well-formed XML (with DTD processing disabled).
+- `<Identity>` exists with non-empty `Name`, `Publisher`, and a valid four-part `Version`.
+- `<Properties>/<DisplayName>` and `<Properties>/<Logo>` are present and non-empty.
+- `<Dependencies>/<TargetDeviceFamily>` is present.
+- At least one `<Application>` exists, each has non-empty `Id`, `Executable`, and `EntryPoint`, and no two applications share the same `Id` (case-insensitive).
+
+## Assets & Content Files
+
+`CopyMsixAssets` populates the staged layout from three sources:
+
+1. **Package-level images**: `$(MsixPackageImagesDir)\*.png` (default `Images\*.png`) -> `MsixLayout\Images\`.
+2. **Per-project images**: `<ProjectReferenceDir>\MsixImages\*.png` -> `MsixLayout\Images\`.
+3. **Arbitrary files (`MsixContent`)**: Copied to `MsixLayout\%(PackagePath)`:
+
+```xml
+<ItemGroup>
+  <MsixContent Include="assets\defaults.json" PackagePath="Config\defaults.json" />
+  <MsixContent Include="docs\LICENSE.txt" PackagePath="LICENSE.txt" />
+</ItemGroup>
+```
+
+## Resource Indexing (`MakePri.exe`)
+
+`GenerateResourceIndex` invokes `MakePri.exe` (located via `WinAppSdkGetSdkFileFullPath`) to produce `MsixLayout\resources.pri`:
+
+- `MsixResourceIndexEnabled=auto` *(default)*: Runs `MakePri.exe` only if any `.resw` files exist under `$(MsixLayoutDir)`.
+- `MsixResourceIndexEnabled=true`: Always runs `MakePri.exe`.
+- `MsixResourceIndexEnabled=false`: Always skips resource indexing.
+- Set `MsixPriConfigPath` to supply a custom `priconfig.xml`; otherwise one is generated using `MsixPriDefaultLanguage` (default `en-US`).

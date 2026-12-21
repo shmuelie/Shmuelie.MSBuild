@@ -6,3 +6,14 @@
   href: publish.md
 - name: MSIX Packaging SDK
   href: msix-packaging.md
+  items:
+    - name: Fragments & Manifests
+      href: msix-packaging/fragments.md
+    - name: Signing & Certificates
+      href: msix-packaging/signing.md
+    - name: Bundles & Distribution
+      href: msix-packaging/bundling-distribution.md
+    - name: Dev Loop & Visual Studio
+      href: msix-packaging/dev-loop.md
+    - name: Properties, Items & Targets
+      href: msix-packaging/reference.md
