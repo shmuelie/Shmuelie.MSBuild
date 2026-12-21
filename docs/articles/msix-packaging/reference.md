@@ -46,6 +46,10 @@ Complete MSBuild reference for `Shmuelie.MSBuild.MsixPackaging`. For the compile
 
 | Property | Default | Description |
 | --- | --- | --- |
+| `MsixAutoDiscoverFrameworkDependencies` | `true` | Scans referenced projects' `project.assets.json` for MSIX framework packages (such as Windows App SDK and VCLibs). |
+| `MsixStageFrameworkDependencies` | `true` | Copies discovered/explicit framework `.msix`/`.appx` packages into `$(MsixDependenciesOutputDir)\<arch>\`. |
+| `MsixDependenciesOutputDir` | `$(MsixOutputDir)\Dependencies` | Destination root for staged framework dependency packages. |
+| `MsixAppInstallerIncludeDependencies` | `true` | Emits `<Dependencies><Package ... /></Dependencies>` in `.appinstaller` when framework packages are resolved. |
 | `MsixResourceIndexEnabled` | `auto` | Controls `MakePri.exe`: `auto` (runs if `.resw`, referenced `.pri`, or MRT-qualified assets exist), `true`, or `false`. |
 | `MsixPriConfigPath` | *(empty)* | Optional custom `priconfig.xml` path; auto-generated when empty. |
 | `MsixPriDefaultLanguage` | `en-US` | Default language qualifier used for `priconfig.xml` and placed first when expanding `<Resource Language="x-generate" />`. |
@@ -116,6 +120,8 @@ Complete MSBuild reference for `Shmuelie.MSBuild.MsixPackaging`. For the compile
 | `ProjectReference` | `PublishTarget` | Target to invoke (`Publish` by default for managed projects, `Build` automatically for `.vcxproj`, or `Build` to stage build outputs directly; `None` skips staging). |
 | `MsixContent` | `PackagePath` | Copies arbitrary content files into `$(MsixLayoutDir)\$(PackagePath)`. |
 | `MsixManifestToken` | `Value` | Substitutes `$(Identity)` and `$Identity$` placeholders in the merged manifest with `Value`. |
+| `MsixFrameworkPackage` | `Uri` *(optional)* | Explicit framework `.msix`/`.appx` package file to read identity from, inject into `<Dependencies>`, stage into `Dependencies\<arch>\`, and reference in `.appinstaller`. |
+| `MsixFrameworkDependency` | `MinVersion`, `Publisher` | Explicit metadata-only `<PackageDependency>` entry to inject and deduplicate in `AppxManifest.xml`. |
 
 ## Targets
 

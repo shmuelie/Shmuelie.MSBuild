@@ -74,6 +74,11 @@
     <!-- Directory containing package-level images (StoreLogo, etc.) -->
     <MsixPackageImagesDir Condition="'$(MsixPackageImagesDir)' == ''">$(MSBuildProjectDirectory)\Images</MsixPackageImagesDir>
 
+    <!-- Framework package dependency auto-discovery and staging -->
+    <MsixAutoDiscoverFrameworkDependencies Condition="'$(MsixAutoDiscoverFrameworkDependencies)' == ''">true</MsixAutoDiscoverFrameworkDependencies>
+    <MsixStageFrameworkDependencies Condition="'$(MsixStageFrameworkDependencies)' == ''">true</MsixStageFrameworkDependencies>
+    <MsixAppInstallerIncludeDependencies Condition="'$(MsixAppInstallerIncludeDependencies)' == ''">true</MsixAppInstallerIncludeDependencies>
+
     <!-- Resource indexing (MakePri.exe) -->
     <MsixResourceIndexEnabled Condition="'$(MsixResourceIndexEnabled)' == ''">auto</MsixResourceIndexEnabled>
     <MsixPriConfigPath Condition="'$(MsixPriConfigPath)' == ''"></MsixPriConfigPath>
