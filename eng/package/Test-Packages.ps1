@@ -147,6 +147,13 @@ try {
     Set-Content -LiteralPath (Join-Path $msixWorkDir 'NuGet.Config') -Value $msixNuGetConfig -Encoding utf8
 
     $msixProj = Join-Path $msixWorkDir 'MsixSmoke.msbuildproj'
+    $msixLayout = Join-Path $msixWorkDir 'obj' $Configuration 'net10.0' 'MsixLayout'
+    $msixIntermediate = Join-Path $msixWorkDir 'obj' $Configuration 'net10.0'
+    $msixBin = Join-Path $msixWorkDir 'bin' $Configuration 'net10.0'
+    $mergedManifest = Join-Path $msixLayout 'AppxManifest.xml'
+    $validateStamp = Join-Path $msixIntermediate 'MsixSmoke.validate.stamp'
+    $appInstallerOut = Join-Path $msixBin 'MsixSmoke.appinstaller'
+
     $prevNuGetPackages = $env:NUGET_PACKAGES
     $env:NUGET_PACKAGES = $msixCache
     try {
@@ -154,8 +161,68 @@ try {
         try {
             & dotnet msbuild $msixProj -restore -nologo `
                 "-p:Configuration=$Configuration" `
-                '-t:PublishToLayout;MergeAppxManifest;ValidateAppxManifest'
+                '-t:PublishToLayout;MergeAppxManifest;ValidateAppxManifest;GenerateMsixAppInstaller'
             if ($LASTEXITCODE -ne 0) { throw 'MSIX SDK consumer smoke build failed.' }
+
+            if (-not (Test-Path -LiteralPath $mergedManifest) -or
+                -not (Test-Path -LiteralPath $validateStamp) -or
+                -not (Test-Path -LiteralPath $appInstallerOut)) {
+                throw 'MSIX SDK smoke test did not produce expected manifest, validate stamp, and appinstaller outputs.'
+            }
+
+            # Verify incremental no-op skips MergeAppxManifest, ValidateAppxManifest, and GenerateMsixAppInstaller
+            $t1Manifest = (Get-Item -LiteralPath $mergedManifest).LastWriteTimeUtc
+            $t1Stamp = (Get-Item -LiteralPath $validateStamp).LastWriteTimeUtc
+            $t1AppInst = (Get-Item -LiteralPath $appInstallerOut).LastWriteTimeUtc
+            Start-Sleep -Milliseconds 1200
+
+            & dotnet msbuild $msixProj -nologo `
+                "-p:Configuration=$Configuration" `
+                '-t:MergeAppxManifest;ValidateAppxManifest;GenerateMsixAppInstaller'
+            if ($LASTEXITCODE -ne 0) { throw 'MSIX SDK incremental no-op build failed.' }
+
+            if ((Get-Item -LiteralPath $mergedManifest).LastWriteTimeUtc -ne $t1Manifest -or
+                (Get-Item -LiteralPath $validateStamp).LastWriteTimeUtc -ne $t1Stamp -or
+                (Get-Item -LiteralPath $appInstallerOut).LastWriteTimeUtc -ne $t1AppInst) {
+                throw 'Incremental build did not skip unchanged MergeAppxManifest/ValidateAppxManifest/GenerateMsixAppInstaller targets.'
+            }
+
+            # Touch fragment and verify downstream targets re-run
+            (Get-Item -LiteralPath (Join-Path $msixWorkDir 'App' 'AppxFragment.xml')).LastWriteTimeUtc = [DateTime]::UtcNow.AddSeconds(2)
+            & dotnet msbuild $msixProj -nologo `
+                "-p:Configuration=$Configuration" `
+                '-t:MergeAppxManifest;ValidateAppxManifest;GenerateMsixAppInstaller'
+            if ($LASTEXITCODE -ne 0) { throw 'MSIX SDK incremental rebuild after fragment touch failed.' }
+
+            if ((Get-Item -LiteralPath $mergedManifest).LastWriteTimeUtc -le $t1Manifest -or
+                (Get-Item -LiteralPath $validateStamp).LastWriteTimeUtc -le $t1Stamp) {
+                throw 'Touching AppxFragment.xml did not trigger incremental MergeAppxManifest/ValidateAppxManifest rebuild.'
+            }
+
+            # Verify staged files and manifest contents before Clean
+            foreach ($stagedFile in @(
+                (Join-Path $msixLayout 'App.dll'),
+                (Join-Path $msixLayout 'Helper' 'Helper.dll')
+            )) {
+                if (-not (Test-Path -LiteralPath $stagedFile)) {
+                    throw "MSIX SDK smoke test did not stage expected output '$stagedFile'."
+                }
+            }
+
+            $manifestContent = Get-Content -LiteralPath $mergedManifest -Raw
+            if ($manifestContent -notmatch 'Id="SmokeApp"' -or $manifestContent -notmatch 'Version="2\.1\.3\.0"' -or $manifestContent -notmatch '<DisplayName>MSIX Smoke Package</DisplayName>') {
+                throw 'Merged AppxManifest.xml did not contain expected fragment Application, auto-derived version, and substituted token.'
+            }
+
+            # Verify CleanMsixLayout removes layout, appinstaller, stamps, and caches
+            & dotnet msbuild $msixProj -nologo "-p:Configuration=$Configuration" '-t:Clean'
+            if ($LASTEXITCODE -ne 0) { throw 'MSIX SDK Clean failed.' }
+
+            foreach ($cleanedPath in @($msixLayout, $appInstallerOut, $validateStamp)) {
+                if (Test-Path -LiteralPath $cleanedPath) {
+                    throw "CleanMsixLayout did not remove '$cleanedPath'."
+                }
+            }
         } finally {
             Pop-Location
         }
@@ -166,25 +233,7 @@ try {
             $env:NUGET_PACKAGES = $prevNuGetPackages
         }
     }
-
-    $msixLayout = Join-Path $msixWorkDir 'obj' $Configuration 'net10.0' 'MsixLayout'
-    $mergedManifest = Join-Path $msixLayout 'AppxManifest.xml'
-    if (-not (Test-Path -LiteralPath $mergedManifest)) {
-        throw "MSIX SDK smoke test did not produce merged manifest at '$mergedManifest'."
-    }
-    foreach ($stagedFile in @(
-        (Join-Path $msixLayout 'App.dll'),
-        (Join-Path $msixLayout 'Helper' 'Helper.dll')
-    )) {
-        if (-not (Test-Path -LiteralPath $stagedFile)) {
-            throw "MSIX SDK smoke test did not stage expected output '$stagedFile'."
-        }
-    }
-    $manifestContent = Get-Content -LiteralPath $mergedManifest -Raw
-    if ($manifestContent -notmatch 'Id="SmokeApp"' -or $manifestContent -notmatch 'Version="2\.1\.3\.0"' -or $manifestContent -notmatch '<DisplayName>MSIX Smoke Package</DisplayName>') {
-        throw 'Merged AppxManifest.xml did not contain expected fragment Application, auto-derived version, and substituted token.'
-    }
-    Write-Host 'MSIX SDK consumer smoke test passed (Shmuelie.MSBuild.MsixPackaging).'
+    Write-Host 'MSIX SDK consumer smoke test passed (Shmuelie.MSBuild.MsixPackaging + incremental + clean).'
     Write-Host 'All package inspections and isolated consumer smoke tests passed.'
 } finally {
     Pop-Location
