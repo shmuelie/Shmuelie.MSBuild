@@ -23,7 +23,19 @@ Pass secrets via environment variables or CI command-line properties (`-p:MsixCe
 
 By default (`MsixValidateSigningCertificate=true`), `SignMsix` validates the `.pfx` file and checks that its certificate subject matches `Identity/@Publisher` in the merged `AppxManifest.xml` before calling `SignTool.exe` (`WinAppSdkValidateSigningCertificate` and `WinAppSdkValidatePublisherName`). Set `<MsixValidateSigningCertificate>false</MsixValidateSigningCertificate>` only if you intentionally need to bypass pre-sign validation.
 
-## 2. Auto-Generated Dev Test Certificate
+## 2. Certificate Store Thumbprint Signing
+
+Sign using a certificate already installed in the Windows Certificate Store (such as a smart-card, HSM, or machine cert) by setting `MsixCertificateThumbprint` to its SHA-1 thumbprint:
+
+```xml
+<PropertyGroup>
+  <MsixSigningEnabled>true</MsixSigningEnabled>
+  <MsixCertificateThumbprint>0123456789ABCDEF0123456789ABCDEF01234567</MsixCertificateThumbprint>
+  <MsixTimestampUrl>http://timestamp.digicert.com</MsixTimestampUrl>
+</PropertyGroup>
+```
+
+## 3. Auto-Generated Dev Test Certificate
 
 For local testing and CI smoke builds without managing a `.pfx` file, enable `MsixGenerateTestCertificate`:
 

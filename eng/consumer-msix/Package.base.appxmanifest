@@ -5,7 +5,7 @@
          IgnorableNamespaces="uap3 rescap">
   <Identity Name="MsixSmoke" Publisher="CN=SmokeTest" Version="1.0.0.0" ProcessorArchitecture="x64" />
   <Properties>
-    <DisplayName>MSIX Smoke Package</DisplayName>
+    <DisplayName>$(SmokeDisplayName)</DisplayName>
     <PublisherDisplayName>Shmuelie.MSBuild</PublisherDisplayName>
     <Logo>Images\StoreLogo.png</Logo>
   </Properties>

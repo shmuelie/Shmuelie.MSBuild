@@ -18,6 +18,18 @@
     <!-- Name of per-project fragment files to discover -->
     <AppxFragmentFileName Condition="'$(AppxFragmentFileName)' == ''">AppxFragment.xml</AppxFragmentFileName>
 
+    <!-- Optional automatic 4-part version derivation and revision increment -->
+    <MsixAutoDeriveVersion Condition="'$(MsixAutoDeriveVersion)' == ''">false</MsixAutoDeriveVersion>
+    <MsixAutoIncrementRevision Condition="'$(MsixAutoIncrementRevision)' == ''">false</MsixAutoIncrementRevision>
+
+    <!-- Package/bundle extensions and MakeAppx options -->
+    <MsixPackageExtension Condition="'$(MsixPackageExtension)' == ''">.msix</MsixPackageExtension>
+    <MsixBundleExtension Condition="'$(MsixBundleExtension)' == ''">.msixbundle</MsixBundleExtension>
+    <MsixUncompressed Condition="'$(MsixUncompressed)' == ''">false</MsixUncompressed>
+    <MsixSkipSemanticValidation Condition="'$(MsixSkipSemanticValidation)' == ''">false</MsixSkipSemanticValidation>
+    <MsixEncryptPackage Condition="'$(MsixEncryptPackage)' == ''">false</MsixEncryptPackage>
+    <MsixMakeAppxAdditionalParameters Condition="'$(MsixMakeAppxAdditionalParameters)' == ''"></MsixMakeAppxAdditionalParameters>
+
     <!-- Publishing defaults for referenced projects -->
     <MsixRuntimeIdentifier Condition="'$(MsixRuntimeIdentifier)' == ''"></MsixRuntimeIdentifier>
     <MsixSelfContained Condition="'$(MsixSelfContained)' == ''">false</MsixSelfContained>
@@ -28,6 +40,9 @@
 
     <!-- Signing (disabled by default) -->
     <MsixSigningEnabled Condition="'$(MsixSigningEnabled)' == ''">false</MsixSigningEnabled>
+
+    <!-- Optional SHA-1 thumbprint of a code-signing certificate in the Windows Certificate Store. -->
+    <MsixCertificateThumbprint Condition="'$(MsixCertificateThumbprint)' == ''"></MsixCertificateThumbprint>
 
     <!-- Validate the manifest Publisher matches the signing certificate before signing. -->
     <MsixValidateSigningCertificate Condition="'$(MsixValidateSigningCertificate)' == ''">true</MsixValidateSigningCertificate>

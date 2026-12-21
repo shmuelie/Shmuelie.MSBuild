@@ -52,6 +52,37 @@ public sealed class MergeAppxFragments : MSBuildTask
     /// </summary>
     public string? TargetArchitecture { get; set; }
 
+    /// <summary>
+    /// Gets or sets the fallback MSBuild version (such as <c>$(VersionPrefix)</c> or <c>$(Version)</c>) used when <see cref="AutoDeriveVersion"/> is enabled and <see cref="PackageVersion"/> is empty.
+    /// </summary>
+    public string? SourceVersion { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether to derive a four-part MSIX version from <see cref="SourceVersion"/> when <see cref="PackageVersion"/> is empty.
+    /// </summary>
+    public bool AutoDeriveVersion { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether to auto-increment the fourth version segment (revision) using <see cref="RevisionFilePath"/>.
+    /// </summary>
+    public bool AutoIncrementRevision { get; set; }
+
+    /// <summary>
+    /// Gets or sets the file path used to persist the auto-incremented revision counter when <see cref="AutoIncrementRevision"/> is enabled.
+    /// </summary>
+    public string? RevisionFilePath { get; set; }
+
+    /// <summary>
+    /// Gets or sets optional token replacement items (<c>Identity</c> = token name, <c>Value</c> metadata = replacement text) substituted for <c>$(Name)</c> and <c>$Name$</c> placeholders in the merged manifest.
+    /// </summary>
+    public ITaskItem[]? ManifestTokens { get; set; }
+
+    /// <summary>
+    /// Gets the resolved four-part package version stamped into the manifest, if any.
+    /// </summary>
+    [Output]
+    public string? EffectivePackageVersion { get; private set; }
+
     /// <inheritdoc />
     public override bool Execute()
     {
@@ -125,16 +156,22 @@ public sealed class MergeAppxFragments : MSBuildTask
             merged = merged.Replace(DependenciesMarker, dependencyFragments.ToString());
         }
 
-        if (!string.IsNullOrEmpty(PackageVersion))
+        if (ManifestTokens is { Length: > 0 })
         {
-            if (!IsValidMsixVersion(PackageVersion!))
-            {
-                Log.LogError("MsixPackageVersion '{0}' is not a valid four-part numeric version (e.g. 1.2.3.0)", PackageVersion);
-                return false;
-            }
+            merged = ApplyManifestTokens(merged, ManifestTokens);
+        }
 
-            merged = PatchAttribute(merged, "Version", PackageVersion!);
-            Log.LogMessage(MessageImportance.High, "  Stamped version: {0}", PackageVersion);
+        string? resolvedVersion = ResolveEffectiveVersion();
+        if (Log.HasLoggedErrors)
+        {
+            return false;
+        }
+
+        if (!string.IsNullOrEmpty(resolvedVersion))
+        {
+            EffectivePackageVersion = resolvedVersion;
+            merged = PatchAttribute(merged, "Version", resolvedVersion!);
+            Log.LogMessage(MessageImportance.High, "  Stamped version: {0}", resolvedVersion);
         }
 
         if (!string.IsNullOrEmpty(TargetArchitecture))
@@ -210,6 +247,125 @@ public sealed class MergeAppxFragments : MSBuildTask
         }
 
         return true;
+    }
+
+    internal static bool TryNormalizeToFourPartVersion(string? version, out string normalized)
+    {
+        normalized = string.Empty;
+        if (string.IsNullOrWhiteSpace(version))
+        {
+            return false;
+        }
+
+        string trimmed = version!.Trim();
+        int suffixIdx = trimmed.IndexOfAny(['-', '+']);
+        if (suffixIdx >= 0)
+        {
+            trimmed = trimmed.Substring(0, suffixIdx);
+        }
+
+        string[] parts = trimmed.Split('.');
+        if (parts.Length is < 1 or > 4)
+        {
+            return false;
+        }
+
+        ushort[] values = new ushort[4];
+        for (int i = 0; i < parts.Length; i++)
+        {
+            if (!ushort.TryParse(parts[i], out values[i]))
+            {
+                return false;
+            }
+        }
+
+        normalized = $"{values[0]}.{values[1]}.{values[2]}.{values[3]}";
+        return true;
+    }
+
+    internal static string ApplyManifestTokens(string xml, IEnumerable<ITaskItem> tokens)
+    {
+        string result = xml;
+        foreach (ITaskItem token in tokens)
+        {
+            string key = token.ItemSpec?.Trim() ?? string.Empty;
+            if (key.Length == 0)
+            {
+                continue;
+            }
+
+            string value = token.GetMetadata("Value") ?? string.Empty;
+            result = result.Replace($"$({key})", value).Replace($"${key}$", value);
+        }
+
+        return result;
+    }
+
+    private string? ResolveEffectiveVersion()
+    {
+        string? baseVersion = null;
+        if (!string.IsNullOrEmpty(PackageVersion))
+        {
+            if (!IsValidMsixVersion(PackageVersion!))
+            {
+                Log.LogError("MsixPackageVersion '{0}' is not a valid four-part numeric version (e.g. 1.2.3.0)", PackageVersion);
+                return null;
+            }
+
+            baseVersion = PackageVersion;
+        }
+        else if (AutoDeriveVersion && !string.IsNullOrWhiteSpace(SourceVersion))
+        {
+            if (!TryNormalizeToFourPartVersion(SourceVersion, out string derived))
+            {
+                Log.LogError("Could not derive a four-part MSIX version from '{0}'.", SourceVersion);
+                return null;
+            }
+
+            baseVersion = derived;
+        }
+
+        if (baseVersion is null || !AutoIncrementRevision)
+        {
+            return baseVersion;
+        }
+
+        return IncrementRevision(baseVersion);
+    }
+
+    private string? IncrementRevision(string fourPartVersion)
+    {
+        string[] parts = fourPartVersion.Split('.');
+        string prefix = $"{parts[0]}.{parts[1]}.{parts[2]}";
+        ushort revision = ushort.Parse(parts[3]);
+
+        if (!string.IsNullOrWhiteSpace(RevisionFilePath) && File.Exists(RevisionFilePath))
+        {
+            string[] lines = File.ReadAllLines(RevisionFilePath);
+            if (lines.Length >= 2 && string.Equals(lines[0].Trim(), prefix, StringComparison.Ordinal) && ushort.TryParse(lines[1].Trim(), out ushort previous))
+            {
+                if (previous == ushort.MaxValue)
+                {
+                    Log.LogError("Auto-increment revision overflowed maximum MSIX revision (65535) for version prefix '{0}'.", prefix);
+                    return null;
+                }
+
+                revision = (ushort)(previous + 1);
+            }
+        }
+
+        if (!string.IsNullOrWhiteSpace(RevisionFilePath))
+        {
+            string? dir = Path.GetDirectoryName(RevisionFilePath);
+            if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir))
+            {
+                Directory.CreateDirectory(dir);
+            }
+
+            File.WriteAllLines(RevisionFilePath, [prefix, revision.ToString()]);
+        }
+
+        return $"{prefix}.{revision}";
     }
 
     private void ParseStructuredFragment(

@@ -15,7 +15,16 @@ Complete MSBuild reference for `Shmuelie.MSBuild.MsixPackaging`. For the compile
 | `AppxFragmentFileName` | `AppxFragment.xml` | Filename searched inside each `ProjectReference` directory. |
 | `MsixPackageImagesDir` | `$(MSBuildProjectDirectory)\Images` | Directory containing package-level `.png` logos (such as `StoreLogo.png`). |
 | `MsixPackageVersion` | *(empty)* | Optional four-part numeric version (`1.2.3.0`) stamped into `Identity/@Version`. |
+| `MsixAutoDeriveVersion` | `false` | When `true` and `MsixPackageVersion` is empty, derives a four-part numeric version from `<VersionPrefix>` / `<Version>` (for example `1.2.3` -> `1.2.3.0`). |
+| `MsixAutoIncrementRevision` | `false` | When `true`, increments the fourth version segment across builds using `MsixRevisionFilePath`. |
+| `MsixRevisionFilePath` | `$(IntermediateOutputPath)$(MsixFileName).revision.txt` | Counter file used by `MsixAutoIncrementRevision`. |
 | `MsixTargetArchitecture` | *(empty)* | Optional architecture (`x64`, `x86`, `arm64`) stamped into `Identity/@ProcessorArchitecture`. |
+| `MsixPackageExtension` | `.msix` | Single-package extension (for example `.msix` or `.appx`). |
+| `MsixBundleExtension` | `.msixbundle` | Bundle output extension (for example `.msixbundle` or `.appxbundle`). |
+| `MsixUncompressed` | `false` | Passes `/nc` to `MakeAppx.exe` to skip compression for faster inner-loop builds. |
+| `MsixSkipSemanticValidation` | `false` | Passes `/nv` to `MakeAppx.exe` to skip semantic validation. |
+| `MsixEncryptPackage` | `false` | Enables package encryption (`EncryptAppxPackage`) in `WinAppSdkMakeAppxPack`. |
+| `MsixMakeAppxAdditionalParameters` | *(empty)* | Extra command-line flags forwarded to `MakeAppx.exe`. |
 | `MsixHashAlgorithmId` | `SHA256` | Hash algorithm used for packing and signing. |
 
 ### Publishing
@@ -52,6 +61,7 @@ Complete MSBuild reference for `Shmuelie.MSBuild.MsixPackaging`. For the compile
 | `MsixSigningEnabled` | `false` | Enables `SignMsix`. |
 | `MsixCertificatePath` | *(empty)* | Path to a `.pfx` code-signing certificate. |
 | `MsixCertificatePassword` | *(empty)* | Password for `MsixCertificatePath`. |
+| `MsixCertificateThumbprint` | *(empty)* | Optional SHA-1 thumbprint of a code-signing certificate installed in the Windows Certificate Store. |
 | `MsixGenerateTestCertificate` | `false` | Generates a throwaway in-memory self-signed `.pfx` matching `Identity/@Publisher` when signing without an explicit cert or Azure signing mode. |
 | `MsixValidateSigningCertificate` | `true` | Validates certificate integrity and `Identity/@Publisher` match before signing with a `.pfx`. |
 | `MsixTimestampUrl` | *(empty)* | Optional RFC 3161 timestamp server URL. |
@@ -99,6 +109,7 @@ Complete MSBuild reference for `Shmuelie.MSBuild.MsixPackaging`. For the compile
 | `ProjectReference` | `IgnoreBundleRuntimeIdentifier` | Set to `true` to keep the item's `RuntimeIdentifier` even during multi-architecture bundle builds. |
 | `ProjectReference` | `PublishTarget` | Target to invoke (`Publish` by default for managed projects, `Build` automatically for `.vcxproj`, or `Build` to stage build outputs directly; `None` skips staging). |
 | `MsixContent` | `PackagePath` | Copies arbitrary content files into `$(MsixLayoutDir)\$(PackagePath)`. |
+| `MsixManifestToken` | `Value` | Substitutes `$(Identity)` and `$Identity$` placeholders in the merged manifest with `Value`. |
 
 ## Targets
 

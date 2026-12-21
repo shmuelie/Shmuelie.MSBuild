@@ -46,6 +46,39 @@
         </StringProperty.DataSource>
     </StringProperty>
 
+    <BoolProperty
+        Name="MsixAutoDeriveVersion"
+        Category="Package"
+        Default="false"
+        Description="Derive a four-part MSIX version from MSBuild Version/VersionPrefix when MsixPackageVersion is empty."
+        DisplayName="Auto-Derive Package Version">
+        <BoolProperty.DataSource>
+            <DataSource HasConfigurationCondition="False" Persistence="ProjectFile" SourceOfDefaultValue="AfterContext" />
+        </BoolProperty.DataSource>
+    </BoolProperty>
+
+    <BoolProperty
+        Name="MsixAutoIncrementRevision"
+        Category="Package"
+        Default="false"
+        Description="Automatically increment the fourth version segment (revision) across builds."
+        DisplayName="Auto-Increment Revision">
+        <BoolProperty.DataSource>
+            <DataSource HasConfigurationCondition="False" Persistence="ProjectFile" SourceOfDefaultValue="AfterContext" />
+        </BoolProperty.DataSource>
+    </BoolProperty>
+
+    <BoolProperty
+        Name="MsixUncompressed"
+        Category="Package"
+        Default="false"
+        Description="Pass /nc to MakeAppx to pack without compression for faster inner-loop builds."
+        DisplayName="Uncompressed Packing (/nc)">
+        <BoolProperty.DataSource>
+            <DataSource HasConfigurationCondition="False" Persistence="ProjectFile" SourceOfDefaultValue="AfterContext" />
+        </BoolProperty.DataSource>
+    </BoolProperty>
+
     <EnumProperty
         Name="MsixTargetArchitecture"
         Category="Package"
@@ -189,6 +222,16 @@
             <DataSource HasConfigurationCondition="False" Persistence="ProjectFile" SourceOfDefaultValue="AfterContext" />
         </BoolProperty.DataSource>
     </BoolProperty>
+
+    <StringProperty
+        Name="MsixCertificateThumbprint"
+        Category="Signing"
+        Description="Optional SHA-1 thumbprint of a code-signing certificate installed in the Windows Certificate Store."
+        DisplayName="Certificate Store Thumbprint">
+        <StringProperty.DataSource>
+            <DataSource HasConfigurationCondition="False" Persistence="ProjectFile" SourceOfDefaultValue="AfterContext" />
+        </StringProperty.DataSource>
+    </StringProperty>
 
     <StringProperty
         Name="MsixCertificatePath"
