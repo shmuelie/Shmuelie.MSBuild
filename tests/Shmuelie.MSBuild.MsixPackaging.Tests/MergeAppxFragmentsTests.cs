@@ -94,16 +94,22 @@ public sealed class MergeAppxFragmentsTests : IDisposable
         string baseManifest = """
             <?xml version="1.0" encoding="utf-8"?>
             <Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
-                     xmlns:uap5="http://schemas.microsoft.com/appx/manifest/uap/windows10/5">
+                     xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+                     xmlns:uap5="http://schemas.microsoft.com/appx/manifest/uap/windows10/5"
+                     IgnorableNamespaces="uap uap5">
               <Identity Name="SamplePkg" Publisher="CN=Test" Version="1.0.0.0" ProcessorArchitecture="x64" />
               <Properties>
                 <DisplayName>Sample</DisplayName>
+                <PublisherDisplayName>Test</PublisherDisplayName>
                 <Logo>Images\StoreLogo.png</Logo>
               </Properties>
               <Dependencies>
                 <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.26100.0" />
                 <!-- APPX_DEPENDENCIES_INSERTED_HERE -->
               </Dependencies>
+              <Resources>
+                <Resource Language="en-us" />
+              </Resources>
               <Applications>
                 <!-- APPX_FRAGMENTS_INSERTED_HERE -->
               </Applications>
@@ -122,10 +128,16 @@ public sealed class MergeAppxFragmentsTests : IDisposable
         string outputPath = Path.Combine(tempDir, "out", "AppxManifest.xml");
 
         File.WriteAllText(basePath, baseManifest);
-        File.WriteAllText(plainFrag, """<Application Id="PlainApp" Executable="Plain\Plain.exe" EntryPoint="Windows.FullTrustApplication" />""");
+        File.WriteAllText(plainFrag, """
+            <Application Id="PlainApp" Executable="Plain\Plain.exe" EntryPoint="Windows.FullTrustApplication">
+              <uap:VisualElements DisplayName="Plain" Description="Plain" Square150x150Logo="Images\Logo.png" Square44x44Logo="Images\Logo.png" BackgroundColor="transparent" />
+            </Application>
+            """);
         File.WriteAllText(structuredFrag, """
             <AppxFragment>
-              <Application Id="StructuredApp" Executable="Struct\Struct.exe" EntryPoint="Windows.FullTrustApplication" />
+              <Application Id="StructuredApp" Executable="Struct\Struct.exe" EntryPoint="Windows.FullTrustApplication">
+                <uap:VisualElements DisplayName="Struct" Description="Struct" Square150x150Logo="Images\Logo.png" Square44x44Logo="Images\Logo.png" BackgroundColor="transparent" />
+              </Application>
               <Capability Name="internetClient" />
               <uap5:Extension Category="windows.appExecutionAlias" />
             </AppxFragment>
@@ -158,6 +170,7 @@ public sealed class MergeAppxFragmentsTests : IDisposable
         {
             BuildEngine = engine,
             ManifestPath = outputPath,
+            ValidateSchema = "false",
             TreatWarningsAsErrors = true,
         };
         Assert.True(validate.Execute());

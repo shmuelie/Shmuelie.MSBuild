@@ -103,13 +103,13 @@
        Individual targets can also be invoked directly.
        ============================================================ -->
   <PropertyGroup>
-    <!-- Full pipeline (default): build, merge, validate, copy, index, pack, sign -->
+    <!-- Full pipeline (default): build, merge, copy assets, validate, index, pack, sign -->
     <_BuildMsixCoreDependsOn>
       PublishToLayout;
       DiscoverAppxFragments;
       MergeAppxManifest;
-      ValidateAppxManifest;
       CopyMsixAssets;
+      ValidateAppxManifest;
       GenerateResourceIndex
     </_BuildMsixCoreDependsOn>
 
@@ -340,7 +340,14 @@
   <Target Name="ValidateAppxManifest"
           Inputs="$(MsixLayoutDir)\AppxManifest.xml"
           Outputs="$(_MsixValidateStamp)">
-    <ValidateAppxManifest ManifestPath="$(MsixLayoutDir)\AppxManifest.xml" />
+    <ValidateAppxManifest
+      ManifestPath="$(MsixLayoutDir)\AppxManifest.xml"
+      LayoutDir="$(MsixLayoutDir)"
+      ValidateLayoutFiles="$(MsixValidateLayoutFiles)"
+      ValidateSchema="$(MsixValidateSchema)"
+      SchemaDirectory="$(MsixSchemaDirectory)"
+      WindowsSdkVersion="$(MsixWindowsSdkVersion)"
+      TreatWarningsAsErrors="$(MsixValidateTreatWarningsAsErrors)" />
 
     <MakeDir Directories="$(IntermediateOutputPath)" />
     <Touch Files="$(_MsixValidateStamp)" AlwaysCreate="true" />
@@ -367,11 +374,11 @@
 
     <!-- Per-project images from MsixImages/ directories -->
     <ItemGroup>
-      <_MsixImageCandidate Include="@(ProjectReference->'%(RootDir)%(Directory)MsixImages\*.png')" />
-      <_DiscoveredMsixImage Include="@(_MsixImageCandidate)" Condition="Exists('%(Identity)')" />
+      <_MsixImageDir Include="@(ProjectReference->'%(RootDir)%(Directory)MsixImages')" />
+      <_DiscoveredMsixImage Include="%(_MsixImageDir.Identity)\**\*.png" Condition="Exists('%(_MsixImageDir.Identity)')" />
     </ItemGroup>
     <Copy SourceFiles="@(_DiscoveredMsixImage)"
-          DestinationFolder="$(MsixLayoutDir)\Images"
+          DestinationFiles="@(_DiscoveredMsixImage->'$(MsixLayoutDir)\Images\%(RecursiveDir)%(Filename)%(Extension)')"
           SkipUnchangedFiles="true"
           Condition="'@(_DiscoveredMsixImage)' != ''" />
 
@@ -638,7 +645,7 @@
        _PackOneArchitecture with per-architecture global property overrides.
        ============================================================ -->
   <Target Name="_PackArchitecture"
-          DependsOnTargets="PublishToLayout;DiscoverAppxFragments;MergeAppxManifest;ValidateAppxManifest;CopyMsixAssets;GenerateResourceIndex;PackMsix" />
+          DependsOnTargets="PublishToLayout;DiscoverAppxFragments;MergeAppxManifest;CopyMsixAssets;ValidateAppxManifest;GenerateResourceIndex;PackMsix" />
 
   <!-- ============================================================
        Target: GenerateMsixSymbolPackage (opt-in)
