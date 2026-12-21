@@ -6,7 +6,13 @@
 <Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
 
   <!-- Import NoTargets SDK targets -->
-  <Import Project="Sdk.targets" Sdk="Microsoft.Build.NoTargets/3.7.134" />
+  <Import Project="Sdk.targets" Sdk="Microsoft.Build.NoTargets" Version="3.7.134" />
+
+  <!-- Default layout and output directories after IntermediateOutputPath/OutputPath are computed -->
+  <PropertyGroup>
+    <MsixLayoutDir Condition="'$(MsixLayoutDir)' == ''">$([System.IO.Path]::Combine($(MSBuildProjectDirectory), $(IntermediateOutputPath), 'MsixLayout'))</MsixLayoutDir>
+    <MsixOutputDir Condition="'$(MsixOutputDir)' == ''">$([System.IO.Path]::Combine($(MSBuildProjectDirectory), $(OutputPath)))</MsixOutputDir>
+  </PropertyGroup>
 
   <!-- ============================================================
        Task registration — our own compiled tasks (fragment merge + validation)

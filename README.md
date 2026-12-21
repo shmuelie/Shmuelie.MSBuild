@@ -17,7 +17,12 @@ dotnet build Shmuelie.MSBuild.slnx -c Release
 dotnet test --solution Shmuelie.MSBuild.slnx -c Release --no-build
 dotnet format Shmuelie.MSBuild.slnx --verify-no-changes --no-restore
 dotnet pack Shmuelie.MSBuild.slnx -c Release --no-build
+./eng/package/Test-Packages.ps1 -Configuration Release
 ```
+
+## Documentation
+
+API reference and guides are published to [shmuelie.github.io/Shmuelie.MSBuild](https://shmuelie.github.io/Shmuelie.MSBuild/).
 
 ## License
 

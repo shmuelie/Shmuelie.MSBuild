@@ -1,0 +1,52 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Library</OutputType>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <ShmuelieMSBuildVersion Condition="'$(ShmuelieMSBuildVersion)' == ''">1.0.0</ShmuelieMSBuildVersion>
+    <SmokeOutDir>$(MSBuildProjectDirectory)\obj\smoke-out</SmokeOutDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Shmuelie.MSBuild.Compression" Version="$(ShmuelieMSBuildVersion)" PrivateAssets="all" />
+    <PackageReference Include="Shmuelie.MSBuild.Publish" Version="$(ShmuelieMSBuildVersion)" PrivateAssets="all" />
+  </ItemGroup>
+
+  <Target Name="RunTasksSmoke" AfterTargets="Build">
+    <MakeDir Directories="$(SmokeOutDir)\payload;$(SmokeOutDir)\local-feed" />
+    <WriteLinesToFile File="$(SmokeOutDir)\payload\hello.txt" Lines="hello from compression smoke" Overwrite="true" />
+
+    <ArchiveDirectory
+      SourceDirectory="$(SmokeOutDir)\payload"
+      DestinationFile="$(SmokeOutDir)\dir.zip"
+      ArchiveFormat="Zip"
+      CompressionFormat="Deflate"
+      Overwrite="true" />
+
+    <ArchiveDirectory
+      SourceDirectory="$(SmokeOutDir)\payload"
+      DestinationFile="$(SmokeOutDir)\dir.tar.gz"
+      ArchiveFormat="Tar"
+      CompressionFormat="GZip"
+      Overwrite="true" />
+
+    <ArchiveFile
+      SourceFile="$(SmokeOutDir)\payload\hello.txt"
+      DestinationFile="$(SmokeOutDir)\hello.txt.gz"
+      CompressionLevel="BestCompression"
+      Overwrite="true" />
+
+    <ExtractArchive
+      SourceFiles="$(SmokeOutDir)\dir.tar.gz"
+      DestinationFolder="$(SmokeOutDir)\extracted"
+      SkipUnchangedFiles="false" />
+
+    <NugetPublish
+      Condition="'$(SmokePackageToPush)' != ''"
+      PackagePaths="$(SmokePackageToPush)"
+      Source="$(SmokeOutDir)\local-feed"
+      NoSymbols="true" />
+  </Target>
+
+</Project>

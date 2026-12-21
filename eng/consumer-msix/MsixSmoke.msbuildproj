@@ -1,0 +1,12 @@
+<Project Sdk="Shmuelie.MSBuild.MsixPackaging">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <MsixFileName>MsixSmoke</MsixFileName>
+    <MsixPackageVersion>2.1.0.0</MsixPackageVersion>
+    <MsixTargetArchitecture>x64</MsixTargetArchitecture>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="App\App.csproj" LayoutDir="App" />
+  </ItemGroup>
+</Project>

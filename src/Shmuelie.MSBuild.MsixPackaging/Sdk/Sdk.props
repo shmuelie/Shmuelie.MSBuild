@@ -6,15 +6,9 @@
 <Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
 
   <!-- Import NoTargets SDK props — the consuming project doesn't compile anything -->
-  <Import Project="Sdk.props" Sdk="Microsoft.Build.NoTargets/3.7.134" />
+  <Import Project="Sdk.props" Sdk="Microsoft.Build.NoTargets" Version="3.7.134" />
 
   <PropertyGroup>
-    <!-- MSIX layout directory (intermediate, cleaned on rebuild) -->
-    <MsixLayoutDir Condition="'$(MsixLayoutDir)' == ''">$([System.IO.Path]::Combine($(MSBuildProjectDirectory), $(IntermediateOutputPath), 'MsixLayout'))</MsixLayoutDir>
-
-    <!-- MSIX output directory (where the .msix file is written) -->
-    <MsixOutputDir Condition="'$(MsixOutputDir)' == ''">$([System.IO.Path]::Combine($(MSBuildProjectDirectory), $(OutputPath)))</MsixOutputDir>
-
     <!-- Output package file name (without extension) -->
     <MsixFileName Condition="'$(MsixFileName)' == ''">$(MSBuildProjectName)</MsixFileName>
 
