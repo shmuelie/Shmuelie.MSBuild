@@ -1,0 +1,3 @@
+<Application Id="SmokeApp" Executable="App\App.exe" EntryPoint="Windows.FullTrustApplication">
+  <uap3:VisualElements DisplayName="Smoke App" Description="Smoke test app" Square150x150Logo="Images\App.png" Square44x44Logo="Images\App.png" BackgroundColor="transparent" />
+</Application>

@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Product>MSBuild Archive Tasks</Product>
+    <Description>MSBuild tasks for creating archives and extracting files from archives.</Description>
+    <PackageTags>$(PackageTags);compression;archive;zip;tar;gzip</PackageTags>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
+    <NoPackageAnalysis>true</NoPackageAnalysis>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+    <TargetsForTfmSpecificContentInPackage>$(TargetsForTfmSpecificContentInPackage);_PackTaskDependencies</TargetsForTfmSpecificContentInPackage>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Shmuelie.MSBuild.Compression.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Build.Framework" PrivateAssets="all" ExcludeAssets="runtime" />
+    <PackageReference Include="Microsoft.Build.Utilities.Core" PrivateAssets="all" ExcludeAssets="runtime" />
+    <PackageReference Include="SharpCompress" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="build/Shmuelie.MSBuild.Compression.props" Pack="true" PackagePath="build;buildTransitive" />
+    <None Include="build/Shmuelie.MSBuild.Compression.targets" Pack="true" PackagePath="build;buildTransitive" />
+  </ItemGroup>
+
+  <Target Name="_PackTaskDependencies">
+    <ItemGroup>
+      <_TaskOutputFiles Include="$(OutputPath)**\*.dll" />
+      <_TaskOutputFiles Include="$(OutputPath)$(AssemblyName).deps.json" Condition="Exists('$(OutputPath)$(AssemblyName).deps.json')" />
+      <TfmSpecificPackageFile Include="@(_TaskOutputFiles)" PackagePath="tasks/$(TargetFramework)/%(_TaskOutputFiles.RecursiveDir)%(_TaskOutputFiles.Filename)%(_TaskOutputFiles.Extension)" />
+    </ItemGroup>
+  </Target>
+
+</Project>

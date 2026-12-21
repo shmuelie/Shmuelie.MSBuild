@@ -1,0 +1,174 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'SemVer package version to pack (e.g. 1.0.0). Defaults to the repository Version property.'
+        required: false
+        type: string
+      create_release:
+        description: 'Create or update a GitHub Release for this manual dispatch (tag pushes always create a release).'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  pack:
+    runs-on: windows-latest
+    outputs:
+      version: ${{ steps.version.outputs.value }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      - name: Resolve package version
+        id: version
+        shell: pwsh
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          REF_NAME: ${{ github.ref_name }}
+          REF_TYPE: ${{ github.ref_type }}
+        run: |
+          Set-StrictMode -Version Latest
+          $ErrorActionPreference = 'Stop'
+          if (-not [string]::IsNullOrWhiteSpace($env:INPUT_VERSION)) {
+              $ver = $env:INPUT_VERSION.Trim()
+          } elseif ($env:REF_TYPE -ceq 'tag' -and $env:REF_NAME.StartsWith('v', [StringComparison]::Ordinal)) {
+              $ver = $env:REF_NAME.Substring(1)
+          } else {
+              $ver = (& dotnet msbuild ./src/Shmuelie.MSBuild.Compression/Shmuelie.MSBuild.Compression.csproj -nologo -p:Configuration=Release -getProperty:Version).Trim()
+              if ($LASTEXITCODE -ne 0) { throw 'Failed to read default Version property.' }
+          }
+          if ($ver -cnotmatch '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$') {
+              throw "Resolved version '$ver' is not valid SemVer 2.0."
+          }
+          "value=$ver" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+
+      - name: Restore
+        run: dotnet restore Shmuelie.MSBuild.slnx
+
+      - name: Build
+        run: dotnet build Shmuelie.MSBuild.slnx --configuration Release --no-restore -p:Version=${{ steps.version.outputs.value }}
+
+      - name: Test
+        run: dotnet test --solution Shmuelie.MSBuild.slnx --configuration Release --no-build
+
+      - name: Pack
+        run: dotnet pack Shmuelie.MSBuild.slnx --configuration Release --no-build -p:Version=${{ steps.version.outputs.value }}
+
+      - name: Inspect packages and run smoke tests
+        shell: pwsh
+        run: ./eng/package/Test-Packages.ps1 -Commit $env:GITHUB_SHA -Version ${{ steps.version.outputs.value }}
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-packages-${{ steps.version.outputs.value }}
+          path: artifacts/packages/*
+          if-no-files-found: error
+
+  github-release:
+    needs: [pack]
+    if: (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) || (github.event_name == 'workflow_dispatch' && inputs.create_release == true)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-packages-${{ needs.pack.outputs.version }}
+          path: artifacts/packages
+
+      - name: Create or update GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.pack.outputs.version }}
+          REF_NAME: ${{ github.ref_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          TARGET_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          if [[ "$REF_TYPE" == "tag" && "$REF_NAME" == v* ]]; then
+            TAG="$REF_NAME"
+          else
+            TAG="v${VERSION}"
+          fi
+
+          PRERELEASE_FLAG=()
+          if [[ "$VERSION" == *-* ]]; then
+            PRERELEASE_FLAG=(--prerelease)
+          fi
+
+          shopt -s nullglob
+          ASSETS=(artifacts/packages/*.nupkg)
+          if [[ ${#ASSETS[@]} -eq 0 ]]; then
+            echo "No .nupkg artifacts found in artifacts/packages." >&2
+            exit 1
+          fi
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "${ASSETS[@]}" --clobber
+            if [[ "$VERSION" == *-* ]]; then
+              gh release edit "$TAG" --prerelease
+            else
+              gh release edit "$TAG" --prerelease=false
+            fi
+          else
+            gh release create "$TAG" "${ASSETS[@]}" \
+              --target "$TARGET_SHA" \
+              --title "$TAG" \
+              --generate-notes \
+              "${PRERELEASE_FLAG[@]}"
+          fi
+
+  # Publishing to NuGet.org is disabled by default.
+  # To enable:
+  #   1. Configure a Trusted Publishing policy on nuget.org for shmuelie/Shmuelie.MSBuild (workflow: release.yml, environment: nuget).
+  #   2. Set repository variables NUGET_USER (<nuget.org username>) and ENABLE_NUGET_PUBLISH=true.
+  publish-nuget:
+    needs: [pack]
+    if: vars.ENABLE_NUGET_PUBLISH == 'true'
+    runs-on: ubuntu-latest
+    environment: nuget
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-packages-${{ needs.pack.outputs.version }}
+          path: artifacts/packages
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: NuGet Trusted Publishing login (OIDC)
+        id: login
+        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1
+        with:
+          user: ${{ vars.NUGET_USER }}
+
+      - name: Push packages to NuGet.org
+        run: |
+          dotnet nuget push "artifacts/packages/*.nupkg" \
+            --source https://api.nuget.org/v3/index.json \
+            --api-key "${{ steps.login.outputs.NUGET_API_KEY }}" \
+            --skip-duplicate

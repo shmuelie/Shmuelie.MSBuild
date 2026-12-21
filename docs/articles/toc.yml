@@ -1,0 +1,8 @@
+- name: Getting Started
+  href: getting-started.md
+- name: Compression Tasks
+  href: compression.md
+- name: NuGet Publish Task
+  href: publish.md
+- name: MSIX Packaging SDK
+  href: msix-packaging.md

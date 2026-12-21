@@ -1,0 +1,8 @@
+<Project>
+  <!-- Point the SDK tasks at the locally-built assembly for development -->
+  <PropertyGroup>
+    <_MsixSampleConfig Condition="'$(Configuration)' != ''">$(Configuration)</_MsixSampleConfig>
+    <_MsixSampleConfig Condition="'$(_MsixSampleConfig)' == ''">Release</_MsixSampleConfig>
+    <_MsixSdkTasksAssembly>$(MSBuildThisFileDirectory)..\..\src\Shmuelie.MSBuild.MsixPackaging\bin\$(_MsixSampleConfig)\netstandard2.0\Shmuelie.MSBuild.MsixPackaging.dll</_MsixSdkTasksAssembly>
+  </PropertyGroup>
+</Project>

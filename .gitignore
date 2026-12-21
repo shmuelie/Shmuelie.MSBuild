@@ -1,0 +1,22 @@
+## .NET build & IDE artifacts
+bin/
+obj/
+artifacts/
+docs/_site/
+docs/api/*.yml
+docs/api/.manifest
+TestResults/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.nupkg
+*.snupkg
+*.binlog
+.vs/
+.vscode/
+.idea/
+*.log
+*.tmp
+Thumbs.db
+.DS_Store

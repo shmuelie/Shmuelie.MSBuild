@@ -1,0 +1,43 @@
+[
+  {
+    "packageId": "Shmuelie.MSBuild.Compression",
+    "kind": "msbuildTask",
+    "repository": "shmuelie/Shmuelie.MSBuild",
+    "authors": "Shmueli Englard",
+    "license": { "type": "expression", "value": "MIT" },
+    "icon": "icon.png",
+    "tfm": "net10.0",
+    "requiredTaskAssets": [
+      "SharpCompress.dll",
+      "Shmuelie.MSBuild.Compression.deps.json"
+    ]
+  },
+  {
+    "packageId": "Shmuelie.MSBuild.Publish",
+    "kind": "msbuildTask",
+    "repository": "shmuelie/Shmuelie.MSBuild",
+    "authors": "Shmueli Englard",
+    "license": { "type": "expression", "value": "MIT" },
+    "icon": "icon.png",
+    "tfm": "net10.0",
+    "requiredTaskAssets": [
+      "NuGet.Commands.dll",
+      "Shmuelie.MSBuild.Publish.deps.json"
+    ]
+  },
+  {
+    "packageId": "Shmuelie.MSBuild.MsixPackaging",
+    "kind": "msbuildSdk",
+    "repository": "shmuelie/Shmuelie.MSBuild",
+    "authors": "Shmueli Englard",
+    "license": { "type": "expression", "value": "MIT" },
+    "icon": "icon.png",
+    "tfm": "netstandard2.0",
+    "requiredSdkAssets": [
+      "Sdk/Sdk.props",
+      "Sdk/Sdk.targets",
+      "Sdk/Shmuelie.MSBuild.MsixPackaging.PropertyPage.xaml",
+      "Sdk/New-MsixTestCertificate.ps1"
+    ]
+  }
+]

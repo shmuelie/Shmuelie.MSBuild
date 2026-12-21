@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0B2545" />
+      <stop offset="100%" stop-color="#134074" />
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#bg)" />
+  <g transform="translate(96, 187)">
+    <rect x="12" y="12" width="232" height="232" rx="44" fill="#0F4C81" stroke="#5CC8FF" stroke-width="4" />
+    <polygon points="128,44 204,86 128,128 52,86" fill="#5CC8FF" />
+    <polygon points="52,86 128,128 128,212 52,170" fill="#1F8AC0" />
+    <polygon points="204,86 128,128 128,212 204,170" fill="#FCBB49" />
+  </g>
+  <text x="400" y="285" fill="#FFFFFF" font-family="Segoe UI, Arial, sans-serif" font-size="72" font-weight="700">Shmuelie.MSBuild</text>
+  <text x="400" y="355" fill="#B8D8F8" font-family="Segoe UI, Arial, sans-serif" font-size="30">Reusable MSBuild Tasks &amp; SDKs for .NET</text>
+  <text x="400" y="420" fill="#FCBB49" font-family="Segoe UI, Arial, sans-serif" font-size="24" font-weight="600">Compression  •  NuGet Publish  •  Multi-App MSIX Packaging</text>
+</svg>
