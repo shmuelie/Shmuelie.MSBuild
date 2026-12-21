@@ -32,7 +32,7 @@ public sealed class ResolveMsixPublishItemsTests
         Assert.Empty(task.BuildCopyItems);
 
         ITaskItem item = Assert.Single(task.PublishItems);
-        Assert.Equal(@"..\App1\App1.csproj", item.ItemSpec);
+        Assert.Equal(appRef.ItemSpec, item.ItemSpec);
         Assert.Equal("Publish", item.GetMetadata("PublishTarget"));
         string expectedPublishDir = Path.GetFullPath(Path.Combine(layoutDir, "App1")) + Path.DirectorySeparatorChar;
         Assert.Equal(expectedPublishDir, item.GetMetadata("EffectivePublishDir"));
