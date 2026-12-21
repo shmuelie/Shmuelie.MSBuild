@@ -18,6 +18,14 @@
     <!-- Name of per-project fragment files to discover -->
     <AppxFragmentFileName Condition="'$(AppxFragmentFileName)' == ''">AppxFragment.xml</AppxFragmentFileName>
 
+    <!-- Publishing defaults for referenced projects -->
+    <MsixRuntimeIdentifier Condition="'$(MsixRuntimeIdentifier)' == ''"></MsixRuntimeIdentifier>
+    <MsixSelfContained Condition="'$(MsixSelfContained)' == ''">false</MsixSelfContained>
+    <MsixPublishSingleFile Condition="'$(MsixPublishSingleFile)' == ''">false</MsixPublishSingleFile>
+    <MsixPublishReadyToRun Condition="'$(MsixPublishReadyToRun)' == ''"></MsixPublishReadyToRun>
+    <MsixPublishTrimmed Condition="'$(MsixPublishTrimmed)' == ''"></MsixPublishTrimmed>
+    <MsixPublishAot Condition="'$(MsixPublishAot)' == ''"></MsixPublishAot>
+
     <!-- Signing (disabled by default) -->
     <MsixSigningEnabled Condition="'$(MsixSigningEnabled)' == ''">false</MsixSigningEnabled>
 

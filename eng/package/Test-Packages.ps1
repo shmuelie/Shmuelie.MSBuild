@@ -154,7 +154,7 @@ try {
         try {
             & dotnet msbuild $msixProj -restore -nologo `
                 "-p:Configuration=$Configuration" `
-                '-t:MergeAppxManifest;ValidateAppxManifest'
+                '-t:PublishToLayout;MergeAppxManifest;ValidateAppxManifest'
             if ($LASTEXITCODE -ne 0) { throw 'MSIX SDK consumer smoke build failed.' }
         } finally {
             Pop-Location
@@ -167,9 +167,18 @@ try {
         }
     }
 
-    $mergedManifest = Join-Path $msixWorkDir 'obj' $Configuration 'net10.0' 'MsixLayout' 'AppxManifest.xml'
+    $msixLayout = Join-Path $msixWorkDir 'obj' $Configuration 'net10.0' 'MsixLayout'
+    $mergedManifest = Join-Path $msixLayout 'AppxManifest.xml'
     if (-not (Test-Path -LiteralPath $mergedManifest)) {
         throw "MSIX SDK smoke test did not produce merged manifest at '$mergedManifest'."
+    }
+    foreach ($stagedFile in @(
+        (Join-Path $msixLayout 'App.dll'),
+        (Join-Path $msixLayout 'Helper' 'Helper.dll')
+    )) {
+        if (-not (Test-Path -LiteralPath $stagedFile)) {
+            throw "MSIX SDK smoke test did not stage expected output '$stagedFile'."
+        }
     }
     $manifestContent = Get-Content -LiteralPath $mergedManifest -Raw
     if ($manifestContent -notmatch 'Id="SmokeApp"' -or $manifestContent -notmatch 'Version="2\.1\.0\.0"') {

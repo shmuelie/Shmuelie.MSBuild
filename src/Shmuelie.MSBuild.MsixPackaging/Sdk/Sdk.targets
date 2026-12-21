@@ -24,6 +24,7 @@
   </PropertyGroup>
 
   <UsingTask TaskName="Shmuelie.MSBuild.MsixPackaging.Tasks.MergeAppxFragments" AssemblyFile="$(_MsixSdkTasksAssembly)" />
+  <UsingTask TaskName="Shmuelie.MSBuild.MsixPackaging.Tasks.ResolveMsixPublishItems" AssemblyFile="$(_MsixSdkTasksAssembly)" />
   <UsingTask TaskName="Shmuelie.MSBuild.MsixPackaging.Tasks.ValidateAppxManifest" AssemblyFile="$(_MsixSdkTasksAssembly)" />
 
   <!-- ============================================================
@@ -155,30 +156,86 @@
   <Target Name="BuildMsix" DependsOnTargets="$(BuildMsixDependsOn)" AfterTargets="Build" />
 
   <!-- ============================================================
-       Target: PublishToLayout
-       Publishes each referenced project into MsixLayout/{LayoutDir}/
+       Target: _ResolveMsixPublishItems
+       Computes normalized publish and build-and-copy items for referenced projects.
        ============================================================ -->
-  <Target Name="PublishToLayout">
+  <Target Name="_ResolveMsixPublishItems">
+    <PropertyGroup>
+      <_MsixEffectiveDefaultRid Condition="'$(_MsixPublishRid)' != ''">$(_MsixPublishRid)</_MsixEffectiveDefaultRid>
+      <_MsixEffectiveDefaultRid Condition="'$(_MsixEffectiveDefaultRid)' == ''">$(MsixRuntimeIdentifier)</_MsixEffectiveDefaultRid>
+      <_MsixForceBundleRid Condition="'$(_MsixPublishRid)' != ''">true</_MsixForceBundleRid>
+      <_MsixForceBundleRid Condition="'$(_MsixForceBundleRid)' == ''">false</_MsixForceBundleRid>
+    </PropertyGroup>
+
+    <ResolveMsixPublishItems
+      ProjectReferences="@(ProjectReference)"
+      LayoutDir="$(MsixLayoutDir)"
+      Configuration="$(Configuration)"
+      DefaultRuntimeIdentifier="$(_MsixEffectiveDefaultRid)"
+      ForceRuntimeIdentifier="$(_MsixForceBundleRid)"
+      DefaultSelfContained="$(MsixSelfContained)"
+      DefaultPublishSingleFile="$(MsixPublishSingleFile)"
+      DefaultPublishReadyToRun="$(MsixPublishReadyToRun)"
+      DefaultPublishTrimmed="$(MsixPublishTrimmed)"
+      DefaultPublishAot="$(MsixPublishAot)">
+      <Output TaskParameter="PublishItems" ItemName="_MsixPublishItem" />
+      <Output TaskParameter="BuildCopyItems" ItemName="_MsixBuildCopyItem" />
+    </ResolveMsixPublishItems>
+  </Target>
+
+  <!-- ============================================================
+       Target: _StageBuildCopyProjects
+       Builds native (.vcxproj) or PublishTarget=Build projects and copies
+       their output directory into the MSIX layout (target-batched per project).
+       ============================================================ -->
+  <Target Name="_StageBuildCopyProjects"
+          DependsOnTargets="_ResolveMsixPublishItems"
+          Condition="'@(_MsixBuildCopyItem)' != ''"
+          Outputs="%(_MsixBuildCopyItem.Identity)">
+    <PropertyGroup>
+      <_MsixCurrentBuildDest>%(_MsixBuildCopyItem.EffectivePublishDir)</_MsixCurrentBuildDest>
+    </PropertyGroup>
+
+    <MSBuild
+      Projects="%(_MsixBuildCopyItem.Identity)"
+      Targets="%(_MsixBuildCopyItem.PublishTarget)"
+      Properties="%(_MsixBuildCopyItem.EffectiveProperties)">
+      <Output TaskParameter="TargetOutputs" ItemName="_MsixCurrentBuildOutput" />
+    </MSBuild>
+
+    <ItemGroup>
+      <_MsixCurrentOutputDirs Include="@(_MsixCurrentBuildOutput->'%(RootDir)%(Directory)')" />
+      <_MsixCurrentStageFiles Include="%(_MsixCurrentOutputDirs.Identity)**\*" Condition="'@(_MsixCurrentOutputDirs)' != ''" />
+    </ItemGroup>
+
+    <MakeDir Directories="$(_MsixCurrentBuildDest)" />
+    <Copy
+      SourceFiles="@(_MsixCurrentStageFiles)"
+      DestinationFiles="@(_MsixCurrentStageFiles->'$(_MsixCurrentBuildDest)%(RecursiveDir)%(Filename)%(Extension)')"
+      SkipUnchangedFiles="true"
+      Condition="'@(_MsixCurrentStageFiles)' != ''" />
+
+    <ItemGroup>
+      <_MsixCurrentBuildOutput Remove="@(_MsixCurrentBuildOutput)" />
+      <_MsixCurrentOutputDirs Remove="@(_MsixCurrentOutputDirs)" />
+      <_MsixCurrentStageFiles Remove="@(_MsixCurrentStageFiles)" />
+    </ItemGroup>
+  </Target>
+
+  <!-- ============================================================
+       Target: PublishToLayout
+       Publishes or stages each referenced project into MsixLayout/{LayoutDir}/
+       ============================================================ -->
+  <Target Name="PublishToLayout" DependsOnTargets="_ResolveMsixPublishItems;_StageBuildCopyProjects">
     <Message Text="Publishing projects to MSIX layout: $(MsixLayoutDir)" Importance="high" />
 
     <MakeDir Directories="$(MsixLayoutDir)" />
 
-    <!--
-      Publish each ProjectReference that has LayoutDir metadata.
-      Projects without LayoutDir are built normally but not published to the layout.
-      In bundle mode a RuntimeIdentifier is set; referenced apps must declare the
-      target architectures in <RuntimeIdentifiers> so restore covers them.
-    -->
     <MSBuild
-      Projects="@(ProjectReference)"
-      Targets="Publish"
-      Properties="
-        Configuration=$(Configuration);
-        PublishDir=$(MsixLayoutDir)\%(ProjectReference.LayoutDir)\;
-        RuntimeIdentifier=$(_MsixPublishRid);
-        SelfContained=false;
-        PublishSingleFile=false"
-      Condition="'%(ProjectReference.LayoutDir)' != ''" />
+      Projects="%(_MsixPublishItem.Identity)"
+      Targets="%(_MsixPublishItem.PublishTarget)"
+      Properties="%(_MsixPublishItem.EffectiveProperties)"
+      Condition="'@(_MsixPublishItem)' != ''" />
 
     <Message Text="  Published all projects to layout" Importance="high" />
   </Target>

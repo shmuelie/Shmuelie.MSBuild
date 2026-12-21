@@ -38,6 +38,7 @@ When building inside Visual Studio (`BuildingInsideVisualStudio=true`) and `Msix
 `Sdk.props` registers `Sdk/Shmuelie.MSBuild.MsixPackaging.PropertyPage.xaml` as a `PropertyPageSchema`, adding an **MSIX Packaging** page to Visual Studio's Project Properties UI with six categories:
 
 - **Package Identity**: `MsixFileName`, `MsixPackageVersion`, `MsixTargetArchitecture`
+- **Publishing**: `MsixRuntimeIdentifier`, `MsixSelfContained`, `MsixPublishReadyToRun`, `MsixPublishTrimmed`, `MsixPublishAot`, `MsixPublishSingleFile`
 - **Deployment**: `MsixDeployOnBuild`, `MsixAutoDeployInVS`, `MsixDeployMode`
 - **Signing**: `MsixSigningEnabled`, `MsixCertificatePath`, `MsixGenerateTestCertificate`, `MsixValidateSigningCertificate`, `MsixTimestampUrl`
 - **Bundle**: `MsixBundleEnabled`, `MsixBundlePlatforms`, `MsixStoreUploadEnabled`

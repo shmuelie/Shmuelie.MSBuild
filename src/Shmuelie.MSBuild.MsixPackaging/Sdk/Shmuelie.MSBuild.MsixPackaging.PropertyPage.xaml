@@ -14,6 +14,7 @@
 
     <Rule.Categories>
         <Category Name="Package" DisplayName="Package Identity" />
+        <Category Name="Publishing" DisplayName="Publishing" />
         <Category Name="Deployment" DisplayName="Deployment" />
         <Category Name="Signing" DisplayName="Signing" />
         <Category Name="Bundle" DisplayName="Bundle" />
@@ -59,6 +60,75 @@
         <EnumValue Name="arm64" DisplayName="ARM64" />
         <EnumValue Name="neutral" DisplayName="Neutral" />
     </EnumProperty>
+
+    <!-- ============================================================
+         Publishing
+         ============================================================ -->
+
+    <StringProperty
+        Name="MsixRuntimeIdentifier"
+        Category="Publishing"
+        Description="Optional RuntimeIdentifier (e.g. win-x64, win-arm64) used when publishing referenced projects in single-package mode."
+        DisplayName="Runtime Identifier">
+        <StringProperty.DataSource>
+            <DataSource HasConfigurationCondition="False" Persistence="ProjectFile" SourceOfDefaultValue="AfterContext" />
+        </StringProperty.DataSource>
+    </StringProperty>
+
+    <BoolProperty
+        Name="MsixSelfContained"
+        Category="Publishing"
+        Default="false"
+        Description="Publish referenced projects as self-contained deployments."
+        DisplayName="Self-Contained">
+        <BoolProperty.DataSource>
+            <DataSource HasConfigurationCondition="False" Persistence="ProjectFile" SourceOfDefaultValue="AfterContext" />
+        </BoolProperty.DataSource>
+    </BoolProperty>
+
+    <BoolProperty
+        Name="MsixPublishReadyToRun"
+        Category="Publishing"
+        Default="false"
+        Description="Enable ReadyToRun ahead-of-time compilation when publishing referenced projects."
+        DisplayName="ReadyToRun">
+        <BoolProperty.DataSource>
+            <DataSource HasConfigurationCondition="False" Persistence="ProjectFile" SourceOfDefaultValue="AfterContext" />
+        </BoolProperty.DataSource>
+    </BoolProperty>
+
+    <BoolProperty
+        Name="MsixPublishTrimmed"
+        Category="Publishing"
+        Default="false"
+        Description="Enable IL trimming when publishing referenced projects."
+        DisplayName="Trim Unused Code">
+        <BoolProperty.DataSource>
+            <DataSource HasConfigurationCondition="False" Persistence="ProjectFile" SourceOfDefaultValue="AfterContext" />
+        </BoolProperty.DataSource>
+    </BoolProperty>
+
+    <BoolProperty
+        Name="MsixPublishAot"
+        Category="Publishing"
+        Default="false"
+        Description="Enable Native AOT compilation when publishing referenced projects."
+        DisplayName="Native AOT">
+        <BoolProperty.DataSource>
+            <DataSource HasConfigurationCondition="False" Persistence="ProjectFile" SourceOfDefaultValue="AfterContext" />
+        </BoolProperty.DataSource>
+    </BoolProperty>
+
+    <BoolProperty
+        Name="MsixPublishSingleFile"
+        Category="Publishing"
+        Default="false"
+        Description="Enable single-file bundling when publishing referenced projects."
+        DisplayName="Single File">
+        <BoolProperty.DataSource>
+            <DataSource HasConfigurationCondition="False" Persistence="ProjectFile" SourceOfDefaultValue="AfterContext" />
+        </BoolProperty.DataSource>
+    </BoolProperty>
 
     <!-- ============================================================
          Deployment
