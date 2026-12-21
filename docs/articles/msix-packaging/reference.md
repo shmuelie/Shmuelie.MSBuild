@@ -25,6 +25,10 @@ Complete MSBuild reference for `Shmuelie.MSBuild.MsixPackaging`. For the compile
 | `MsixSkipSemanticValidation` | `false` | Passes `/nv` to `MakeAppx.exe` to skip semantic validation. |
 | `MsixEncryptPackage` | `false` | Enables package encryption (`EncryptAppxPackage`) in `WinAppSdkMakeAppxPack`. |
 | `MsixMakeAppxAdditionalParameters` | *(empty)* | Extra command-line flags forwarded to `MakeAppx.exe`. |
+| `MsixValidateSchema` | `auto` | Windows SDK XSD validation mode: `auto` (validates when Windows SDK XSDs are installed; skips on Linux), `true`, or `false`. |
+| `MsixValidateLayoutFiles` | `true` | Verifies that manifest executables and visual logo assets (including MRT-qualified variants) exist in `MsixLayoutDir`. |
+| `MsixValidateTreatWarningsAsErrors` | `true` | Logs manifest validation diagnostics (`SHMX1003`–`SHMX1020`) as MSBuild errors (`true`) or warnings (`false`). |
+| `MsixSchemaDirectory` | *(auto-detect)* | Optional explicit directory containing Windows SDK manifest `.xsd` schemas. |
 | `MsixHashAlgorithmId` | `SHA256` | Hash algorithm used for packing and signing. |
 
 ### Publishing

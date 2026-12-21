@@ -161,7 +161,7 @@ try {
         try {
             & dotnet msbuild $msixProj -restore -nologo `
                 "-p:Configuration=$Configuration" `
-                '-t:PublishToLayout;MergeAppxManifest;ValidateAppxManifest;GenerateMsixAppInstaller'
+                '-t:PublishToLayout;MergeAppxManifest;CopyMsixAssets;ValidateAppxManifest;GenerateMsixAppInstaller'
             if ($LASTEXITCODE -ne 0) { throw 'MSIX SDK consumer smoke build failed.' }
 
             if (-not (Test-Path -LiteralPath $mergedManifest) -or

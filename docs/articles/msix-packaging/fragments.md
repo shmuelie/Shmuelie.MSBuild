@@ -89,13 +89,13 @@ Structured child elements are routed automatically by element name:
 
 ## Manifest Validation
 
-`ValidateAppxManifest` runs immediately after `MergeAppxManifest` and verifies:
+`ValidateAppxManifest` runs after `CopyMsixAssets` and emits structured `SHMX*` diagnostics with file and line numbers:
 
-- The merged file exists and is well-formed XML (with DTD processing disabled).
-- `<Identity>` exists with non-empty `Name`, `Publisher`, and a valid four-part `Version`.
-- `<Properties>/<DisplayName>` and `<Properties>/<Logo>` are present and non-empty.
-- `<Dependencies>/<TargetDeviceFamily>` is present.
-- At least one `<Application>` exists, each has non-empty `Id`, `Executable`, and `EntryPoint`, and no two applications share the same `Id` (case-insensitive).
+- `SHMX1001`–`SHMX1002`: Missing manifest file or malformed XML (DTD processing disabled).
+- `SHMX1003`–`SHMX1005`: Required elements (`Identity`, `Properties/DisplayName`, `Properties/Logo`, `Dependencies/TargetDeviceFamily`, `Applications/Application`), required attributes, and four-part `Identity/@Version`.
+- `SHMX1006`–`SHMX1009`: `Identity/@Name` format, X.500 `Identity/@Publisher` distinguished name syntax, `TargetDeviceFamily` `MinVersion <= MaxVersionTested`, and duplicate `Application/@Id`.
+- `SHMX1010`–`SHMX1011`: Layout file existence checks (`MsixValidateLayoutFiles=true`) verifying every `Application/@Executable` and `*Logo` asset (including MRT-qualified variants such as `*.scale-200.png` and `scale-200\*.png`).
+- `SHMX1020`: Windows SDK XSD schema validation (`MsixValidateSchema=auto|true|false`, defaulting to `auto` so Windows builds validate against installed Windows SDK `winrt\*.xsd` schemas while Linux builds skip gracefully).
 
 ## Assets & Content Files
 

@@ -18,6 +18,12 @@
     <!-- Name of per-project fragment files to discover -->
     <AppxFragmentFileName Condition="'$(AppxFragmentFileName)' == ''">AppxFragment.xml</AppxFragmentFileName>
 
+    <!-- Manifest validation options -->
+    <MsixValidateSchema Condition="'$(MsixValidateSchema)' == ''">auto</MsixValidateSchema>
+    <MsixValidateLayoutFiles Condition="'$(MsixValidateLayoutFiles)' == ''">true</MsixValidateLayoutFiles>
+    <MsixValidateTreatWarningsAsErrors Condition="'$(MsixValidateTreatWarningsAsErrors)' == ''">true</MsixValidateTreatWarningsAsErrors>
+    <MsixSchemaDirectory Condition="'$(MsixSchemaDirectory)' == ''"></MsixSchemaDirectory>
+
     <!-- Optional automatic 4-part version derivation and revision increment -->
     <MsixAutoDeriveVersion Condition="'$(MsixAutoDeriveVersion)' == ''">false</MsixAutoDeriveVersion>
     <MsixAutoIncrementRevision Condition="'$(MsixAutoIncrementRevision)' == ''">false</MsixAutoIncrementRevision>
