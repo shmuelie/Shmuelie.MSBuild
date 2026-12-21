@@ -1,129 +1,129 @@
-﻿// <copyright file="ExtractArchive.cs" company="Shmueli Englard">
 // Copyright (c) Shmueli Englard. All rights reserved.
-// </copyright>
+// Licensed under the MIT license.
 
-using System;
-using System.Diagnostics.CodeAnalysis;
-using System.IO;
-using System.Linq;
-using System.Threading;
 using Microsoft.Build.Framework;
-using Microsoft.Build.Utilities;
-using MSBuildTask = Microsoft.Build.Utilities.Task;
 using SharpCompress.Common;
 using SharpCompress.Readers;
+using MSBuildTask = Microsoft.Build.Utilities.Task;
 
-namespace Shmuelie.MSBuild.Compression
+namespace Shmuelie.MSBuild.Compression;
+
+/// <summary>
+/// Represents an MSBuild task that extracts one or more archives to a destination folder.
+/// </summary>
+/// <example>
+///     <para>The following example extracts an archive and overwrites any read-only files:</para>
+///     <code language="xml">
+///     <![CDATA[
+///     <Project>
+///       <Target Name="UnzipArchive" BeforeTargets="Build">
+///         <ExtractArchive
+///             SourceFiles="MyArchive.zip"
+///             DestinationFolder="$(OutputPath)\unzipped"
+///             OverwriteReadOnlyFiles="true" />
+///       </Target>
+///     </Project>
+///     ]]>
+///     </code>
+/// </example>
+/// <seealso cref="MSBuildTask"/>
+/// <seealso cref="ICancelableTask"/>
+public sealed class ExtractArchive : MSBuildTask, ICancelableTask, IDisposable
 {
+    // Largest multiple of 4096 below the large object heap threshold (85 KB).
+    private const int DefaultCopyBufferSize = 81920;
+
+    private readonly CancellationTokenSource cancellationTokenSource = new CancellationTokenSource();
+    private bool disposed;
+
     /// <summary>
-    /// Represents a task that can extract an archive.
+    /// Initializes a new instance of the <see cref="ExtractArchive"/> class.
     /// </summary>
-    /// <example>
-    ///     <para>The following example unzips an archive and overwrites any read-only files.</para>
-    ///     <code language="xml">
-    ///     <![CDATA[<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
-    ///
-    ///     <Target Name = "UnzipArchive" BeforeTargets="Build">
-    ///         <Extract
-    ///             SourceFiles = "MyArchive.zip"
-    ///             DestinationFolder="$(OutputPath)\unzipped"
-    ///             OverwriteReadOnlyFiles="true"
-    ///         />
-    ///     </Target>
-    ///
-    /// </Project>]]>
-    ///     </code>
-    /// </example>
-    /// <seealso cref="MSBuildTask"/>
-    /// <seealso cref="ICancelableTask"/>
-    public sealed class ExtractArchive : MSBuildTask, ICancelableTask
+    public ExtractArchive()
+        : base(Strings.ResourceManager)
     {
-        // We pick a value that is the largest multiple of 4096 that is still smaller than the large object heap threshold (85K).
-        // The CopyTo/CopyToAsync buffer is short-lived and is likely to be collected at Gen0, and it offers a significant
-        // improvement in Copy performance.
-        private const int DefaultCopyBufferSize = 81920;
+    }
 
-        /// <summary>
-        /// Stores a <see cref="CancellationTokenSource"/> used for cancellation.
-        /// </summary>
-        private readonly CancellationTokenSource cancellationToken = new CancellationTokenSource();
+    /// <summary>
+    /// Gets or sets an <see cref="ITaskItem"/> with the destination folder path to extract files into.
+    /// </summary>
+    [Required]
+    public ITaskItem? DestinationFolder { get; set; }
 
-        /// <summary>
-        /// Gets or sets a <see cref="ITaskItem"/> with a destination folder path to unzip the files to.
-        /// </summary>
-        [Required]
-        public ITaskItem? DestinationFolder { get; set; }
+    /// <summary>
+    /// Gets or sets a value indicating whether read-only destination files should be overwritten.
+    /// </summary>
+    public bool OverwriteReadOnlyFiles { get; set; }
 
-        /// <summary>
-        /// Gets or sets a value indicating whether read-only files should be overwritten.
-        /// </summary>
-        public bool OverwriteReadOnlyFiles { get; set; }
+    /// <summary>
+    /// Gets or sets a value indicating whether files should be skipped if the destination size and timestamp match.
+    /// </summary>
+    public bool SkipUnchangedFiles { get; set; } = true;
 
-        /// <summary>
-        /// Gets or sets a value indicating whether files should be skipped if the destination is unchanged.
-        /// </summary>
-        public bool SkipUnchangedFiles { get; set; } = true;
+    /// <summary>
+    /// Gets or sets the archive files to extract.
+    /// </summary>
+    [Required]
+    public ITaskItem[]? SourceFiles { get; set; }
 
-        /// <summary>
-        /// Gets or sets an array of <see cref="ITaskItem"/> objects containing the paths to .zip archive files to unzip.
-        /// </summary>
-        [Required]
-        [SuppressMessage("StyleCop.CSharp.SpacingRules", "SA1011:Closing square brackets should be spaced correctly", Justification = "Nullable notation.")]
-        public ITaskItem[]? SourceFiles { get; set; }
-
-        /// <inheritdoc />
-        public void Cancel() => cancellationToken.Cancel();
-
-        /// <inheritdoc />
-        public override bool Execute()
+    /// <inheritdoc />
+    public void Cancel()
+    {
+        if (!disposed)
         {
-            if (DestinationFolder is null || SourceFiles is null)
-            {
-                return false;
-            }
+            cancellationTokenSource.Cancel();
+        }
+    }
 
-            DirectoryInfo destinationDirectory;
-            try
-            {
-                destinationDirectory = Directory.CreateDirectory(DestinationFolder.ItemSpec);
-            }
-            catch (Exception e)
-            {
-                Log.LogErrorWithCodeFromResources("Extract.ErrorCouldNotCreateDestinationDirectory", DestinationFolder.ItemSpec, e.Message);
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        if (!disposed)
+        {
+            disposed = true;
+            cancellationTokenSource.Dispose();
+        }
+    }
 
-                return false;
-            }
+    /// <inheritdoc />
+    public override bool Execute()
+    {
+        if (DestinationFolder is null || SourceFiles is null)
+        {
+            return false;
+        }
 
-            BuildEngine3.Yield();
+        DirectoryInfo destinationDirectory;
+        try
+        {
+            destinationDirectory = Directory.CreateDirectory(DestinationFolder.ItemSpec);
+        }
+        catch (Exception e)
+        {
+            Log.LogErrorWithCodeFromResources("Extract.ErrorCouldNotCreateDestinationDirectory", DestinationFolder.ItemSpec, e.Message);
+            return false;
+        }
 
-            try
+        BuildEngine3?.Yield();
+
+        try
+        {
+            foreach (string sourceFile in SourceFiles.TakeWhile(_ => !cancellationTokenSource.IsCancellationRequested).Select(taskItem => taskItem.ItemSpec))
             {
-                foreach (string sourceFile in SourceFiles.TakeWhile(_ => !cancellationToken.IsCancellationRequested).Select(taskItem => taskItem.ItemSpec))
+                if (!File.Exists(sourceFile))
                 {
-                    if (!File.Exists(sourceFile))
-                    {
-                        Log.LogErrorWithCodeFromResources("Extract.ErrorFileDoesNotExist", sourceFile);
-                        continue;
-                    }
+                    Log.LogErrorWithCodeFromResources("Extract.ErrorFileDoesNotExist", sourceFile);
+                    continue;
+                }
+
+                try
+                {
+                    using FileStream stream = new FileStream(sourceFile, FileMode.Open, FileAccess.Read, FileShare.Read, bufferSize: 0x1000, useAsync: false);
+                    using IReader reader = ReaderFactory.OpenReader(stream);
 
                     try
                     {
-                        using (FileStream stream = new FileStream(sourceFile, FileMode.Open, FileAccess.Read, FileShare.Read, bufferSize: 0x1000, useAsync: false))
-                        {
-                            using (IReader reader = ReaderFactory.OpenReader(stream))
-                            {
-                                try
-                                {
-                                    Extract(reader, destinationDirectory);
-                                }
-                                catch (Exception e)
-                                {
-                                    // Unhandled exception in Extract() is a bug!
-                                    Log.LogErrorFromException(e, showStackTrace: true);
-                                    return false;
-                                }
-                            }
-                        }
+                        Extract(reader, destinationDirectory);
                     }
                     catch (OperationCanceledException)
                     {
@@ -131,119 +131,140 @@ namespace Shmuelie.MSBuild.Compression
                     }
                     catch (Exception e)
                     {
-                        // Should only be thrown if the archive could not be opened (Access denied, corrupt file, etc)
-                        Log.LogErrorWithCodeFromResources("Extract.ErrorCouldNotOpenFile", sourceFile, e.Message);
+                        Log.LogErrorFromException(e, showStackTrace: true);
+                        return false;
                     }
                 }
-            }
-            finally
-            {
-                BuildEngine3.Reacquire();
-            }
-
-            return !cancellationToken.IsCancellationRequested && !Log.HasLoggedErrors;
-        }
-
-        /// <summary>
-        /// Extracts all files to the specified directory.
-        /// </summary>
-        /// <param name="reader">The <see cref="IReader"/> containing the files to extract.</param>
-        /// <param name="destinationDirectory">The <see cref="DirectoryInfo"/> to extract files to.</param>
-        private void Extract(IReader reader, DirectoryInfo destinationDirectory)
-        {
-            while (reader.MoveToNextEntry() && !cancellationToken.IsCancellationRequested)
-            {
-                IEntry entry = reader.Entry;
-                if (string.IsNullOrEmpty(entry.Key))
+                catch (OperationCanceledException)
                 {
-                    continue;
-                }
-
-                FileInfo destinationPath = new FileInfo(Path.Combine(destinationDirectory.FullName, entry.Key));
-
-                // Zip archives can have directory entries listed explicitly.
-                // If this entry is a directory we should create it and move to the next entry.
-                if (Path.GetFileName(destinationPath.FullName).Length == 0)
-                {
-                    // The entry is a directory
-                    Directory.CreateDirectory(destinationPath.FullName);
-                    continue;
-                }
-
-                if (!destinationPath.FullName.StartsWith(destinationDirectory.FullName, StringComparison.OrdinalIgnoreCase))
-                {
-                    // ExtractToDirectory() throws an IOException for this but since we're extracting one file at a time
-                    // for logging and cancellation, we need to check for it ourselves.
-                    Log.LogErrorFromResources("Extract.ErrorExtractingResultsInFilesOutsideDestination", destinationPath.FullName, destinationDirectory.FullName);
-                    continue;
-                }
-
-                if (ShouldSkipEntry(entry, destinationPath))
-                {
-                    Log.LogMessageFromResources(MessageImportance.Low, "Extract.DidNotExtractBecauseOfFileMatch", entry.Key, destinationPath.FullName, nameof(SkipUnchangedFiles), "true");
-                    continue;
-                }
-
-                try
-                {
-                    destinationPath.Directory?.Create();
+                    break;
                 }
                 catch (Exception e)
                 {
-                    Log.LogErrorWithCodeFromResources("Extract.ErrorCouldNotCreateDestinationDirectory", destinationPath.DirectoryName, e.Message);
-                    continue;
-                }
-
-                if (OverwriteReadOnlyFiles && destinationPath.Exists && destinationPath.IsReadOnly)
-                {
-                    try
-                    {
-                        destinationPath.IsReadOnly = false;
-                    }
-                    catch (Exception e)
-                    {
-                        Log.LogErrorWithCodeFromResources("Extract.ErrorCouldNotMakeFileWriteable", entry.Key, destinationPath.FullName, e.Message);
-                        continue;
-                    }
-                }
-
-                try
-                {
-                    Log.LogMessageFromResources(MessageImportance.Normal, "Extract.FileComment", entry.Key, destinationPath.FullName);
-
-                    using (Stream destination = File.Open(destinationPath.FullName, FileMode.Create, FileAccess.Write, FileShare.None))
-                    using (Stream stream = reader.OpenEntryStream())
-                    {
-                        stream.CopyToAsync(destination, DefaultCopyBufferSize, cancellationToken.Token)
-                            .ConfigureAwait(continueOnCapturedContext: false)
-                            .GetAwaiter()
-                            .GetResult();
-                    }
-
-                    if (entry.LastModifiedTime.HasValue)
-                    {
-                        destinationPath.LastWriteTimeUtc = entry.LastModifiedTime.Value;
-                    }
-                }
-                catch (IOException e)
-                {
-                    Log.LogErrorWithCodeFromResources("Extract.ErrorCouldNotExtractFile", entry.Key, destinationPath.FullName, e.Message);
+                    Log.LogErrorWithCodeFromResources("Extract.ErrorCouldNotOpenFile", sourceFile, e.Message);
                 }
             }
         }
-
-        /// <summary>
-        /// Determines whether or not a file should be skipped when extracting.
-        /// </summary>
-        /// <param name="entry">The <see cref="IEntry"/> object containing information about the file in the archive.</param>
-        /// <param name="fileInfo">A <see cref="FileInfo"/> object containing information about the destination file.</param>
-        /// <returns><see langword="true"/> if the file should be skipped, otherwise <see langword="false"/>.</returns>
-        private bool ShouldSkipEntry(IEntry entry, FileInfo fileInfo)
+        finally
         {
-            return SkipUnchangedFiles
-                   && fileInfo.Exists
-                   && entry.LastModifiedTime == fileInfo.LastWriteTimeUtc
-                   && entry.Size == fileInfo.Length;
+            BuildEngine3?.Reacquire();
         }
+
+        return !cancellationTokenSource.IsCancellationRequested && !Log.HasLoggedErrors;
+    }
+
+    private void Extract(IReader reader, DirectoryInfo destinationDirectory)
+    {
+        StringComparison pathComparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        string normalizedDestinationRoot = destinationDirectory.FullName.EndsWith(Path.DirectorySeparatorChar)
+            ? destinationDirectory.FullName
+            : destinationDirectory.FullName + Path.DirectorySeparatorChar;
+
+        while (reader.MoveToNextEntry() && !cancellationTokenSource.IsCancellationRequested)
+        {
+            IEntry entry = reader.Entry;
+            if (string.IsNullOrEmpty(entry.Key))
+            {
+                continue;
+            }
+
+            string normalizedKey = entry.Key.Replace('\\', Path.DirectorySeparatorChar).Replace('/', Path.DirectorySeparatorChar);
+            string fullDestinationPath = Path.GetFullPath(Path.Combine(destinationDirectory.FullName, normalizedKey));
+
+            bool isInsideDestination = fullDestinationPath.StartsWith(normalizedDestinationRoot, pathComparison)
+                || string.Equals(fullDestinationPath, destinationDirectory.FullName, pathComparison);
+
+            if (!isInsideDestination)
+            {
+                Log.LogErrorWithCodeFromResources("Extract.ErrorExtractingResultsInFilesOutsideDestination", fullDestinationPath, destinationDirectory.FullName);
+                continue;
+            }
+
+            if (entry.IsDirectory || Path.GetFileName(fullDestinationPath).Length == 0)
+            {
+                Directory.CreateDirectory(fullDestinationPath);
+                continue;
+            }
+
+            FileInfo destinationPath = new FileInfo(fullDestinationPath);
+            DateTime? entryLastModifiedUtc = NormalizeToUtc(entry.LastModifiedTime);
+
+            if (ShouldSkipEntry(entry, entryLastModifiedUtc, destinationPath))
+            {
+                Log.LogMessageFromResources(MessageImportance.Low, "Extract.DidNotExtractBecauseOfFileMatch", entry.Key, destinationPath.FullName, nameof(SkipUnchangedFiles), "true");
+                continue;
+            }
+
+            try
+            {
+                destinationPath.Directory?.Create();
+            }
+            catch (Exception e)
+            {
+                Log.LogErrorWithCodeFromResources("Extract.ErrorCouldNotCreateDestinationDirectory", destinationPath.DirectoryName, e.Message);
+                continue;
+            }
+
+            if (OverwriteReadOnlyFiles && destinationPath.Exists && destinationPath.IsReadOnly)
+            {
+                try
+                {
+                    destinationPath.IsReadOnly = false;
+                }
+                catch (Exception e)
+                {
+                    Log.LogErrorWithCodeFromResources("Extract.ErrorCouldNotMakeFileWriteable", entry.Key, destinationPath.FullName, e.Message);
+                    continue;
+                }
+            }
+
+            try
+            {
+                Log.LogMessageFromResources(MessageImportance.Normal, "Extract.FileComment", entry.Key, destinationPath.FullName);
+
+                using (Stream destination = File.Open(destinationPath.FullName, FileMode.Create, FileAccess.Write, FileShare.None))
+                using (Stream entryStream = reader.OpenEntryStream())
+                {
+                    entryStream.CopyToAsync(destination, DefaultCopyBufferSize, cancellationTokenSource.Token)
+                        .ConfigureAwait(continueOnCapturedContext: false)
+                        .GetAwaiter()
+                        .GetResult();
+                }
+
+                if (entryLastModifiedUtc.HasValue)
+                {
+                    destinationPath.LastWriteTimeUtc = entryLastModifiedUtc.Value;
+                }
+            }
+            catch (IOException e)
+            {
+                Log.LogErrorWithCodeFromResources("Extract.ErrorCouldNotExtractFile", entry.Key, destinationPath.FullName, e.Message);
+            }
+        }
+    }
+
+    private static DateTime? NormalizeToUtc(DateTime? timestamp)
+    {
+        if (!timestamp.HasValue)
+        {
+            return null;
+        }
+
+        DateTime value = timestamp.Value;
+        return value.Kind switch
+        {
+            DateTimeKind.Utc => value,
+            DateTimeKind.Local => value.ToUniversalTime(),
+            _ => DateTime.SpecifyKind(value, DateTimeKind.Utc),
+        };
+    }
+
+    private bool ShouldSkipEntry(IEntry entry, DateTime? entryLastModifiedUtc, FileInfo fileInfo)
+    {
+        return SkipUnchangedFiles
+            && fileInfo.Exists
+            && entryLastModifiedUtc.HasValue
+            && entryLastModifiedUtc.Value == fileInfo.LastWriteTimeUtc
+            && entry.Size == fileInfo.Length;
     }
 }

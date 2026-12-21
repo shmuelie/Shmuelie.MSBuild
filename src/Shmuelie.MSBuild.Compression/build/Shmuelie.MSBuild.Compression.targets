@@ -1,6 +1,6 @@
-﻿<Project>
+<Project>
   <PropertyGroup>
-    <ShmuelieMSBuildCompressionPath Condition="'$(ShmuelieMSBuildCompressionPath)' == ''">$(MSBuildThisFileDirectory)..\tools</ShmuelieMSBuildCompressionPath>
+    <ShmuelieMSBuildCompressionPath Condition="'$(ShmuelieMSBuildCompressionPath)' == ''">$(MSBuildThisFileDirectory)..\tasks\net10.0</ShmuelieMSBuildCompressionPath>
     <ShmuelieMSBuildCompressionLib Condition="'$(ShmuelieMSBuildCompressionLib)' == ''">$(ShmuelieMSBuildCompressionPath)\Shmuelie.MSBuild.Compression.dll</ShmuelieMSBuildCompressionLib>
   </PropertyGroup>
   <UsingTask AssemblyFile="$(ShmuelieMSBuildCompressionLib)" TaskName="Shmuelie.MSBuild.Compression.ArchiveDirectory" />

@@ -1,6 +1,60 @@
-﻿# ![Shmuelie.MSBuild.Compression](Shmuelie.MSBuild.Compression-32.png) Shmuelie.MSBuild.Compression
+# Shmuelie.MSBuild.Compression
 
-![Nuget](https://img.shields.io/badge/NUGET-WIP-blue?style=for-the-badge)
-[![Keep a Changelog](https://img.shields.io/badge/Keep%20a%20Changelog-1.0.0-F25D30?style=for-the-badge)](CHANGELOG.md)
+MSBuild tasks for creating and extracting archives (`Zip`, `Tar`, `GZip`, `BZip2`, `LZMA`, `PPMd`) powered by SharpCompress.
 
-MSBuild tasks for created archives and extracting files from archives.
+## Installation
+
+```xml
+<ItemGroup>
+  <PackageReference Include="Shmuelie.MSBuild.Compression" Version="1.0.0" PrivateAssets="all" />
+</ItemGroup>
+```
+
+## Tasks
+
+### `ArchiveDirectory`
+
+Creates a Zip or Tar archive from the contents of a directory.
+
+```xml
+<Target Name="ArchiveOutput" AfterTargets="Build">
+  <ArchiveDirectory
+      SourceDirectory="$(OutputPath)"
+      DestinationFile="$(BaseOutputPath)output.tar.gz"
+      ArchiveFormat="Tar"
+      CompressionFormat="GZip"
+      Overwrite="true" />
+</Target>
+```
+
+### `ArchiveFile`
+
+Creates a GZip archive from a single file.
+
+```xml
+<Target Name="CompressArtifact" AfterTargets="Build">
+  <ArchiveFile
+      SourceFile="$(TargetPath)"
+      DestinationFile="$(TargetPath).gz"
+      CompressionLevel="BestCompression"
+      Overwrite="true" />
+</Target>
+```
+
+### `ExtractArchive`
+
+Extracts one or more archive files into a destination folder with ZipSlip path-traversal protection and optional incremental skipping.
+
+```xml
+<Target Name="UnpackArchive" BeforeTargets="Build">
+  <ExtractArchive
+      SourceFiles="payload.tar.gz"
+      DestinationFolder="$(IntermediateOutputPath)unpacked"
+      SkipUnchangedFiles="true"
+      OverwriteReadOnlyFiles="true" />
+</Target>
+```
+
+## License
+
+Licensed under the [MIT License](https://github.com/shmuelie/Shmuelie.MSBuild/blob/main/LICENSE).

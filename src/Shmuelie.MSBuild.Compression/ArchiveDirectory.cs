@@ -1,161 +1,166 @@
-﻿// <copyright file="ArchiveDirectory.cs" company="Shmueli Englard">
 // Copyright (c) Shmueli Englard. All rights reserved.
-// </copyright>
+// Licensed under the MIT license.
 
-using System;
-using System.IO;
 using Microsoft.Build.Framework;
-using Microsoft.Build.Utilities;
-using MSBuildTask = Microsoft.Build.Utilities.Task;
 using SharpCompress.Writers;
+using MSBuildTask = Microsoft.Build.Utilities.Task;
 
-namespace Shmuelie.MSBuild.Compression
+namespace Shmuelie.MSBuild.Compression;
+
+/// <summary>
+/// Creates an archive from the contents of a directory.
+/// </summary>
+/// <example>
+///     <para>The following example creates a <c>.zip</c> archive from the output directory after building a project:</para>
+///     <code language="xml">
+///     <![CDATA[
+///     <Project>
+///       <Target Name="ArchiveOutputPath" AfterTargets="Build">
+///         <ArchiveDirectory
+///             SourceDirectory="$(OutputPath)"
+///             DestinationFile="$(MSBuildProjectDirectory)\output.zip"
+///             ArchiveFormat="Zip"
+///             CompressionFormat="Deflate"
+///             Overwrite="true" />
+///       </Target>
+///     </Project>
+///     ]]>
+///     </code>
+/// </example>
+/// <seealso cref="MSBuildTask"/>
+public sealed class ArchiveDirectory : MSBuildTask
 {
     /// <summary>
-    /// Creates an archive from the contents of a directory.
+    /// Initializes a new instance of the <see cref="ArchiveDirectory"/> class.
     /// </summary>
-    /// <example>
-    ///     <para>The following example (if used as an imported .targets file) creates a .zip archive from the output directory after building a project. The <c>$(OutputPath)</c> property would normally be defined in an MSBuild project file, so a project file that imports the following file would produce a zip archive <c>output.zip</c>:</para>
-    ///     <code language="xml">
-    ///     <![CDATA[
-    ///     <Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
-    ///
-    ///     <Target Name = "ZipOutputPath" AfterTargets="Build">
-    ///        <ZipDirectory
-    ///            SourceDirectory = "$(OutputPath)"
-    ///            DestinationFile="$(MSBuildProjectDirectory)\output.zip" />
-    ///     </Target>
-    ///
-    ///     </Project>
-    ///     ]]>
-    ///     </code>
-    /// </example>
-    /// <seealso cref="MSBuildTask"/>
-    public sealed class ArchiveDirectory : MSBuildTask
+    public ArchiveDirectory()
+        : base(Strings.ResourceManager)
     {
-        /// <summary>
-        /// Gets or sets a <see cref="ITaskItem"/> containing the full path to the destination file to create.
-        /// </summary>
-        [Required]
-        public ITaskItem? DestinationFile { get; set; }
+    }
 
-        /// <summary>
-        /// Gets or sets a value indicating whether the destination file should be overwritten.
-        /// </summary>
-        public bool Overwrite { get; set; }
+    /// <summary>
+    /// Gets or sets an <see cref="ITaskItem"/> containing the full path to the destination file to create.
+    /// </summary>
+    [Required]
+    public ITaskItem? DestinationFile { get; set; }
 
-        /// <summary>
-        /// Gets or sets a <see cref="ITaskItem"/> containing the full path to the source directory to create an archive from.
-        /// </summary>
-        [Required]
-        public ITaskItem? SourceDirectory { get; set; }
+    /// <summary>
+    /// Gets or sets a value indicating whether the destination file should be overwritten if it already exists.
+    /// </summary>
+    public bool Overwrite { get; set; }
 
-        /// <summary>
-        /// Gets or sets the type of archive to create. If not set, <see cref="ArchiveType.Zip"/> is created.
-        /// </summary>
-        public ArchiveType ArchiveFormat { get; set; } = ArchiveType.Zip;
+    /// <summary>
+    /// Gets or sets an <see cref="ITaskItem"/> containing the full path to the source directory to archive.
+    /// </summary>
+    [Required]
+    public ITaskItem? SourceDirectory { get; set; }
 
-        /// <summary>
-        /// Gets or sets the type of compression to use. If not set, <see cref="CompressionType.Deflate"/> is used.
-        /// </summary>
-        public CompressionType CompressionFormat { get; set; } = CompressionType.Deflate;
+    /// <summary>
+    /// Gets or sets the archive format to create (<see cref="ArchiveType"/>). Defaults to <c>Zip</c>.
+    /// </summary>
+    public string ArchiveFormat { get; set; } = nameof(ArchiveType.Zip);
 
-        /// <inheritdoc />
-        public override bool Execute()
+    /// <summary>
+    /// Gets or sets the compression format to use (<see cref="CompressionType"/>). Defaults to <c>Deflate</c>.
+    /// </summary>
+    public string CompressionFormat { get; set; } = nameof(CompressionType.Deflate);
+
+    /// <inheritdoc />
+    public override bool Execute()
+    {
+        if (SourceDirectory is null || DestinationFile is null)
         {
-            if (SourceDirectory is null || DestinationFile is null)
-            {
-                return false;
-            }
+            return false;
+        }
 
-            if (!VarifyArchiveCompression())
-            {
-                return false;
-            }
+        if (!Enum.TryParse(ArchiveFormat, ignoreCase: true, out ArchiveType archiveType) || !Enum.IsDefined(archiveType))
+        {
+            Log.LogErrorWithCodeFromResources("ArchiveDirectory.InvalidArchiveFormat", ArchiveFormat);
+            return false;
+        }
 
-            DirectoryInfo sourceDirectory = new DirectoryInfo(SourceDirectory.ItemSpec);
-            if (!sourceDirectory.Exists)
-            {
-                Log.LogErrorWithCodeFromResources("ArchiveDirectory.ErrorDirectoryDoesNotExist", sourceDirectory.FullName);
-                return false;
-            }
+        if (!Enum.TryParse(CompressionFormat, ignoreCase: true, out CompressionType compressionType) || !Enum.IsDefined(compressionType))
+        {
+            Log.LogErrorWithCodeFromResources("ArchiveDirectory.InvalidCompressionFormat", CompressionFormat);
+            return false;
+        }
 
-            FileInfo destinationFile = new FileInfo(DestinationFile.ItemSpec);
-            BuildEngine3.Yield();
+        if (!VerifyArchiveCompression(archiveType, compressionType))
+        {
+            return false;
+        }
 
-            try
+        DirectoryInfo sourceDirectory = new DirectoryInfo(SourceDirectory.ItemSpec);
+        if (!sourceDirectory.Exists)
+        {
+            Log.LogErrorWithCodeFromResources("ArchiveDirectory.ErrorDirectoryDoesNotExist", sourceDirectory.FullName);
+            return false;
+        }
+
+        FileInfo destinationFile = new FileInfo(DestinationFile.ItemSpec);
+        BuildEngine3?.Yield();
+
+        try
+        {
+            if (destinationFile.Exists)
             {
-                if (destinationFile.Exists)
+                if (!Overwrite)
                 {
-                    if (!Overwrite)
-                    {
-                        Log.LogErrorWithCodeFromResources("ArchiveDirectory.ErrorFileExists", destinationFile.FullName);
-
-                        return false;
-                    }
-
-                    try
-                    {
-                        File.Delete(destinationFile.FullName);
-                    }
-                    catch (Exception e)
-                    {
-                        Log.LogErrorWithCodeFromResources("ArchiveDirectory.ErrorFailed", sourceDirectory.FullName, destinationFile.FullName, e.Message);
-
-                        return false;
-                    }
+                    Log.LogErrorWithCodeFromResources("ArchiveDirectory.ErrorFileExists", destinationFile.FullName);
+                    return false;
                 }
 
                 try
                 {
-                    Log.LogMessageFromResources(MessageImportance.High, "ArchiveDirectory.Comment", sourceDirectory.FullName, destinationFile.FullName);
-
-                    using (FileStream archiveStream = destinationFile.OpenWrite())
-                    using (IWriter writer = WriterFactory.OpenWriter(archiveStream, (SharpCompress.Common.ArchiveType)ArchiveFormat, new WriterOptions((SharpCompress.Common.CompressionType)CompressionFormat) { LeaveStreamOpen = true }))
-                    {
-                        writer.WriteAll(sourceDirectory.FullName, "*", SearchOption.AllDirectories);
-                    }
+                    File.Delete(destinationFile.FullName);
                 }
                 catch (Exception e)
                 {
                     Log.LogErrorWithCodeFromResources("ArchiveDirectory.ErrorFailed", sourceDirectory.FullName, destinationFile.FullName, e.Message);
+                    return false;
                 }
             }
-            finally
+
+            try
             {
-                BuildEngine3.Reacquire();
+                destinationFile.Directory?.Create();
+                Log.LogMessageFromResources(MessageImportance.High, "ArchiveDirectory.Comment", sourceDirectory.FullName, destinationFile.FullName);
+
+                using FileStream archiveStream = destinationFile.Create();
+                using IWriter writer = WriterFactory.OpenWriter(
+                    archiveStream,
+                    (SharpCompress.Common.ArchiveType)archiveType,
+                    new WriterOptions((SharpCompress.Common.CompressionType)compressionType) { LeaveStreamOpen = true });
+                writer.WriteAll(sourceDirectory.FullName, "*", SearchOption.AllDirectories);
             }
-
-            return !Log.HasLoggedErrors;
+            catch (Exception e)
+            {
+                Log.LogErrorWithCodeFromResources("ArchiveDirectory.ErrorFailed", sourceDirectory.FullName, destinationFile.FullName, e.Message);
+            }
         }
-
-        private bool VarifyArchiveCompression()
+        finally
         {
-            switch (CompressionFormat)
-            {
-                case CompressionType.None:
-                case CompressionType.BZip2:
-                    return true;
-            }
-
-            if (ArchiveFormat == ArchiveType.Tar && CompressionFormat == CompressionType.GZip)
-            {
-                return true;
-            }
-
-            if (ArchiveFormat == ArchiveType.Zip)
-            {
-                switch (CompressionFormat)
-                {
-                    case CompressionType.Deflate:
-                    case CompressionType.LZMA:
-                    case CompressionType.PPMd:
-                        return true;
-                }
-            }
-
-            Log.LogErrorWithCodeFromResources("ArchiveDirectory.InvalidArchiveCompression", ArchiveFormat, CompressionFormat);
-            return false;
+            BuildEngine3?.Reacquire();
         }
+
+        return !Log.HasLoggedErrors;
+    }
+
+    private bool VerifyArchiveCompression(ArchiveType archiveType, CompressionType compressionType)
+    {
+        bool valid = compressionType switch
+        {
+            CompressionType.None or CompressionType.BZip2 => true,
+            CompressionType.GZip => archiveType == ArchiveType.Tar,
+            CompressionType.Deflate or CompressionType.LZMA or CompressionType.PPMd => archiveType == ArchiveType.Zip,
+            _ => false,
+        };
+
+        if (!valid)
+        {
+            Log.LogErrorWithCodeFromResources("ArchiveDirectory.InvalidArchiveCompression", archiveType, compressionType);
+        }
+
+        return valid;
     }
 }
