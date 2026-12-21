@@ -114,7 +114,10 @@ public sealed class ResolveMsixPublishItems : MSBuildTask
             }
             else
             {
-                string candidate = Path.GetFullPath(Path.Combine(normalizedLayoutRoot, layoutDirMeta))
+                string normalizedRelative = layoutDirMeta
+                    .Replace('\\', Path.DirectorySeparatorChar)
+                    .Replace('/', Path.DirectorySeparatorChar);
+                string candidate = Path.GetFullPath(Path.Combine(normalizedLayoutRoot, normalizedRelative))
                     .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
                 if (!candidate.StartsWith(layoutRootWithSep, pathComparison)
                     && !string.Equals(candidate, normalizedLayoutRoot, pathComparison))
