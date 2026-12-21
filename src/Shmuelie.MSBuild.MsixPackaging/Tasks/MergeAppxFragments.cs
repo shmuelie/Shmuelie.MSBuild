@@ -78,6 +78,11 @@ public sealed class MergeAppxFragments : MSBuildTask
     public ITaskItem[]? ManifestTokens { get; set; }
 
     /// <summary>
+    /// Gets or sets an optional path to a Visual Studio / Partner Center <c>Package.StoreAssociation.xml</c> file used to stamp Store identity and display metadata.
+    /// </summary>
+    public string? StoreAssociationPath { get; set; }
+
+    /// <summary>
     /// Gets the resolved four-part package version stamped into the manifest, if any.
     /// </summary>
     [Output]
@@ -159,6 +164,15 @@ public sealed class MergeAppxFragments : MSBuildTask
         if (ManifestTokens is { Length: > 0 })
         {
             merged = ApplyManifestTokens(merged, ManifestTokens);
+        }
+
+        if (!string.IsNullOrWhiteSpace(StoreAssociationPath) && File.Exists(StoreAssociationPath))
+        {
+            merged = ApplyStoreAssociation(merged, StoreAssociationPath!);
+            if (Log.HasLoggedErrors)
+            {
+                return false;
+            }
         }
 
         string? resolvedVersion = ResolveEffectiveVersion();
@@ -299,6 +313,80 @@ public sealed class MergeAppxFragments : MSBuildTask
         }
 
         return result;
+    }
+
+    internal static string PatchElementInnerText(string xml, string elementName, string value)
+    {
+        string openTag = $"<{elementName}>";
+        string closeTag = $"</{elementName}>";
+        int openIdx = xml.IndexOf(openTag, StringComparison.OrdinalIgnoreCase);
+        if (openIdx < 0)
+        {
+            return xml;
+        }
+
+        int valueStart = openIdx + openTag.Length;
+        int closeIdx = xml.IndexOf(closeTag, valueStart, StringComparison.OrdinalIgnoreCase);
+        if (closeIdx < 0)
+        {
+            return xml;
+        }
+
+        string escaped = System.Security.SecurityElement.Escape(value) ?? value;
+        return xml.Substring(0, valueStart) + escaped + xml.Substring(closeIdx);
+    }
+
+    private string ApplyStoreAssociation(string xml, string storeAssociationPath)
+    {
+        XmlDocument doc;
+        try
+        {
+            XmlReaderSettings settings = new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit };
+            using XmlReader reader = XmlReader.Create(storeAssociationPath, settings);
+            doc = new XmlDocument { XmlResolver = null };
+            doc.Load(reader);
+        }
+        catch (XmlException ex)
+        {
+            Log.LogError("Store association file '{0}' is not well-formed XML: {1}", storeAssociationPath, ex.Message);
+            return xml;
+        }
+
+        string? identityName = FindFirstElementText(doc, "MainPackageIdentityName");
+        string? publisher = FindFirstElementText(doc, "Publisher");
+        string? publisherDisplayName = FindFirstElementText(doc, "PublisherDisplayName");
+        string? reservedDisplayName = FindFirstElementText(doc, "ReservedName");
+
+        string result = xml;
+        if (!string.IsNullOrWhiteSpace(identityName))
+        {
+            result = PatchAttribute(result, "Name", identityName!);
+        }
+
+        if (!string.IsNullOrWhiteSpace(publisher))
+        {
+            result = PatchAttribute(result, "Publisher", publisher!);
+        }
+
+        if (!string.IsNullOrWhiteSpace(publisherDisplayName))
+        {
+            result = PatchElementInnerText(result, "PublisherDisplayName", publisherDisplayName!);
+        }
+
+        if (!string.IsNullOrWhiteSpace(reservedDisplayName))
+        {
+            result = PatchElementInnerText(result, "DisplayName", reservedDisplayName!);
+        }
+
+        Log.LogMessage(MessageImportance.High, "  Applied Store association metadata from: {0}", storeAssociationPath);
+        return result;
+    }
+
+    private static string? FindFirstElementText(XmlDocument doc, string localName)
+    {
+        XmlNode? node = doc.SelectSingleNode($"//*[local-name()='{localName}']");
+        string? value = node?.InnerText?.Trim();
+        return string.IsNullOrWhiteSpace(value) ? null : value;
     }
 
     private string? ResolveEffectiveVersion()

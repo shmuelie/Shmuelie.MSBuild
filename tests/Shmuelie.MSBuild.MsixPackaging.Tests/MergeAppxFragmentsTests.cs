@@ -298,4 +298,52 @@ public sealed class MergeAppxFragmentsTests : IDisposable
         Assert.Null(disabled.EffectivePackageVersion);
         Assert.Contains("Version=\"0.0.0.0\"", File.ReadAllText(outputPath), StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void Execute_AppliesStoreAssociationMetadata()
+    {
+        string basePath = Path.Combine(tempDir, "base-store.xml");
+        string assocPath = Path.Combine(tempDir, "Package.StoreAssociation.xml");
+        string outputPath = Path.Combine(tempDir, "out-store.xml");
+
+        File.WriteAllText(basePath, """
+            <Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10">
+              <Identity Name="LocalName" Publisher="CN=Local" Version="1.0.0.0" />
+              <Properties>
+                <DisplayName>Local Display</DisplayName>
+                <PublisherDisplayName>Local Pub</PublisherDisplayName>
+              </Properties>
+              <Applications><!-- APPX_FRAGMENTS_INSERTED_HERE --></Applications>
+            </Package>
+            """);
+
+        File.WriteAllText(assocPath, """
+            <?xml version="1.0" encoding="utf-8"?>
+            <StoreAssociation xmlns="http://schemas.microsoft.com/appx/2010/storeassociation">
+              <Publisher>CN=12345678-ABCD-1234-ABCD-1234567890AB</Publisher>
+              <PublisherDisplayName>Partner Center Publisher</PublisherDisplayName>
+              <ProductReservedInfo>
+                <MainPackageIdentityName>12345Partner.MyStoreApp</MainPackageIdentityName>
+                <ReservedNames>
+                  <ReservedName>My Store App</ReservedName>
+                </ReservedNames>
+              </ProductReservedInfo>
+            </StoreAssociation>
+            """);
+
+        MergeAppxFragments task = new MergeAppxFragments
+        {
+            BuildEngine = new MockBuildEngine(),
+            BaseManifestPath = basePath,
+            StoreAssociationPath = assocPath,
+            OutputPath = outputPath,
+        };
+
+        Assert.True(task.Execute());
+        string merged = File.ReadAllText(outputPath);
+        Assert.Contains("Name=\"12345Partner.MyStoreApp\"", merged, StringComparison.Ordinal);
+        Assert.Contains("Publisher=\"CN=12345678-ABCD-1234-ABCD-1234567890AB\"", merged, StringComparison.Ordinal);
+        Assert.Contains("<PublisherDisplayName>Partner Center Publisher</PublisherDisplayName>", merged, StringComparison.Ordinal);
+        Assert.Contains("<DisplayName>My Store App</DisplayName>", merged, StringComparison.Ordinal);
+    }
 }

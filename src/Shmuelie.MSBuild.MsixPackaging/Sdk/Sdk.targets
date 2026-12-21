@@ -24,6 +24,7 @@
   </PropertyGroup>
 
   <UsingTask TaskName="Shmuelie.MSBuild.MsixPackaging.Tasks.ExpandAppxResources" AssemblyFile="$(_MsixSdkTasksAssembly)" />
+  <UsingTask TaskName="Shmuelie.MSBuild.MsixPackaging.Tasks.GenerateMsixSideloadBundle" AssemblyFile="$(_MsixSdkTasksAssembly)" />
   <UsingTask TaskName="Shmuelie.MSBuild.MsixPackaging.Tasks.MergeAppxFragments" AssemblyFile="$(_MsixSdkTasksAssembly)" />
   <UsingTask TaskName="Shmuelie.MSBuild.MsixPackaging.Tasks.ResolveMsixFrameworkDependencies" AssemblyFile="$(_MsixSdkTasksAssembly)" />
   <UsingTask TaskName="Shmuelie.MSBuild.MsixPackaging.Tasks.ResolveMsixPublishItems" AssemblyFile="$(_MsixSdkTasksAssembly)" />
@@ -122,6 +123,8 @@
     <MsixSymbolPackageOutput Condition="'$(MsixSymbolPackageOutput)' == ''">$(MsixOutputDir)\$(MsixFileName).msixsym</MsixSymbolPackageOutput>
     <MsixAppInstallerOutput Condition="'$(MsixAppInstallerOutput)' == ''">$(MsixOutputDir)\$(MsixFileName).appinstaller</MsixAppInstallerOutput>
     <MsixStoreUploadOutput Condition="'$(MsixStoreUploadOutput)' == ''">$(MsixOutputDir)\$(MsixFileName).msixupload</MsixStoreUploadOutput>
+    <MsixPublicCertificateOutput Condition="'$(MsixPublicCertificateOutput)' == ''">$(MsixOutputDir)\$(MsixFileName).cer</MsixPublicCertificateOutput>
+    <MsixSideloadBundleDir Condition="'$(MsixSideloadBundleDir)' == ''">$(MsixOutputDir)\Sideload</MsixSideloadBundleDir>
     <_MsixPrimaryPackage Condition="'$(MsixBundleEnabled)' == 'true'">$(MsixBundleOutput)</_MsixPrimaryPackage>
     <_MsixPrimaryPackage Condition="'$(_MsixPrimaryPackage)' == ''">$(MsixOutputDir)\$(MsixFileName)$(MsixPackageExtension)</_MsixPrimaryPackage>
     <MsixRevisionFilePath Condition="'$(MsixRevisionFilePath)' == ''">$(IntermediateOutputPath)$(MsixFileName).revision.txt</MsixRevisionFilePath>
@@ -132,13 +135,14 @@
     <_MsixSignStamp>$(IntermediateOutputPath)$(MsixFileName).sign.stamp</_MsixSignStamp>
     <_MsixAppInstallerInputsCache>$(IntermediateOutputPath)$(MsixFileName).appinstaller.inputs.cache</_MsixAppInstallerInputsCache>
 
-    <!-- Bundle mode: build every architecture, bundle, then symbol/sign/appinstaller/upload. -->
+    <!-- Bundle mode: build every architecture, bundle, then symbol/sign/appinstaller/upload/sideload. -->
     <BuildMsixDependsOn Condition="'$(MsixBundleEnabled)' == 'true'">
       BundleMsix;
       GenerateMsixSymbolPackage;
       SignMsix;
       GenerateMsixAppInstaller;
-      CreateMsixUpload
+      CreateMsixUpload;
+      CreateMsixSideloadBundle
     </BuildMsixDependsOn>
 
     <!-- Layout-deploy mode: skip PackMsix and SignMsix for faster dev builds -->
@@ -154,6 +158,7 @@
       GenerateMsixSymbolPackage;
       SignMsix;
       GenerateMsixAppInstaller;
+      CreateMsixSideloadBundle;
       DeployMsixInstall
     </BuildMsixDependsOn>
 
@@ -163,7 +168,8 @@
       PackMsix;
       GenerateMsixSymbolPackage;
       SignMsix;
-      GenerateMsixAppInstaller
+      GenerateMsixAppInstaller;
+      CreateMsixSideloadBundle
     </BuildMsixDependsOn>
   </PropertyGroup>
 
@@ -282,6 +288,7 @@
       <_MsixManifestHashInput Include="AutoDerive=$(MsixAutoDeriveVersion)" />
       <_MsixManifestHashInput Include="AutoInc=$(MsixAutoIncrementRevision)" />
       <_MsixManifestHashInput Include="Arch=$(MsixTargetArchitecture)" />
+      <_MsixManifestHashInput Include="StoreAssoc=$(MsixStoreAssociationPath)" />
       <_MsixManifestHashInput Include="Frag=%(_DiscoveredFragment.Identity)" Condition="'@(_DiscoveredFragment)' != ''" />
       <_MsixManifestHashInput Include="Tok=%(MsixManifestToken.Identity)=%(MsixManifestToken.Value)" Condition="'@(MsixManifestToken)' != ''" />
     </ItemGroup>
@@ -328,6 +335,7 @@
       AutoIncrementRevision="$(MsixAutoIncrementRevision)"
       RevisionFilePath="$(MsixRevisionFilePath)"
       ManifestTokens="@(MsixManifestToken)"
+      StoreAssociationPath="$(MsixStoreAssociationPath)"
       TargetArchitecture="$(MsixTargetArchitecture)">
       <Output TaskParameter="EffectivePackageVersion" PropertyName="_MsixResolvedPackageVersion" />
     </MergeAppxFragments>
@@ -903,7 +911,10 @@
     <MakeDir Directories="$(IntermediateOutputPath)" />
     <Message Text="Generating test signing certificate for Publisher: $(_MsixTestCertSubject)" Importance="high" />
 
-    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildThisFileDirectory)New-MsixTestCertificate.ps1&quot; -Subject &quot;$(_MsixTestCertSubject)&quot; -OutputPath &quot;$(_MsixTestCertPath)&quot; -Password &quot;$(_MsixTestCertPassword)&quot;" />
+    <PropertyGroup>
+      <_MsixTestCertPublicArg Condition="'$(MsixExportPublicCertificate)' == 'true'"> -PublicCertOutputPath &quot;$(MsixPublicCertificateOutput)&quot;</_MsixTestCertPublicArg>
+    </PropertyGroup>
+    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildThisFileDirectory)New-MsixTestCertificate.ps1&quot; -Subject &quot;$(_MsixTestCertSubject)&quot; -OutputPath &quot;$(_MsixTestCertPath)&quot; -Password &quot;$(_MsixTestCertPassword)&quot;$(_MsixTestCertPublicArg)" />
 
     <Message Text="  Test certificate written to $(_MsixTestCertPath)" Importance="normal" />
   </Target>
@@ -977,6 +988,7 @@
         CertificateFile="$(_MsixSignCertFile)"
         CertificatePassword="$(_MsixSignCertPassword)"
         CertificateThumbprint="$(MsixCertificateThumbprint)"
+        StoreAssociationFile="$(MsixStoreAssociationPath)"
         AppxManifest="@(_MsixMergedManifest)" />
 
     <WinAppSdkSignAppxPackage
@@ -985,6 +997,8 @@
         CertificateFile="$(_MsixSignCertFile)"
         CertificatePassword="$(_MsixSignCertPassword)"
         CertificateThumbprint="$(MsixCertificateThumbprint)"
+        ExportCertificate="$(MsixExportPublicCertificate)"
+        AppxPackagePublicKeyFile="$(MsixPublicCertificateOutput)"
         TempCertificateFilePath="$(IntermediateOutputPath)$(MsixFileName).signing.cer"
         HashAlgorithmId="$(MsixHashAlgorithmId)"
         SigningTimestampServerUrl="$(MsixTimestampUrl)"
@@ -1011,6 +1025,36 @@
   </Target>
 
   <!-- ============================================================
+       Target: CreateMsixSideloadBundle (opt-in)
+       Emits a self-contained sideload distribution directory containing
+       the package/bundle, public .cer, Dependencies\, Install.ps1, and
+       optional index.html for App Installer web hosting.
+       ============================================================ -->
+  <Target Name="CreateMsixSideloadBundle" Condition="'$(MsixSideloadBundleEnabled)' == 'true'">
+    <PropertyGroup>
+      <_MsixSideloadDepsDir Condition="'$(MsixDependenciesOutputDir)' != ''">$(MsixDependenciesOutputDir)</_MsixSideloadDepsDir>
+      <_MsixSideloadDepsDir Condition="'$(_MsixSideloadDepsDir)' == ''">$(MsixOutputDir)\Dependencies</_MsixSideloadDepsDir>
+    </PropertyGroup>
+
+    <GenerateMsixSideloadBundle
+      PackagePath="$(_MsixPrimaryPackage)"
+      ManifestPath="$(MsixLayoutDir)\AppxManifest.xml"
+      OutputDirectory="$(MsixSideloadBundleDir)"
+      CertificatePath="$(MsixPublicCertificateOutput)"
+      DependenciesDir="$(_MsixSideloadDepsDir)"
+      AppInstallerPath="$(MsixAppInstallerOutput)"
+      AppInstallerUri="$(MsixAppInstallerUri)"
+      GenerateInstallScript="$(MsixSideloadGenerateInstallScript)"
+      GenerateIndexHtml="$(MsixSideloadGenerateIndexHtml)">
+      <Output TaskParameter="GeneratedFiles" ItemName="_MsixSideloadGeneratedFile" />
+    </GenerateMsixSideloadBundle>
+
+    <ItemGroup Condition="'@(_MsixSideloadGeneratedFile)' != ''">
+      <FileWrites Include="@(_MsixSideloadGeneratedFile)" />
+    </ItemGroup>
+  </Target>
+
+  <!-- ============================================================
        Target: CleanMsixLayout
        Removes all MSIX intermediate and output artifacts and unregisters deployed layout.
        ============================================================ -->
@@ -1019,13 +1063,14 @@
     <Exec Command="powershell -NoProfile -Command &quot;Get-AppxPackage -Name '$(MsixFileName)' -ErrorAction SilentlyContinue | Remove-AppxPackage -ErrorAction SilentlyContinue&quot;"
           IgnoreExitCode="true"
           Condition="'$(MsixDeployOnBuild)' == 'true'" />
-    <RemoveDir Directories="$(MsixLayoutDir);$([System.IO.Path]::Combine($(MSBuildProjectDirectory), $(IntermediateOutputPath), 'bundle'));$(IntermediateOutputPath)symbols;$(MsixOutputDir)\Dependencies" />
+    <RemoveDir Directories="$(MsixLayoutDir);$([System.IO.Path]::Combine($(MSBuildProjectDirectory), $(IntermediateOutputPath), 'bundle'));$(IntermediateOutputPath)symbols;$(MsixOutputDir)\Dependencies;$(MsixSideloadBundleDir)" />
     <ItemGroup>
       <_MsixCleanFiles Include="$(MsixOutputDir)\$(MsixFileName)$(MsixPackageExtension)" />
       <_MsixCleanFiles Include="$(MsixBundleOutput)" />
       <_MsixCleanFiles Include="$(MsixSymbolPackageOutput)" />
       <_MsixCleanFiles Include="$(MsixAppInstallerOutput)" />
       <_MsixCleanFiles Include="$(MsixStoreUploadOutput)" />
+      <_MsixCleanFiles Include="$(MsixPublicCertificateOutput)" />
       <_MsixCleanFiles Include="$(IntermediateOutputPath)priconfig.xml" />
       <_MsixCleanFiles Include="$(IntermediateOutputPath)$(MsixFileName).map.txt" />
       <_MsixCleanFiles Include="$(IntermediateOutputPath)$(MsixFileName).signing.cer" />

@@ -100,6 +100,13 @@ Complete MSBuild reference for `Shmuelie.MSBuild.MsixPackaging`. For the compile
 | `MsixAppInstallerPackageUri` | *(derived)* | Public URL of the `.msix`/`.msixbundle`; derived as a sibling of `MsixAppInstallerUri` when empty. |
 | `MsixAppInstallerUpdateCheckHours` | `0` | Hours between update checks on launch (`0` checks every launch). |
 | `MsixAppInstallerOutput` | `$(MsixOutputDir)\$(MsixFileName).appinstaller` | Output path for `.appinstaller`. |
+| `MsixExportPublicCertificate` | `true` | Exports the public `.cer` certificate to `MsixPublicCertificateOutput` when signing (including with `MsixGenerateTestCertificate=true`). |
+| `MsixPublicCertificateOutput` | `$(MsixOutputDir)\$(MsixFileName).cer` | Output path for the exported public `.cer` certificate. |
+| `MsixStoreAssociationPath` | `Package.StoreAssociation.xml` *(if present)* | Optional Partner Center `Package.StoreAssociation.xml` used to stamp `Identity/@Name`, `Publisher`, `PublisherDisplayName`, and `DisplayName`. |
+| `MsixSideloadBundleEnabled` | `false` | Emits a self-contained sideload distribution folder (`CreateMsixSideloadBundle`) with the package, `.cer`, `Dependencies\`, `Install.ps1`, and optional `index.html`. |
+| `MsixSideloadBundleDir` | `$(MsixOutputDir)\Sideload` | Destination folder for `CreateMsixSideloadBundle`. |
+| `MsixSideloadGenerateInstallScript` | `true` | Generates `Install.ps1` inside `MsixSideloadBundleDir`. |
+| `MsixSideloadGenerateIndexHtml` | `true` | Generates `index.html` with `ms-appinstaller:?source=...` inside `MsixSideloadBundleDir` when `MsixAppInstallerUri` is set. |
 | `MsixStoreUploadEnabled` | `false` | Creates a Partner Center `.msixupload` container (requires `MsixBundleEnabled=true`). |
 | `MsixStoreUploadOutput` | `$(MsixOutputDir)\$(MsixFileName).msixupload` | Output path for `.msixupload`. |
 
