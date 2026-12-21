@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Shmuelie.MSBuild.Compression/Shmuelie.MSBuild.Compression.csproj" />
+    <Project Path="src/Shmuelie.MSBuild.Publish/Shmuelie.MSBuild.Publish.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Shmuelie.MSBuild.Compression.Tests/Shmuelie.MSBuild.Compression.Tests.csproj" />
+  </Folder>
+</Solution>

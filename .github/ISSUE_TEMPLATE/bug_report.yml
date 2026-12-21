@@ -1,0 +1,41 @@
+name: Bug report
+description: Report a bug in any Shmuelie.MSBuild task or SDK package
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for taking the time to report a bug!
+  - type: dropdown
+    id: package
+    attributes:
+      label: Affected package(s)
+      multiple: true
+      options:
+        - Shmuelie.MSBuild.Compression
+        - Shmuelie.MSBuild.Publish
+        - Shmuelie.MSBuild.MsixPackaging
+        - Other / repository tooling
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Package, MSBuild & .NET SDK version
+      placeholder: e.g. 1.0.0, .NET 10.0.402, Windows 11 / Ubuntu 24.04
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: Describe the bug
+      description: What happened vs. what you expected to happen?
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal reproduction
+      description: Project snippet, target invocation, or binlog details that reproduce the issue.
+      render: xml
+    validations:
+      required: true

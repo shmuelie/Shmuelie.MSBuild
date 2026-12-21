@@ -1,0 +1,31 @@
+<Project>
+  <Import Project="..\Directory.Build.props" />
+
+  <PropertyGroup>
+    <IsPackable>true</IsPackable>
+    <DevelopmentDependency>true</DevelopmentDependency>
+    <PackageId>$(MSBuildProjectName)</PackageId>
+    <Authors>Shmueli Englard</Authors>
+    <Copyright>Copyright (c) Shmueli Englard</Copyright>
+    <PackageProjectUrl>https://github.com/shmuelie/Shmuelie.MSBuild</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/shmuelie/Shmuelie.MSBuild</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageIcon>icon.png</PackageIcon>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageReleaseNotes>https://github.com/shmuelie/Shmuelie.MSBuild/releases/tag/v$(Version)</PackageReleaseNotes>
+    <PackageTags>msbuild;tasks</PackageTags>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <DebugType>portable</DebugType>
+    <IncludeSymbols>false</IncludeSymbols>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+    <PackageOutputPath>$(MSBuildThisFileDirectory)..\artifacts\packages</PackageOutputPath>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="$(MSBuildProjectDirectory)\README.md" Pack="true" PackagePath="\" />
+    <None Include="$(MSBuildThisFileDirectory)..\LICENSE" Pack="true" PackagePath="\" />
+    <None Include="$(MSBuildThisFileDirectory)..\assets\packages\$(PackageId).png" Pack="true" PackagePath="\icon.png" Condition="Exists('$(MSBuildThisFileDirectory)..\assets\packages\$(PackageId).png')" />
+  </ItemGroup>
+</Project>
