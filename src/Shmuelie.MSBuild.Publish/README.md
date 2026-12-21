@@ -1,6 +1,31 @@
-﻿# ![Shmuelie.MSBuild.Publish](Shmuelie.MSBuild.Publish-32.png) Shmuelie.MSBuild.Publish
+# Shmuelie.MSBuild.Publish
 
-![Nuget](https://img.shields.io/badge/NUGET-WIP-blue?style=for-the-badge)
-[![Keep a Changelog](https://img.shields.io/badge/Keep%20a%20Changelog-1.0.0-F25D30?style=for-the-badge)](CHANGELOG.md)
+MSBuild task for publishing NuGet packages to local folders or remote NuGet feeds.
 
-MSBuild tasks for publishing NuGet Packages.
+## Installation
+
+```xml
+<ItemGroup>
+  <PackageReference Include="Shmuelie.MSBuild.Publish" Version="1.0.0" PrivateAssets="all" />
+</ItemGroup>
+```
+
+## Usage
+
+```xml
+<Target Name="PushPackages" AfterTargets="Pack">
+  <ItemGroup>
+    <PackagesToPush Include="$(PackageOutputPath)$(PackageId).$(PackageVersion).nupkg" />
+  </ItemGroup>
+
+  <NugetPublish
+      PackagePaths="@(PackagesToPush)"
+      Source="https://api.nuget.org/v3/index.json"
+      ApiKey="$(NuGetApiKey)"
+      SkipDuplicate="true" />
+</Target>
+```
+
+## License
+
+Licensed under the [MIT License](https://github.com/shmuelie/Shmuelie.MSBuild/blob/main/LICENSE).

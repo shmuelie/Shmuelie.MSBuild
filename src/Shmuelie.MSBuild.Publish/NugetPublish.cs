@@ -1,149 +1,162 @@
-﻿// <copyright file="NugetPublish.cs" company="Shmueli Englard">
 // Copyright (c) Shmueli Englard. All rights reserved.
-// </copyright>
+// Licensed under the MIT license.
 
-using System;
-using System.IO;
-using System.Linq;
-using System.Threading;
 using Microsoft.Build.Framework;
-using Microsoft.Build.Utilities;
-using MSBuildTask = Microsoft.Build.Utilities.Task;
 using NuGet.Commands;
 using NuGet.Configuration;
+using MSBuildTask = Microsoft.Build.Utilities.Task;
 
-namespace Shmuelie.MSBuild.Publish
+namespace Shmuelie.MSBuild.Publish;
+
+/// <summary>
+/// An MSBuild task that pushes one or more NuGet packages to a local or remote package source.
+/// </summary>
+/// <seealso cref="MSBuildTask"/>
+/// <seealso cref="ICancelableTask"/>
+public sealed class NugetPublish : MSBuildTask, ICancelableTask, IDisposable
 {
+    private readonly CancellationTokenSource cancellationTokenSource = new CancellationTokenSource();
+    private bool disposed;
+
     /// <summary>
-    /// A task to run nuget "push".
+    /// Gets or sets the file paths to the packages to be pushed.
     /// </summary>
-    /// <seealso cref="MSBuildTask"/>
-    /// <seealso cref="ICancelableTask"/>
-    public class NugetPublish : MSBuildTask, ICancelableTask
+    [Required]
+    public ITaskItem[] PackagePaths { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the server URL or local folder path to push packages to.
+    /// </summary>
+    public ITaskItem? Source { get; set; }
+
+    /// <summary>
+    /// Gets or sets the API key for the package server.
+    /// </summary>
+    public ITaskItem? ApiKey { get; set; }
+
+    /// <summary>
+    /// Gets or sets the symbol server URL.
+    /// </summary>
+    public ITaskItem? SymbolSource { get; set; }
+
+    /// <summary>
+    /// Gets or sets the API key for the symbol server.
+    /// </summary>
+    public ITaskItem? SymbolApiKey { get; set; }
+
+    /// <summary>
+    /// Gets or sets the timeout for pushing to a server in seconds.
+    /// </summary>
+    /// <remarks><para>Defaults to 300 seconds (5 minutes). Specifying 0 applies the default value.</para></remarks>
+    public int TimeoutSeconds { get; set; } = 300;
+
+    /// <summary>
+    /// Gets or sets a value indicating whether to disable buffering when pushing to an HTTP(S) server to reduce memory usage.
+    /// </summary>
+    public bool DisableBuffering { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether to skip pushing symbol packages even if present.
+    /// </summary>
+    public bool NoSymbols { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether to avoid appending <c>api/v2/package</c> to the source URL.
+    /// </summary>
+    public bool NoServiceEndpoint { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether to treat any 409 Conflict response as a warning so pushing can continue.
+    /// </summary>
+    public bool SkipDuplicate { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether to allow pushing over insecure HTTP connections.
+    /// </summary>
+    public bool AllowInsecureConnections { get; set; }
+
+    /// <inheritdoc />
+    public void Cancel()
     {
-        private readonly CancellationTokenSource cancellationTokenSource = new CancellationTokenSource();
-
-        /// <summary>
-        /// Gets or sets the file paths to the packages to be pushed.
-        /// </summary>
-        [Required]
-        public ITaskItem[] PackagePaths { get; set; } = Array.Empty<ITaskItem>();
-
-        /// <summary>
-        /// Gets or sets the server URL. NuGet identifies a UNC or local folder source and simply copies the file there instead of pushing it using HTTP.
-        /// </summary>
-        public ITaskItem? Source
-        {
-            get;
-            set;
-        }
-
-        /// <summary>
-        /// Gets or sets the API key for the server.
-        /// </summary>
-        public ITaskItem? ApiKey
-        {
-            get;
-            set;
-        }
-
-        /// <summary>
-        /// Gets or sets the symbol server URL.
-        /// </summary>
-        public ITaskItem? SymbolSource
-        {
-            get;
-            set;
-        }
-
-        /// <summary>
-        /// Gets or sets the API key for the symbol server.
-        /// </summary>
-        public ITaskItem? SymbolApiKey
-        {
-            get;
-            set;
-        }
-
-        /// <summary>
-        /// Gets or sets the timeout for pushing to a server in seconds.
-        /// </summary>
-        /// <remarks><para>Defaults to 300 seconds (5 minutes). Specifying 0 applies the default value.</para></remarks>
-        public int TimeoutSeconds { get; set; } = 300;
-
-        /// <summary>
-        /// Gets or sets a value indicating whether to disables buffering when pushing to an HTTP(S) server to reduce memory usage.
-        /// </summary>
-        public bool DisableBuffering
-        {
-            get;
-            set;
-        }
-
-        /// <summary>
-        /// Gets or sets a value indicating whether to not push symbols (even if present).
-        /// </summary>
-        public bool NoSymbols
-        {
-            get;
-            set;
-        }
-
-        /// <summary>
-        /// Gets or sets a value indicating whether to not append "api/v2/package" to the source URL.
-        /// </summary>
-        public bool NoServiceEndpoint
-        {
-            get;
-            set;
-        }
-
-        /// <summary>
-        /// Gets or sets a value indicating whether to treats any 409 Conflict response as a warning so that the push can continue.
-        /// </summary>
-        public bool SkipDuplicate
-        {
-            get;
-            set;
-        }
-
-        /// <inheritdoc/>
-        public void Cancel()
+        if (!disposed)
         {
             cancellationTokenSource.Cancel();
         }
+    }
 
-        /// <inheritdoc/>
-        public override bool Execute()
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        if (!disposed)
         {
-            var result = System.Threading.Tasks.Task.Run(ExecuteAsync, cancellationTokenSource.Token);
-            result.Wait();
-            if (result.IsFaulted)
-            {
-                Log.LogErrorFromException(result.Exception);
-            }
+            disposed = true;
+            cancellationTokenSource.Dispose();
+        }
+    }
 
-            return result.IsCompleted;
+    /// <inheritdoc />
+    public override bool Execute()
+    {
+        if (PackagePaths is null || PackagePaths.Length == 0)
+        {
+            Log.LogError(null, "SHMP1001", null, null, 0, 0, 0, 0, "At least one package path must be specified in PackagePaths.");
+            return false;
         }
 
-        private System.Threading.Tasks.Task ExecuteAsync()
+        if (cancellationTokenSource.IsCancellationRequested)
         {
-            ISettings settings = Settings.LoadDefaultSettings(Path.GetDirectoryName(BuildEngine.ProjectFileOfTaskNode));
-            return PushRunner.Run(
-                settings,
-                new PackageSourceProvider(settings),
-                PackagePaths.Select(pp => pp.ItemSpec).ToArray(),
-                Source?.ItemSpec,
-                ApiKey?.ItemSpec,
-                SymbolSource?.ItemSpec,
-                SymbolApiKey?.ItemSpec,
-                TimeoutSeconds,
-                DisableBuffering,
-                NoSymbols,
-                NoServiceEndpoint,
-                SkipDuplicate,
-                allowInsecureConnections: false,
-                new MSBuildNugetLogger(Log));
+            return false;
         }
+
+        BuildEngine3?.Yield();
+
+        try
+        {
+            System.Threading.Tasks.Task.Run(ExecuteAsync, cancellationTokenSource.Token)
+                .GetAwaiter()
+                .GetResult();
+        }
+        catch (OperationCanceledException)
+        {
+            return false;
+        }
+        catch (Exception ex)
+        {
+            Log.LogErrorFromException(ex, showStackTrace: false, showDetail: true, file: null);
+            return false;
+        }
+        finally
+        {
+            BuildEngine3?.Reacquire();
+        }
+
+        return !cancellationTokenSource.IsCancellationRequested && !Log.HasLoggedErrors;
+    }
+
+    private System.Threading.Tasks.Task ExecuteAsync()
+    {
+        string? projectDirectory = !string.IsNullOrWhiteSpace(BuildEngine?.ProjectFileOfTaskNode)
+            ? Path.GetDirectoryName(BuildEngine.ProjectFileOfTaskNode)
+            : null;
+        string settingsRoot = string.IsNullOrWhiteSpace(projectDirectory)
+            ? Directory.GetCurrentDirectory()
+            : projectDirectory;
+
+        ISettings settings = Settings.LoadDefaultSettings(settingsRoot);
+        return PushRunner.Run(
+            settings,
+            new PackageSourceProvider(settings),
+            PackagePaths.Select(pp => pp.ItemSpec).ToArray(),
+            Source?.ItemSpec,
+            ApiKey?.ItemSpec,
+            SymbolSource?.ItemSpec,
+            SymbolApiKey?.ItemSpec,
+            TimeoutSeconds,
+            DisableBuffering,
+            NoSymbols,
+            NoServiceEndpoint,
+            SkipDuplicate,
+            AllowInsecureConnections,
+            new MSBuildNugetLogger(Log));
     }
 }

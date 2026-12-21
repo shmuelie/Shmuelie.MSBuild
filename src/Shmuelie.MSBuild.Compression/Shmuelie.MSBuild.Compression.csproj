@@ -31,7 +31,7 @@
     <ItemGroup>
       <_TaskOutputFiles Include="$(OutputPath)**\*.dll" />
       <_TaskOutputFiles Include="$(OutputPath)$(AssemblyName).deps.json" Condition="Exists('$(OutputPath)$(AssemblyName).deps.json')" />
-      <TfmSpecificPackageFile Include="@(_TaskOutputFiles)" PackagePath="tasks/$(TargetFramework)/%(_TaskOutputFiles.RecursiveDir)" />
+      <TfmSpecificPackageFile Include="@(_TaskOutputFiles)" PackagePath="tasks/$(TargetFramework)/%(_TaskOutputFiles.RecursiveDir)%(_TaskOutputFiles.Filename)%(_TaskOutputFiles.Extension)" />
     </ItemGroup>
   </Target>
 

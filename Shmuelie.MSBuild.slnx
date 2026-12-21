@@ -5,5 +5,6 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Shmuelie.MSBuild.Compression.Tests/Shmuelie.MSBuild.Compression.Tests.csproj" />
+    <Project Path="tests/Shmuelie.MSBuild.Publish.Tests/Shmuelie.MSBuild.Publish.Tests.csproj" />
   </Folder>
 </Solution>

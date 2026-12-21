@@ -9,7 +9,12 @@
     <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
     <NoPackageAnalysis>true</NoPackageAnalysis>
     <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+    <TargetsForTfmSpecificContentInPackage>$(TargetsForTfmSpecificContentInPackage);_PackTaskDependencies</TargetsForTfmSpecificContentInPackage>
   </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Shmuelie.MSBuild.Publish.Tests" />
+  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Build.Framework" PrivateAssets="all" ExcludeAssets="runtime" />
@@ -18,7 +23,16 @@
   </ItemGroup>
 
   <ItemGroup>
+    <None Include="build/Shmuelie.MSBuild.Publish.props" Pack="true" PackagePath="build;buildTransitive" />
     <None Include="build/Shmuelie.MSBuild.Publish.targets" Pack="true" PackagePath="build;buildTransitive" />
   </ItemGroup>
+
+  <Target Name="_PackTaskDependencies">
+    <ItemGroup>
+      <_TaskOutputFiles Include="$(OutputPath)**\*.dll" />
+      <_TaskOutputFiles Include="$(OutputPath)$(AssemblyName).deps.json" Condition="Exists('$(OutputPath)$(AssemblyName).deps.json')" />
+      <TfmSpecificPackageFile Include="@(_TaskOutputFiles)" PackagePath="tasks/$(TargetFramework)/%(_TaskOutputFiles.RecursiveDir)%(_TaskOutputFiles.Filename)%(_TaskOutputFiles.Extension)" />
+    </ItemGroup>
+  </Target>
 
 </Project>
