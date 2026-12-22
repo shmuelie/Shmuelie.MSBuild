@@ -7,9 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-21
+
+### Changed
+
+- Updated package icon to the unified `Shmuelie.MSBuild` branding style.
+
+## [1.0.0] - 2026-12-21
+
 ### Added
 
 - `NugetPublish` task upgraded to `NuGet.Commands` 8.x with `AllowInsecureConnections` support.
 - `build/` and `buildTransitive/` MSBuild targets with bundled runtime dependencies under `tasks/net10.0/`.
 
-[Unreleased]: https://github.com/shmuelie/Shmuelie.MSBuild/commits/main
+[Unreleased]: https://github.com/shmuelie/Shmuelie.MSBuild/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/shmuelie/Shmuelie.MSBuild/compare/v1.0.0...v1.1.0
+[1.0.0]: https://github.com/shmuelie/Shmuelie.MSBuild/releases/tag/v1.0.0
