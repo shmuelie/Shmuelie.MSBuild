@@ -318,6 +318,76 @@ public sealed class ValidateAppxManifestTests : IDisposable
         }
     }
 
+    [Fact]
+    public void SparsePackage_RequiresAllowExternalContent_AndResolvesExecutableInExternalLocation()
+    {
+        string layout = Path.Combine(tempDir, "sparse-layout");
+        string externalDir = Path.Combine(tempDir, "external-bin");
+        Directory.CreateDirectory(Path.Combine(layout, "Images"));
+        Directory.CreateDirectory(externalDir);
+        File.WriteAllText(Path.Combine(layout, "Images", "StoreLogo.png"), "png");
+        File.WriteAllText(Path.Combine(layout, "Images", "Logo.png"), "png");
+        File.WriteAllText(Path.Combine(externalDir, "ExternalApp.exe"), "exe");
+
+        string missingFlagManifest = """
+            <?xml version="1.0" encoding="utf-8"?>
+            <Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+                     xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+                     xmlns:uap10="http://schemas.microsoft.com/appx/manifest/uap/windows10/10"
+                     IgnorableNamespaces="uap uap10">
+              <Identity Name="SparseApp" Publisher="CN=Test" Version="1.0.0.0" ProcessorArchitecture="x64" />
+              <Properties>
+                <DisplayName>Sparse App</DisplayName>
+                <PublisherDisplayName>Test</PublisherDisplayName>
+                <Logo>Images\StoreLogo.png</Logo>
+              </Properties>
+              <Dependencies>
+                <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0" />
+              </Dependencies>
+              <Resources><Resource Language="en-us" /></Resources>
+              <Applications>
+                <Application Id="App1" Executable="ExternalApp.exe" EntryPoint="Windows.FullTrustApplication">
+                  <uap:VisualElements DisplayName="App 1" Description="Sparse" Square150x150Logo="Images\Logo.png" Square44x44Logo="Images\Logo.png" BackgroundColor="transparent" />
+                </Application>
+              </Applications>
+            </Package>
+            """;
+
+        string badPath = CreateTempManifest(missingFlagManifest);
+        MockBuildEngine badEngine = new MockBuildEngine();
+        ValidateAppxManifest badTask = new ValidateAppxManifest
+        {
+            ManifestPath = badPath,
+            LayoutDir = layout,
+            SparsePackageEnabled = true,
+            ExternalLocation = externalDir,
+            TreatWarningsAsErrors = true,
+            ValidateSchema = "false",
+            BuildEngine = badEngine,
+        };
+        Assert.False(badTask.Execute());
+        Assert.Contains(badEngine.Errors, e => e.Code == "SHMX1012");
+
+        string validSparseManifest = missingFlagManifest.Replace(
+            "<Logo>Images\\StoreLogo.png</Logo>",
+            "<Logo>Images\\StoreLogo.png</Logo><uap10:AllowExternalContent>true</uap10:AllowExternalContent>",
+            StringComparison.Ordinal);
+        string okPath = CreateTempManifest(validSparseManifest);
+        MockBuildEngine okEngine = new MockBuildEngine();
+        ValidateAppxManifest okTask = new ValidateAppxManifest
+        {
+            ManifestPath = okPath,
+            LayoutDir = layout,
+            SparsePackageEnabled = true,
+            ExternalLocation = externalDir,
+            TreatWarningsAsErrors = true,
+            ValidateSchema = "false",
+            BuildEngine = okEngine,
+        };
+        Assert.True(okTask.Execute());
+        Assert.Empty(okEngine.Errors);
+    }
+
     private string CreateTempManifest(string content)
     {
         string path = Path.Combine(tempDir, Path.GetRandomFileName() + ".xml");

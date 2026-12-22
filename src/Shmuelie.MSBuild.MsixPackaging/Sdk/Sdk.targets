@@ -23,6 +23,7 @@
     <_MsixSdkTasksAssembly Condition="'$(_MsixSdkTasksAssembly)' == ''">$(MSBuildThisFileDirectory)..\tasks\netstandard2.0\Shmuelie.MSBuild.MsixPackaging.dll</_MsixSdkTasksAssembly>
   </PropertyGroup>
 
+  <UsingTask TaskName="Shmuelie.MSBuild.MsixPackaging.Tasks.DiscoverMsixWinRtExtensions" AssemblyFile="$(_MsixSdkTasksAssembly)" />
   <UsingTask TaskName="Shmuelie.MSBuild.MsixPackaging.Tasks.ExpandAppxResources" AssemblyFile="$(_MsixSdkTasksAssembly)" />
   <UsingTask TaskName="Shmuelie.MSBuild.MsixPackaging.Tasks.GenerateMsixSideloadBundle" AssemblyFile="$(_MsixSdkTasksAssembly)" />
   <UsingTask TaskName="Shmuelie.MSBuild.MsixPackaging.Tasks.MergeAppxFragments" AssemblyFile="$(_MsixSdkTasksAssembly)" />
@@ -106,13 +107,14 @@
        Individual targets can also be invoked directly.
        ============================================================ -->
   <PropertyGroup>
-    <!-- Full pipeline (default): build, merge, copy assets, expand resources, framework deps, validate, index, pack, sign -->
+    <!-- Full pipeline (default): build, merge, copy assets, expand resources, WinRT extensions, framework deps, validate, index, pack, sign -->
     <_BuildMsixCoreDependsOn>
       PublishToLayout;
       DiscoverAppxFragments;
       MergeAppxManifest;
       CopyMsixAssets;
       ExpandAppxResources;
+      DiscoverMsixWinRtExtensions;
       ResolveMsixFrameworkDependencies;
       ValidateAppxManifest;
       GenerateResourceIndex
@@ -246,7 +248,9 @@
        Target: PublishToLayout
        Publishes or stages each referenced project into MsixLayout/{LayoutDir}/
        ============================================================ -->
-  <Target Name="PublishToLayout" DependsOnTargets="_ResolveMsixPublishItems;_StageBuildCopyProjects">
+  <Target Name="PublishToLayout"
+          DependsOnTargets="_ResolveMsixPublishItems;_StageBuildCopyProjects"
+          Condition="'$(MsixSparsePackageEnabled)' != 'true'">
     <Message Text="Publishing projects to MSIX layout: $(MsixLayoutDir)" Importance="high" />
 
     <MakeDir Directories="$(MsixLayoutDir)" />
@@ -387,6 +391,8 @@
       ValidateSchema="$(MsixValidateSchema)"
       SchemaDirectory="$(MsixSchemaDirectory)"
       WindowsSdkVersion="$(MsixWindowsSdkVersion)"
+      SparsePackageEnabled="$(MsixSparsePackageEnabled)"
+      ExternalLocation="$(MsixExternalLocation)"
       TreatWarningsAsErrors="$(MsixValidateTreatWarningsAsErrors)" />
 
     <MakeDir Directories="$(IntermediateOutputPath)" />
@@ -428,7 +434,33 @@
           SkipUnchangedFiles="true"
           Condition="'@(MsixContent)' != ''" />
 
+    <!-- Standard <Content CopyToOutputDirectory="Always|PreserveNewest" /> items -->
+    <ItemGroup Condition="'$(MsixCopyContentItems)' == 'true'">
+      <_MsixStandardContent Include="@(Content)"
+                            Condition="'%(Content.CopyToOutputDirectory)' == 'Always' OR '%(Content.CopyToOutputDirectory)' == 'PreserveNewest'" />
+      <_MsixStandardContentWithLink Include="@(_MsixStandardContent)" Condition="'%(_MsixStandardContent.Link)' != ''" />
+      <_MsixStandardContentNoLink Include="@(_MsixStandardContent)" Condition="'%(_MsixStandardContent.Link)' == ''" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_MsixStandardContentWithLink)"
+          DestinationFiles="@(_MsixStandardContentWithLink->'$(MsixLayoutDir)\%(Link)')"
+          SkipUnchangedFiles="true"
+          Condition="'@(_MsixStandardContentWithLink)' != ''" />
+    <Copy SourceFiles="@(_MsixStandardContentNoLink)"
+          DestinationFiles="@(_MsixStandardContentNoLink->'$(MsixLayoutDir)\%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true"
+          Condition="'@(_MsixStandardContentNoLink)' != ''" />
+
     <Message Text="  Copied assets to layout" Importance="high" />
+  </Target>
+
+  <!-- ============================================================
+       Target: DiscoverMsixWinRtExtensions
+       Injects WinRT InProcessServer / OutOfProcessServer extensions from MsixWinRtServer items.
+       ============================================================ -->
+  <Target Name="DiscoverMsixWinRtExtensions" Condition="'@(MsixWinRtServer)' != ''">
+    <DiscoverMsixWinRtExtensions
+      ManifestPath="$(MsixLayoutDir)\AppxManifest.xml"
+      WinRtServers="@(MsixWinRtServer)" />
   </Target>
 
   <!-- ============================================================
@@ -530,7 +562,7 @@
       <_MsixPackOutput>$(MsixOutputDir)\$(MsixFileName)$(MsixPackageExtension)</_MsixPackOutput>
       <_MsixMakeAppxParams></_MsixMakeAppxParams>
       <_MsixMakeAppxParams Condition="'$(MsixUncompressed)' == 'true'">$(_MsixMakeAppxParams) /nc</_MsixMakeAppxParams>
-      <_MsixMakeAppxParams Condition="'$(MsixSkipSemanticValidation)' == 'true'">$(_MsixMakeAppxParams) /nv</_MsixMakeAppxParams>
+      <_MsixMakeAppxParams Condition="'$(MsixSkipSemanticValidation)' == 'true' OR '$(MsixSparsePackageEnabled)' == 'true'">$(_MsixMakeAppxParams) /nv</_MsixMakeAppxParams>
       <_MsixMakeAppxParams Condition="'$(MsixMakeAppxAdditionalParameters)' != ''">$(_MsixMakeAppxParams) $(MsixMakeAppxAdditionalParameters)</_MsixMakeAppxParams>
       <_MsixMakeAppxParams>$(_MsixMakeAppxParams.Trim())</_MsixMakeAppxParams>
     </PropertyGroup>
@@ -727,7 +759,7 @@
        _PackOneArchitecture with per-architecture global property overrides.
        ============================================================ -->
   <Target Name="_PackArchitecture"
-          DependsOnTargets="PublishToLayout;DiscoverAppxFragments;MergeAppxManifest;CopyMsixAssets;ExpandAppxResources;ResolveMsixFrameworkDependencies;ValidateAppxManifest;GenerateResourceIndex;PackMsix" />
+          DependsOnTargets="PublishToLayout;DiscoverAppxFragments;MergeAppxManifest;CopyMsixAssets;ExpandAppxResources;DiscoverMsixWinRtExtensions;ResolveMsixFrameworkDependencies;ValidateAppxManifest;GenerateResourceIndex;PackMsix" />
 
   <!-- ============================================================
        Target: GenerateMsixSymbolPackage (opt-in)
@@ -1084,13 +1116,19 @@
 
   <!-- ============================================================
        Target: DeployMsixLayout
-       Auto-registers the layout directory during build (deploy-on-build).
+       Auto-registers the layout directory during build (deploy-on-build),
+       supporting sparse external-location registration when enabled.
        ============================================================ -->
   <Target Name="DeployMsixLayout">
     <Error Text="Layout manifest not found: $(MsixLayoutDir)\AppxManifest.xml"
            Condition="!Exists('$(MsixLayoutDir)\AppxManifest.xml')" />
+    <PropertyGroup>
+      <_MsixEffectiveExternalLocation Condition="'$(MsixExternalLocation)' != ''">$(MsixExternalLocation)</_MsixEffectiveExternalLocation>
+      <_MsixEffectiveExternalLocation Condition="'$(_MsixEffectiveExternalLocation)' == ''">$(MsixOutputDir)</_MsixEffectiveExternalLocation>
+      <_MsixExternalLocationArg Condition="'$(MsixSparsePackageEnabled)' == 'true'"> -ExternalLocation '$(_MsixEffectiveExternalLocation)'</_MsixExternalLocationArg>
+    </PropertyGroup>
     <Message Text="Registering MSIX layout for dev-loop testing..." Importance="high" />
-    <Exec Command="powershell -NoProfile -Command &quot;Add-AppxPackage -Register '$(MsixLayoutDir)\AppxManifest.xml' -ForceApplicationShutdown&quot;" />
+    <Exec Command="powershell -NoProfile -Command &quot;Add-AppxPackage -Register '$(MsixLayoutDir)\AppxManifest.xml'$(_MsixExternalLocationArg) -ForceApplicationShutdown&quot;" />
     <Message Text="  Layout registered — apps are ready to launch" Importance="high" />
   </Target>
 
@@ -1101,9 +1139,45 @@
   <Target Name="DeployMsixInstall">
     <Error Text="MSIX not found: $(MsixOutputDir)\$(MsixFileName)$(MsixPackageExtension)"
            Condition="!Exists('$(MsixOutputDir)\$(MsixFileName)$(MsixPackageExtension)')" />
+    <PropertyGroup>
+      <_MsixEffectiveExternalLocation Condition="'$(MsixExternalLocation)' != ''">$(MsixExternalLocation)</_MsixEffectiveExternalLocation>
+      <_MsixEffectiveExternalLocation Condition="'$(_MsixEffectiveExternalLocation)' == ''">$(MsixOutputDir)</_MsixEffectiveExternalLocation>
+      <_MsixExternalLocationArg Condition="'$(MsixSparsePackageEnabled)' == 'true'"> -ExternalLocation '$(_MsixEffectiveExternalLocation)'</_MsixExternalLocationArg>
+    </PropertyGroup>
     <Message Text="Installing MSIX package..." Importance="high" />
-    <Exec Command="powershell -NoProfile -Command &quot;Add-AppxPackage -Path '$(MsixOutputDir)\$(MsixFileName)$(MsixPackageExtension)' -ForceApplicationShutdown&quot;" />
+    <Exec Command="powershell -NoProfile -Command &quot;Add-AppxPackage -Path '$(MsixOutputDir)\$(MsixFileName)$(MsixPackageExtension)'$(_MsixExternalLocationArg) -ForceApplicationShutdown&quot;" />
     <Message Text="  Installed $(MsixFileName)$(MsixPackageExtension)" Importance="high" />
+  </Target>
+
+  <!-- ============================================================
+       Target: Deploy (standard Visual Studio / MSBuild deploy hook)
+       ============================================================ -->
+  <PropertyGroup>
+    <_MsixDeployTarget Condition="'$(MsixDeployMode)' == 'msix' AND '$(MsixSparsePackageEnabled)' != 'true'">DeployMsixInstall</_MsixDeployTarget>
+    <_MsixDeployTarget Condition="'$(_MsixDeployTarget)' == ''">DeployMsixLayout</_MsixDeployTarget>
+  </PropertyGroup>
+  <Target Name="Deploy" DependsOnTargets="Build;$(_MsixDeployTarget)" />
+
+  <!-- ============================================================
+       Target: LaunchMsix (opt-in CLI / IDE launch helper)
+       Launches the packaged application via shell:AppsFolder\<PFN>!<AppId>.
+       ============================================================ -->
+  <Target Name="LaunchMsix">
+    <Error Text="Merged manifest not found at $(MsixLayoutDir)\AppxManifest.xml. Build the project first."
+           Condition="!Exists('$(MsixLayoutDir)\AppxManifest.xml')" />
+    <PropertyGroup>
+      <_LaunchNs>&lt;Namespace Prefix='appx' Uri='http://schemas.microsoft.com/appx/manifest/foundation/windows10' /&gt;</_LaunchNs>
+    </PropertyGroup>
+    <XmlPeek XmlInputPath="$(MsixLayoutDir)\AppxManifest.xml" Query="/appx:Package/appx:Identity/@Name" Namespaces="$(_LaunchNs)">
+      <Output TaskParameter="Result" PropertyName="_LaunchIdentityName" />
+    </XmlPeek>
+    <XmlPeek Condition="'$(MsixLaunchApplicationId)' == ''" XmlInputPath="$(MsixLayoutDir)\AppxManifest.xml" Query="(/appx:Package/appx:Applications/appx:Application/@Id)[1]" Namespaces="$(_LaunchNs)">
+      <Output TaskParameter="Result" PropertyName="_LaunchAppId" />
+    </XmlPeek>
+    <PropertyGroup>
+      <_LaunchAppId Condition="'$(MsixLaunchApplicationId)' != ''">$(MsixLaunchApplicationId)</_LaunchAppId>
+    </PropertyGroup>
+    <Exec Command="powershell -NoProfile -Command &quot;$p = Get-AppxPackage -Name '$(_LaunchIdentityName)' | Select-Object -First 1; if (-not $p) { throw 'Package $(_LaunchIdentityName) is not registered. Run Deploy first.' }; Start-Process ('shell:AppsFolder\' + $p.PackageFamilyName + '!$(_LaunchAppId)')&quot;" />
   </Target>
 
   <!-- ============================================================
@@ -1113,7 +1187,12 @@
   <Target Name="InstallMsix">
     <Error Text="MSIX not found: $(MsixOutputDir)\$(MsixFileName)$(MsixPackageExtension). Run a build first."
            Condition="!Exists('$(MsixOutputDir)\$(MsixFileName)$(MsixPackageExtension)')" />
-    <Exec Command="powershell -NoProfile -Command &quot;Add-AppxPackage -Path '$(MsixOutputDir)\$(MsixFileName)$(MsixPackageExtension)' -ForceApplicationShutdown&quot;" />
+    <PropertyGroup>
+      <_MsixEffectiveExternalLocation Condition="'$(MsixExternalLocation)' != ''">$(MsixExternalLocation)</_MsixEffectiveExternalLocation>
+      <_MsixEffectiveExternalLocation Condition="'$(_MsixEffectiveExternalLocation)' == ''">$(MsixOutputDir)</_MsixEffectiveExternalLocation>
+      <_MsixExternalLocationArg Condition="'$(MsixSparsePackageEnabled)' == 'true'"> -ExternalLocation '$(_MsixEffectiveExternalLocation)'</_MsixExternalLocationArg>
+    </PropertyGroup>
+    <Exec Command="powershell -NoProfile -Command &quot;Add-AppxPackage -Path '$(MsixOutputDir)\$(MsixFileName)$(MsixPackageExtension)'$(_MsixExternalLocationArg) -ForceApplicationShutdown&quot;" />
     <Message Text="Installed $(MsixFileName)$(MsixPackageExtension)" Importance="high" />
   </Target>
 
@@ -1124,7 +1203,12 @@
   <Target Name="RegisterMsixLayout">
     <Error Text="Layout manifest not found: $(MsixLayoutDir)\AppxManifest.xml. Run a build first."
            Condition="!Exists('$(MsixLayoutDir)\AppxManifest.xml')" />
-    <Exec Command="powershell -NoProfile -Command &quot;Add-AppxPackage -Register '$(MsixLayoutDir)\AppxManifest.xml'&quot;" />
+    <PropertyGroup>
+      <_MsixEffectiveExternalLocation Condition="'$(MsixExternalLocation)' != ''">$(MsixExternalLocation)</_MsixEffectiveExternalLocation>
+      <_MsixEffectiveExternalLocation Condition="'$(_MsixEffectiveExternalLocation)' == ''">$(MsixOutputDir)</_MsixEffectiveExternalLocation>
+      <_MsixExternalLocationArg Condition="'$(MsixSparsePackageEnabled)' == 'true'"> -ExternalLocation '$(_MsixEffectiveExternalLocation)'</_MsixExternalLocationArg>
+    </PropertyGroup>
+    <Exec Command="powershell -NoProfile -Command &quot;Add-AppxPackage -Register '$(MsixLayoutDir)\AppxManifest.xml'$(_MsixExternalLocationArg)&quot;" />
     <Message Text="Registered layout from $(MsixLayoutDir)" Importance="high" />
   </Target>
 

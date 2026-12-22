@@ -96,6 +96,16 @@ public sealed class ValidateAppxManifest : MSBuildTask
     public string? WindowsSdkVersion { get; set; }
 
     /// <summary>
+    /// Gets or sets a value indicating whether the package is a sparse (external-location) MSIX package.
+    /// </summary>
+    public bool SparsePackageEnabled { get; set; }
+
+    /// <summary>
+    /// Gets or sets the external directory where unpackaged executables reside when <see cref="SparsePackageEnabled"/> is <see langword="true"/>.
+    /// </summary>
+    public string? ExternalLocation { get; set; }
+
+    /// <summary>
     /// Gets or sets a value indicating whether validation warnings are treated as errors.
     /// </summary>
     public bool TreatWarningsAsErrors { get; set; }
@@ -254,6 +264,17 @@ public sealed class ValidateAppxManifest : MSBuildTask
             }
         }
 
+        if (SparsePackageEnabled)
+        {
+            XElement? allowExternal = properties?.Elements()
+                .FirstOrDefault(e => string.Equals(e.Name.LocalName, "AllowExternalContent", StringComparison.Ordinal));
+            if (allowExternal is null || !string.Equals(allowExternal.Value.Trim(), "true", StringComparison.OrdinalIgnoreCase))
+            {
+                LogValidation("SHMX1012", properties ?? xdoc.Root, "Sparse MSIX packages require <uap10:AllowExternalContent>true</uap10:AllowExternalContent> under <Properties>.");
+                valid = false;
+            }
+        }
+
         if (ValidateLayoutFiles && !string.IsNullOrWhiteSpace(LayoutDir) && Directory.Exists(LayoutDir))
         {
             valid &= ValidateLayoutAssets(xdoc, LayoutDir!, logo, applications);
@@ -359,6 +380,10 @@ public sealed class ValidateAppxManifest : MSBuildTask
             }
         }
 
+        string exeRootDir = SparsePackageEnabled && !string.IsNullOrWhiteSpace(ExternalLocation) && Directory.Exists(ExternalLocation)
+            ? ExternalLocation!
+            : layoutDir;
+
         foreach (XElement app in applications)
         {
             string? executable = app.Attribute("Executable")?.Value;
@@ -367,16 +392,16 @@ public sealed class ValidateAppxManifest : MSBuildTask
                 string normalizedExe = executable!.Trim()
                     .Replace('\\', Path.DirectorySeparatorChar)
                     .Replace('/', Path.DirectorySeparatorChar);
-                string exeFullPath = Path.Combine(layoutDir, normalizedExe);
+                string exeFullPath = Path.Combine(exeRootDir, normalizedExe);
                 if (!File.Exists(exeFullPath))
                 {
                     bool existsNonWindows = Path.DirectorySeparatorChar == '/'
                         && normalizedExe.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)
-                        && (File.Exists(Path.Combine(layoutDir, normalizedExe.Substring(0, normalizedExe.Length - 4)))
-                            || File.Exists(Path.Combine(layoutDir, normalizedExe.Substring(0, normalizedExe.Length - 4) + ".dll")));
+                        && (File.Exists(Path.Combine(exeRootDir, normalizedExe.Substring(0, normalizedExe.Length - 4)))
+                            || File.Exists(Path.Combine(exeRootDir, normalizedExe.Substring(0, normalizedExe.Length - 4) + ".dll")));
                     if (!existsNonWindows)
                     {
-                        LogValidation("SHMX1010", app, "Application executable '{0}' was not found in layout '{1}'.", executable, layoutDir);
+                        LogValidation("SHMX1010", app, "Application executable '{0}' was not found in layout '{1}'.", executable, exeRootDir);
                         valid = false;
                     }
                 }

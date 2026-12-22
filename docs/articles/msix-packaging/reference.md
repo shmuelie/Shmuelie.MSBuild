@@ -63,6 +63,11 @@ Complete MSBuild reference for `Shmuelie.MSBuild.MsixPackaging`. For the compile
 | `MsixDeployOnBuild` | `false` | Automatically deploy the package/layout at the end of `BuildMsix`. |
 | `MsixAutoDeployInVS` | `true` | Automatically sets `MsixDeployOnBuild=true` when `BuildingInsideVisualStudio=true`. |
 | `MsixDeployMode` | `layout` | Deployment mode: `layout` (`Add-AppxPackage -Register`, skips pack/sign) or `msix` (full pack + install). |
+| `MsixSparsePackageEnabled` | `false` | Enables sparse (external-location) MSIX packaging (`-ExternalLocation`, `/nv`, `<uap10:AllowExternalContent>` validation, skips `PublishToLayout`). |
+| `MsixExternalLocation` | `$(MsixOutputDir)` | External binary directory passed to `Add-AppxPackage -ExternalLocation` and executable validation in sparse mode. |
+| `MsixCopyContentItems` | `true` | Automatically stages `<Content CopyToOutputDirectory="Always\|PreserveNewest" />` items into `MsixLayoutDir`. |
+| `MsixEntryPointProject` | *(auto)* | Optional entry-point `ProjectReference` for Visual Studio Deploy/F5 workflows. |
+| `MsixLaunchApplicationId` | *(first App Id)* | Application `Id` launched by `dotnet msbuild -t:LaunchMsix`. |
 
 ### Signing
 
@@ -129,6 +134,7 @@ Complete MSBuild reference for `Shmuelie.MSBuild.MsixPackaging`. For the compile
 | `MsixManifestToken` | `Value` | Substitutes `$(Identity)` and `$Identity$` placeholders in the merged manifest with `Value`. |
 | `MsixFrameworkPackage` | `Uri` *(optional)* | Explicit framework `.msix`/`.appx` package file to read identity from, inject into `<Dependencies>`, stage into `Dependencies\<arch>\`, and reference in `.appinstaller`. |
 | `MsixFrameworkDependency` | `MinVersion`, `Publisher` | Explicit metadata-only `<PackageDependency>` entry to inject and deduplicate in `AppxManifest.xml`. |
+| `MsixWinRtServer` | `ServerType`, `Path`, `ActivatableClasses`, `ThreadingModel`, `Instancing` | Injects deduplicated WinRT `InProcessServer` / `OutOfProcessServer` `<Extension>` entries into `AppxManifest.xml`. |
 
 ## Targets
 
@@ -150,6 +156,8 @@ Complete MSBuild reference for `Shmuelie.MSBuild.MsixPackaging`. For the compile
 | `CreateMsixUpload` | Pipeline (opt-in) | Wraps `.msixbundle` (and `.msixsym`) into `.msixupload` via `WinAppSdkCreateAppStoreContainer`. |
 | `DeployMsixLayout` | Pipeline (dev) | Registers `$(MsixLayoutDir)\AppxManifest.xml` via `Add-AppxPackage -Register`. |
 | `DeployMsixInstall` | Pipeline (dev) | Installs the built `.msix` via `Add-AppxPackage`. |
+| `Deploy` | Standard MSBuild | Builds and deploys according to `MsixDeployMode` (supports Visual Studio Deploy and `dotnet msbuild -t:Deploy`). |
+| `LaunchMsix` | Opt-in CLI | Launches the registered packaged application via `shell:AppsFolder\<PFN>!<AppId>`. |
 | `InstallMsix` | Opt-in CLI | Installs the built `.msix` (`dotnet msbuild -t:InstallMsix`). |
 | `RegisterMsixLayout` | Opt-in CLI | Registers the layout directory (`dotnet msbuild -t:RegisterMsixLayout`). |
 | `UninstallMsix` | Opt-in CLI | Removes the installed package (`dotnet msbuild -t:UninstallMsix`). |
