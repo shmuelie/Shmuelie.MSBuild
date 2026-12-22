@@ -1,7 +1,18 @@
-<?xml version="1.0" encoding="utf-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 256 256">
-  <rect x="12" y="12" width="232" height="232" rx="44" fill="#0F4C81" />
-  <polygon points="128,44 204,86 128,128 52,86" fill="#5CC8FF" />
-  <polygon points="52,86 128,128 128,212 52,170" fill="#1F8AC0" />
-  <polygon points="204,86 128,128 128,212 204,170" fill="#FCBB49" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" fill="none">
+  <defs>
+    <linearGradient id="plate" x1="12" y1="8" x2="116" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1E88E5" />
+      <stop offset="100%" stop-color="#0B4A8B" />
+    </linearGradient>
+    <linearGradient id="badge" x1="66" y1="64" x2="116" y2="116" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FB923C" />
+      <stop offset="100%" stop-color="#C2410C" />
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8" width="112" height="112" rx="26" fill="url(#plate)" />
+  <path d="M26 36 L42 27 L58 36 L42 45 Z" fill="#FFFFFF" />
+  <path d="M26 36 V54 L42 63 V45 Z" fill="#BAE6FD" />
+  <path d="M58 36 V54 L42 63 V45 Z" fill="#7DD3FC" />
+  <circle cx="88" cy="88" r="28" fill="url(#badge)" stroke="#0B4A8B" stroke-width="5" />
+  <circle cx="88" cy="88" r="9" stroke="#FFFFFF" stroke-width="5" />
 </svg>

@@ -30,7 +30,9 @@ function Find-BrowserExecutable {
 
 $jobs = @(
     @{ Id = 'logo'; InputSvg = (Join-Path $assetsDir 'logo.svg'); OutputPng = (Join-Path $assetsDir 'logo.png'); Width = 256; Height = 256 }
-    @{ Id = 'favicon'; InputSvg = (Join-Path $assetsDir 'favicon.svg'); OutputIco = (Join-Path $assetsDir 'favicon.ico'); Width = 32; Height = 32 }
+    @{ Id = 'favicon16'; InputSvg = (Join-Path $assetsDir 'favicon.svg'); IcoGroup = 'favicon'; Width = 16; Height = 16 }
+    @{ Id = 'favicon32'; InputSvg = (Join-Path $assetsDir 'favicon.svg'); IcoGroup = 'favicon'; Width = 32; Height = 32 }
+    @{ Id = 'favicon48'; InputSvg = (Join-Path $assetsDir 'favicon.svg'); IcoGroup = 'favicon'; Width = 48; Height = 48 }
     @{ Id = 'social'; InputSvg = (Join-Path $assetsDir 'social-preview.svg'); OutputPng = (Join-Path $assetsDir 'social-preview.png'); Width = 1200; Height = 630 }
 )
 
@@ -94,35 +96,46 @@ window.addEventListener('load', () => {
     if (-not $match.Success) { throw 'Browser did not emit rendered PNG payload.' }
     $decoded = $match.Groups[1].Value | ConvertFrom-Json
 
+    $icoImages = @()
     foreach ($job in $jobs) {
         $pngBytes = [Convert]::FromBase64String($decoded.($job.Id))
         if ($job.ContainsKey('OutputPng')) {
             [IO.File]::WriteAllBytes($job.OutputPng, $pngBytes)
             Write-Host "Rendered $($job.OutputPng) ($($job.Width)x$($job.Height))"
-        } elseif ($job.ContainsKey('OutputIco')) {
-            # Wrap 32x32 PNG in a standard single-image ICO container
-            $ms = [IO.MemoryStream]::new()
-            $bw = [IO.BinaryWriter]::new($ms)
-            try {
-                $bw.Write([uint16]0)
-                $bw.Write([uint16]1)
-                $bw.Write([uint16]1)
-                $bw.Write([byte]$job.Width)
-                $bw.Write([byte]$job.Height)
+        } elseif ($job.ContainsKey('IcoGroup')) {
+            $icoImages += @{ Width = [int]$job.Width; Height = [int]$job.Height; Bytes = $pngBytes }
+        }
+    }
+
+    if ($icoImages.Count -gt 0) {
+        $icoPath = Join-Path $assetsDir 'favicon.ico'
+        $ms = [IO.MemoryStream]::new()
+        $bw = [IO.BinaryWriter]::new($ms)
+        try {
+            $bw.Write([uint16]0)
+            $bw.Write([uint16]1)
+            $bw.Write([uint16]$icoImages.Count)
+            $offset = [uint32](6 + (16 * $icoImages.Count))
+            foreach ($img in $icoImages) {
+                $bw.Write([byte]$img.Width)
+                $bw.Write([byte]$img.Height)
                 $bw.Write([byte]0)
                 $bw.Write([byte]0)
                 $bw.Write([uint16]1)
                 $bw.Write([uint16]32)
-                $bw.Write([uint32]$pngBytes.Length)
-                $bw.Write([uint32]22)
-                $bw.Write($pngBytes)
-                [IO.File]::WriteAllBytes($job.OutputIco, $ms.ToArray())
-            } finally {
-                $bw.Dispose()
-                $ms.Dispose()
+                $bw.Write([uint32]$img.Bytes.Length)
+                $bw.Write($offset)
+                $offset += [uint32]$img.Bytes.Length
             }
-            Write-Host "Rendered $($job.OutputIco) ($($job.Width)x$($job.Height))"
+            foreach ($img in $icoImages) {
+                $bw.Write($img.Bytes)
+            }
+            [IO.File]::WriteAllBytes($icoPath, $ms.ToArray())
+        } finally {
+            $bw.Dispose()
+            $ms.Dispose()
         }
+        Write-Host "Rendered $icoPath (16/32/48px multi-size ICO)"
     }
 } finally {
     Remove-Item -LiteralPath $tempDir -Recurse -Force -ErrorAction SilentlyContinue
