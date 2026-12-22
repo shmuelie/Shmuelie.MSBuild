@@ -11,7 +11,8 @@
 param(
     [Parameter(Mandatory = $true)][string]$Subject,
     [Parameter(Mandatory = $true)][string]$OutputPath,
-    [Parameter(Mandatory = $true)][string]$Password
+    [Parameter(Mandatory = $true)][string]$Password,
+    [string]$PublicCertOutputPath
 )
 
 $ErrorActionPreference = 'Stop'
@@ -40,6 +41,14 @@ try {
     try {
         $pfxBytes = $cert.Export([System.Security.Cryptography.X509Certificates.X509ContentType]::Pfx, $Password)
         [System.IO.File]::WriteAllBytes($OutputPath, $pfxBytes)
+        if (-not [string]::IsNullOrWhiteSpace($PublicCertOutputPath)) {
+            $cerDir = [System.IO.Path]::GetDirectoryName($PublicCertOutputPath)
+            if (-not [string]::IsNullOrEmpty($cerDir) -and -not [System.IO.Directory]::Exists($cerDir)) {
+                [System.IO.Directory]::CreateDirectory($cerDir) | Out-Null
+            }
+            $cerBytes = $cert.Export([System.Security.Cryptography.X509Certificates.X509ContentType]::Cert)
+            [System.IO.File]::WriteAllBytes($PublicCertOutputPath, $cerBytes)
+        }
     }
     finally {
         $cert.Dispose()

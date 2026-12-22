@@ -46,6 +46,15 @@
 
     <!-- Signing (disabled by default) -->
     <MsixSigningEnabled Condition="'$(MsixSigningEnabled)' == ''">false</MsixSigningEnabled>
+    <MsixExportPublicCertificate Condition="'$(MsixExportPublicCertificate)' == ''">true</MsixExportPublicCertificate>
+
+    <!-- Store association metadata (Package.StoreAssociation.xml) -->
+    <MsixStoreAssociationPath Condition="'$(MsixStoreAssociationPath)' == '' AND Exists('$(MSBuildProjectDirectory)\Package.StoreAssociation.xml')">$(MSBuildProjectDirectory)\Package.StoreAssociation.xml</MsixStoreAssociationPath>
+
+    <!-- Sideload distribution folder (opt-in) -->
+    <MsixSideloadBundleEnabled Condition="'$(MsixSideloadBundleEnabled)' == ''">false</MsixSideloadBundleEnabled>
+    <MsixSideloadGenerateInstallScript Condition="'$(MsixSideloadGenerateInstallScript)' == ''">true</MsixSideloadGenerateInstallScript>
+    <MsixSideloadGenerateIndexHtml Condition="'$(MsixSideloadGenerateIndexHtml)' == ''">true</MsixSideloadGenerateIndexHtml>
 
     <!-- Optional SHA-1 thumbprint of a code-signing certificate in the Windows Certificate Store. -->
     <MsixCertificateThumbprint Condition="'$(MsixCertificateThumbprint)' == ''"></MsixCertificateThumbprint>
