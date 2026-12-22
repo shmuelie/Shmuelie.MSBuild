@@ -1,8 +1,25 @@
-<?xml version="1.0" encoding="utf-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
-  <rect x="16" y="16" width="224" height="224" rx="36" fill="#0F4C81" />
-  <polygon points="128,46 206,88 128,130 50,88" fill="#5CC8FF" />
-  <polygon points="50,88 128,130 128,210 50,168" fill="#1F8AC0" />
-  <polygon points="206,88 128,130 128,210 206,168" fill="#FCBB49" />
-  <polygon points="128,74 166,94 128,114 90,94" fill="#FFFFFF" opacity="0.92" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" fill="none">
+  <defs>
+    <linearGradient id="plate" x1="12" y1="8" x2="116" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1E88E5" />
+      <stop offset="100%" stop-color="#0B4A8B" />
+    </linearGradient>
+    <linearGradient id="badge" x1="66" y1="64" x2="116" y2="116" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8" />
+      <stop offset="100%" stop-color="#0284C7" />
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8" width="112" height="112" rx="26" fill="url(#plate)" />
+  <rect x="9" y="9" width="110" height="110" rx="25" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="2" />
+  <!-- Shared Shmuelie.MSBuild build-pipeline motif -->
+  <path d="M26 36 L40 28 L54 36 L40 44 Z" fill="#FFFFFF" fill-opacity="0.96" />
+  <path d="M26 36 V52 L40 60 V44 Z" fill="#BAE6FD" fill-opacity="0.90" />
+  <path d="M54 36 V52 L40 60 V44 Z" fill="#7DD3FC" fill-opacity="0.82" />
+  <rect x="64" y="31" width="36" height="9" rx="4.5" fill="#FFFFFF" fill-opacity="0.94" />
+  <rect x="64" y="47" width="26" height="9" rx="4.5" fill="#BAE6FD" fill-opacity="0.88" />
+  <rect x="26" y="70" width="30" height="9" rx="4.5" fill="#7DD3FC" fill-opacity="0.86" />
+  <!-- MSIX isometric package cube badge -->
+  <circle cx="90" cy="90" r="28" fill="url(#badge)" stroke="#0B4A8B" stroke-width="5" />
+  <path d="M90 73 L104 81 V99 L90 107 L76 99 V81 Z" stroke="#FFFFFF" stroke-width="4.2" stroke-linejoin="round" />
+  <path d="M76 81 L90 89 L104 81 M90 89 V107" stroke="#FFFFFF" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" />
 </svg>
