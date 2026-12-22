@@ -208,6 +208,37 @@
             DisplayName="MSIX (full install)" />
     </EnumProperty>
 
+    <BoolProperty
+        Name="MsixSparsePackageEnabled"
+        Category="Deployment"
+        Default="false"
+        Description="Build and register as a sparse (external-location) MSIX package granting package identity to binaries in External Location."
+        DisplayName="Sparse Package (External Location)">
+        <BoolProperty.DataSource>
+            <DataSource HasConfigurationCondition="False" Persistence="ProjectFile" SourceOfDefaultValue="AfterContext" />
+        </BoolProperty.DataSource>
+    </BoolProperty>
+
+    <StringProperty
+        Name="MsixExternalLocation"
+        Category="Deployment"
+        Description="External directory containing unpackaged binaries when Sparse Package mode is enabled."
+        DisplayName="External Location">
+        <StringProperty.DataSource>
+            <DataSource HasConfigurationCondition="False" Persistence="ProjectFile" SourceOfDefaultValue="AfterContext" />
+        </StringProperty.DataSource>
+    </StringProperty>
+
+    <StringProperty
+        Name="MsixLaunchApplicationId"
+        Category="Deployment"
+        Description="Application/@Id launched by the LaunchMsix target. Defaults to the first Application in AppxManifest.xml."
+        DisplayName="Launch Application ID">
+        <StringProperty.DataSource>
+            <DataSource HasConfigurationCondition="False" Persistence="UserFile" SourceOfDefaultValue="AfterContext" />
+        </StringProperty.DataSource>
+    </StringProperty>
+
     <!-- ============================================================
          Signing
          ============================================================ -->

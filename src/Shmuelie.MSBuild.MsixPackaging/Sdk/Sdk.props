@@ -138,7 +138,22 @@
     <MsixAutoDeployInVS Condition="'$(MsixAutoDeployInVS)' == ''">true</MsixAutoDeployInVS>
     <!-- Deployment mode: 'layout' (fast, Add-AppxPackage -Register) or 'msix' (full install) -->
     <MsixDeployMode Condition="'$(MsixDeployMode)' == ''">layout</MsixDeployMode>
+
+    <!-- Sparse / External-Location MSIX mode (grants package identity to external unpackaged apps) -->
+    <MsixSparsePackageEnabled Condition="'$(MsixSparsePackageEnabled)' == ''">false</MsixSparsePackageEnabled>
+    <MsixExternalLocation Condition="'$(MsixExternalLocation)' == ''"></MsixExternalLocation>
+
+    <!-- Copy standard <Content CopyToOutputDirectory="Always|PreserveNewest" /> items into the layout -->
+    <MsixCopyContentItems Condition="'$(MsixCopyContentItems)' == ''">true</MsixCopyContentItems>
+
+    <!-- Visual Studio entry-point & launch settings -->
+    <MsixEntryPointProject Condition="'$(MsixEntryPointProject)' == ''"></MsixEntryPointProject>
+    <MsixLaunchApplicationId Condition="'$(MsixLaunchApplicationId)' == ''"></MsixLaunchApplicationId>
   </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectCapability Include="MsixPackaging;LaunchProfiles" />
+  </ItemGroup>
 
   <!--
     Bring in the Microsoft.Windows.SDK.BuildTools.MSIX package that provides the
