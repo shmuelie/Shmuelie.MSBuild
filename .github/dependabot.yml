@@ -5,6 +5,14 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 10
+    # MSBuild 18.10+ dropped net10.0 runtime assets in favor of net11.0.
+    ignore:
+      - dependency-name: Microsoft.Build.Framework
+        versions:
+          - ">= 18.10.0"
+      - dependency-name: Microsoft.Build.Utilities.Core
+        versions:
+          - ">= 18.10.0"
     groups:
       nuget-minor-and-patch:
         applies-to: version-updates
