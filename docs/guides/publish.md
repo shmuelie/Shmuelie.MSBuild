@@ -1,3 +1,8 @@
+---
+title: NuGet Publish Task
+description: Push .nupkg and .snupkg packages to local folder feeds or remote NuGet v3 servers directly from MSBuild with Shmuelie.MSBuild.Publish.
+---
+
 # NuGet Publish Task (`Shmuelie.MSBuild.Publish`)
 
 `Shmuelie.MSBuild.Publish` provides the `NugetPublish` task powered by `NuGet.Commands` for pushing `.nupkg` (and optional `.snupkg`) files to local folder feeds or remote NuGet v3 servers directly from MSBuild.

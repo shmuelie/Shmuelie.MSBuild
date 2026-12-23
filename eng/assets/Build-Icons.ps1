@@ -30,6 +30,7 @@ function Find-BrowserExecutable {
 
 $jobs = @(
     @{ Id = 'logo'; InputSvg = (Join-Path $assetsDir 'logo.svg'); OutputPng = (Join-Path $assetsDir 'logo.png'); Width = 256; Height = 256 }
+    @{ Id = 'appleTouchIcon'; InputSvg = (Join-Path $assetsDir 'logo.svg'); OutputPng = (Join-Path $assetsDir 'apple-touch-icon.png'); Width = 180; Height = 180 }
     @{ Id = 'favicon16'; InputSvg = (Join-Path $assetsDir 'favicon.svg'); IcoGroup = 'favicon'; Width = 16; Height = 16 }
     @{ Id = 'favicon32'; InputSvg = (Join-Path $assetsDir 'favicon.svg'); IcoGroup = 'favicon'; Width = 32; Height = 32 }
     @{ Id = 'favicon48'; InputSvg = (Join-Path $assetsDir 'favicon.svg'); IcoGroup = 'favicon'; Width = 48; Height = 48 }

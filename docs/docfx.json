@@ -32,11 +32,16 @@
       },
       {
         "files": [
-          "articles/**.md",
-          "articles/**/toc.yml",
+          "guides/**.md",
+          "guides/**/toc.yml",
           "toc.yml",
-          "index.md",
-          "changelog.md"
+          "index.md"
+        ]
+      },
+      {
+        "src": "..",
+        "files": [
+          "CHANGELOG.md"
         ]
       }
     ],
@@ -47,24 +52,35 @@
           "logo.svg",
           "favicon.ico",
           "favicon.svg",
+          "apple-touch-icon.png",
           "social-preview.png"
         ],
         "dest": "images"
+      },
+      {
+        "files": [
+          "robots.txt"
+        ]
       }
     ],
+    "sitemap": {
+      "baseUrl": "https://shmuelie.github.io/Shmuelie.MSBuild/",
+      "priority": 0.5,
+      "changefreq": "weekly"
+    },
     "output": "_site",
     "template": [
       "default",
       "modern",
-      "templates/custom"
+      "template"
     ],
     "globalMetadata": {
       "_appName": "Shmuelie.MSBuild",
       "_appTitle": "Shmuelie.MSBuild",
-      "_description": "Reusable MSBuild tasks and SDKs for archive compression/extraction, NuGet publishing, and multi-app MSIX packaging.",
+      "_defaultDescription": "Reusable MSBuild tasks and SDKs for archive compression/extraction, NuGet publishing, and multi-app MSIX packaging.",
       "_siteBaseUrl": "https://shmuelie.github.io/Shmuelie.MSBuild/",
-      "_ogImage": "https://shmuelie.github.io/Shmuelie.MSBuild/images/social-preview.png",
-      "_ogImageAlt": "Shmuelie.MSBuild — Reusable MSBuild Tasks and SDKs for .NET",
+      "_socialImagePath": "images/social-preview.png",
+      "_socialImageAlt": "Shmuelie.MSBuild — Reusable MSBuild Tasks and SDKs for .NET",
       "_appLogoPath": "images/logo.svg",
       "_appFaviconPath": "images/favicon.ico",
       "_appFooter": "MIT License · Shmueli Englard · <a href=\"https://github.com/shmuelie/Shmuelie.MSBuild\" target=\"_blank\" rel=\"noopener noreferrer\">GitHub</a> · <a href=\"https://www.nuget.org/profiles/shmuelie\" target=\"_blank\" rel=\"noopener noreferrer\">NuGet</a>",
@@ -74,7 +90,8 @@
       "_gitContribute": {
         "repo": "https://github.com/shmuelie/Shmuelie.MSBuild",
         "branch": "main"
-      }
+      },
+      "_gitUrlPattern": "github"
     }
   }
 }

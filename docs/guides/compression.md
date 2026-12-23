@@ -1,3 +1,8 @@
+---
+title: Compression Tasks
+description: Use Shmuelie.MSBuild.Compression tasks (ArchiveDirectory, ArchiveFile, and ExtractArchive) powered by SharpCompress in MSBuild.
+---
+
 # Compression Tasks (`Shmuelie.MSBuild.Compression`)
 
 `Shmuelie.MSBuild.Compression` provides three MSBuild tasks powered by SharpCompress:

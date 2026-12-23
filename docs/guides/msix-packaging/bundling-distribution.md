@@ -1,3 +1,8 @@
+---
+title: Multi-Architecture Bundles & Distribution
+description: Build multi-architecture .msixbundle packages alongside .msixsym symbol packages, .appinstaller auto-update files, and .msixupload Store containers.
+---
+
 # Multi-Architecture Bundles & Distribution
 
 `Shmuelie.MSBuild.MsixPackaging` supports opt-in multi-architecture `.msixbundle` packaging as well as Partner Center and sideload distribution outputs (`.msixsym`, `.appinstaller`, and `.msixupload`).
