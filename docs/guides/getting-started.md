@@ -1,3 +1,8 @@
+---
+title: Getting Started
+description: Install and configure Shmuelie.MSBuild task packages and SDKs in SDK-style .NET projects.
+---
+
 # Getting Started
 
 All `Shmuelie.MSBuild` packages are development dependencies (`DevelopmentDependency=true`) designed for SDK-style .NET projects.

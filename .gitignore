@@ -2,6 +2,7 @@
 bin/
 obj/
 artifacts/
+_site/
 docs/_site/
 docs/api/*.yml
 docs/api/.manifest

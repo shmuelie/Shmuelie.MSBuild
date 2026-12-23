@@ -1,0 +1,233 @@
+name: Deploy documentation
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/**'
+      - 'assets/**'
+      - 'CHANGELOG.md'
+      - '.config/dotnet-tools.json'
+      - '.github/workflows/pages.yml'
+      - 'src/**'
+      - 'Shmuelie.MSBuild.slnx'
+      - 'global.json'
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - 'docs/**'
+      - 'assets/**'
+      - 'CHANGELOG.md'
+      - '.config/dotnet-tools.json'
+      - '.github/workflows/pages.yml'
+      - 'src/**'
+      - 'Shmuelie.MSBuild.slnx'
+      - 'global.json'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-pr:
+    if: github.event_name == 'pull_request' && github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.nuget/packages
+          key: ${{ runner.os }}-docfx-${{ hashFiles('.config/dotnet-tools.json', 'Directory.Packages.props') }}
+          restore-keys: |
+            ${{ runner.os }}-docfx-
+
+      - name: Restore local .NET tools (DocFX)
+        run: dotnet tool restore
+
+      - name: Restore solution
+        run: dotnet restore Shmuelie.MSBuild.slnx
+
+      - name: Build solution (generate XML docs)
+        run: dotnet build Shmuelie.MSBuild.slnx --configuration Release --no-restore
+
+      - name: Build DocFX site
+        run: dotnet docfx docs/docfx.json --warningsAsErrors
+
+      - name: Verify generated site assets and metadata
+        shell: pwsh
+        run: |
+          Set-StrictMode -Version Latest
+          $ErrorActionPreference = 'Stop'
+          $baseUrl = 'https://shmuelie.github.io/Shmuelie.MSBuild'
+          $appTitle = 'Shmuelie.MSBuild'
+          foreach ($asset in @(
+              'docs/_site/index.html',
+              'docs/_site/sitemap.xml',
+              'docs/_site/robots.txt',
+              'docs/_site/public/main.css',
+              'docs/_site/public/main.js',
+              'docs/_site/public/share.js',
+              'docs/_site/images/logo.svg',
+              'docs/_site/images/favicon.svg',
+              'docs/_site/images/favicon.ico',
+              'docs/_site/images/apple-touch-icon.png',
+              'docs/_site/images/social-preview.png'
+          )) {
+              if (-not (Test-Path -LiteralPath $asset)) {
+                  throw "Missing expected DocFX output asset: $asset"
+              }
+          }
+          $indexHtml = Get-Content -LiteralPath 'docs/_site/index.html' -Raw
+          if (-not $indexHtml.Contains("<title>$appTitle</title>")) {
+              throw "Expected deduplicated home title '<title>$appTitle</title>' in docs/_site/index.html."
+          }
+          $descCount = ([regex]::Matches($indexHtml, '<meta name="description"')).Count
+          if ($descCount -ne 1) {
+              throw "Expected exactly 1 <meta name=`"description`"> tag in docs/_site/index.html, found $descCount."
+          }
+          foreach ($needle in @(
+              "<link rel=`"canonical`" href=`"$baseUrl/`">",
+              'property="og:type" content="website"',
+              'property="og:title"',
+              'property="og:description"',
+              "property=`"og:url`" content=`"$baseUrl/`"",
+              "property=`"og:image`" content=`"$baseUrl/images/social-preview.png`"",
+              'property="og:image:type" content="image/png"',
+              'name="twitter:card" content="summary_large_image"',
+              "name=`"twitter:image`" content=`"$baseUrl/images/social-preview.png`"",
+              'images/logo.svg',
+              'images/favicon.ico',
+              'images/favicon.svg',
+              'images/apple-touch-icon.png',
+              'public/share.js'
+          )) {
+              if (-not $indexHtml.Contains($needle)) {
+                  throw "Missing expected metadata or asset reference in docs/_site/index.html: $needle"
+              }
+          }
+          Write-Host 'Verified DocFX site assets, sitemap, robots.txt, canonical URL, Open Graph, Twitter Card, icons, and Web Share script.'
+
+  build:
+    if: github.event_name != 'pull_request'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.nuget/packages
+          key: ${{ runner.os }}-docfx-${{ hashFiles('.config/dotnet-tools.json', 'Directory.Packages.props') }}
+          restore-keys: |
+            ${{ runner.os }}-docfx-
+
+      - name: Restore local .NET tools (DocFX)
+        run: dotnet tool restore
+
+      - name: Restore solution
+        run: dotnet restore Shmuelie.MSBuild.slnx
+
+      - name: Build solution (generate XML docs)
+        run: dotnet build Shmuelie.MSBuild.slnx --configuration Release --no-restore
+
+      - name: Build DocFX site
+        run: dotnet docfx docs/docfx.json --warningsAsErrors
+
+      - name: Verify generated site assets and metadata
+        shell: pwsh
+        run: |
+          Set-StrictMode -Version Latest
+          $ErrorActionPreference = 'Stop'
+          $baseUrl = 'https://shmuelie.github.io/Shmuelie.MSBuild'
+          $appTitle = 'Shmuelie.MSBuild'
+          foreach ($asset in @(
+              'docs/_site/index.html',
+              'docs/_site/sitemap.xml',
+              'docs/_site/robots.txt',
+              'docs/_site/public/main.css',
+              'docs/_site/public/main.js',
+              'docs/_site/public/share.js',
+              'docs/_site/images/logo.svg',
+              'docs/_site/images/favicon.svg',
+              'docs/_site/images/favicon.ico',
+              'docs/_site/images/apple-touch-icon.png',
+              'docs/_site/images/social-preview.png'
+          )) {
+              if (-not (Test-Path -LiteralPath $asset)) {
+                  throw "Missing expected DocFX output asset: $asset"
+              }
+          }
+          $indexHtml = Get-Content -LiteralPath 'docs/_site/index.html' -Raw
+          if (-not $indexHtml.Contains("<title>$appTitle</title>")) {
+              throw "Expected deduplicated home title '<title>$appTitle</title>' in docs/_site/index.html."
+          }
+          $descCount = ([regex]::Matches($indexHtml, '<meta name="description"')).Count
+          if ($descCount -ne 1) {
+              throw "Expected exactly 1 <meta name=`"description`"> tag in docs/_site/index.html, found $descCount."
+          }
+          foreach ($needle in @(
+              "<link rel=`"canonical`" href=`"$baseUrl/`">",
+              'property="og:type" content="website"',
+              'property="og:title"',
+              'property="og:description"',
+              "property=`"og:url`" content=`"$baseUrl/`"",
+              "property=`"og:image`" content=`"$baseUrl/images/social-preview.png`"",
+              'property="og:image:type" content="image/png"',
+              'name="twitter:card" content="summary_large_image"',
+              "name=`"twitter:image`" content=`"$baseUrl/images/social-preview.png`"",
+              'images/logo.svg',
+              'images/favicon.ico',
+              'images/favicon.svg',
+              'images/apple-touch-icon.png',
+              'public/share.js'
+          )) {
+              if (-not $indexHtml.Contains($needle)) {
+                  throw "Missing expected metadata or asset reference in docs/_site/index.html: $needle"
+              }
+          }
+          Write-Host 'Verified DocFX site assets, sitemap, robots.txt, canonical URL, Open Graph, Twitter Card, icons, and Web Share script.'
+
+      - name: Setup GitHub Pages
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+        with:
+          enablement: true
+
+      - name: Upload GitHub Pages artifact
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: docs/_site
+
+  deploy:
+    if: github.event_name != 'pull_request'
+    needs: build
+    permissions:
+      pages: write
+      id-token: write
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

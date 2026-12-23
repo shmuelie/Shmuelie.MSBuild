@@ -1,3 +1,8 @@
+---
+title: Dev Loop, Visual Studio & Opt-In Targets
+description: Use fast layout registration, Visual Studio Property Page and auto-deploy, and opt-in install/uninstall MSBuild targets with Shmuelie.MSBuild.MsixPackaging.
+---
+
 # Dev Loop, Visual Studio & Opt-In Targets
 
 `Shmuelie.MSBuild.MsixPackaging` provides a fast inner development loop in both the CLI and Visual Studio without requiring a VSIX extension.

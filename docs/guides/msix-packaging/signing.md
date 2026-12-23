@@ -1,3 +1,8 @@
+---
+title: Signing & Certificates
+description: Configure MSIX package signing with local .pfx certificates, auto-generated test certificates, RFC 3161 timestamping, Azure Code Signing, and Key Vault.
+---
+
 # Signing & Certificates
 
 Signing is disabled by default (`MsixSigningEnabled=false`). When enabled, `SignMsix` signs the primary artifact (`.msix` in single-package mode or `.msixbundle` in bundle mode) using `WinAppSdkSignAppxPackage` from `Microsoft.Windows.SDK.BuildTools.MSIX`.

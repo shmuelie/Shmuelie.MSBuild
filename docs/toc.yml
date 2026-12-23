@@ -1,10 +1,9 @@
 - name: Home
   href: index.md
 - name: Guides
-  href: articles/
-  homepage: articles/getting-started.md
+  href: guides/
 - name: API Reference
   href: api/
   homepage: api/index.md
 - name: Changelog
-  href: changelog.md
+  href: ../CHANGELOG.md

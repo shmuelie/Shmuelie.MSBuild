@@ -1,45 +1,42 @@
 {{!Licensed to the .NET Foundation under one or more agreements. The .NET Foundation licenses this file to you under the MIT license.}}
 {{!include(/^public/.*/)}}
-{{!include(favicon.ico)}}
-{{!include(logo.svg)}}
 <!DOCTYPE html>
-<html {{#_lang}}lang="{{_lang}}"{{/_lang}} {{#_dir}}dir="{{_dir}}"{{/_dir}}>
+<html {{#_lang}}lang="{{_lang}}"{{/_lang}}{{#_dir}} dir="{{_dir}}"{{/_dir}}>
   <head>
     <meta charset="utf-8">
     {{#redirect_url}}
       <meta http-equiv="refresh" content="0;URL='{{redirect_url}}'">
     {{/redirect_url}}
     {{^redirect_url}}
-      <title>{{#title}}{{title}}{{/title}}{{^title}}{{>partials/title}}{{/title}} {{#_appTitle}}| {{_appTitle}} {{/_appTitle}}</title>
+      <title>{{#_pageTitle}}{{_pageTitle}}{{/_pageTitle}}{{^_pageTitle}}{{#title}}{{title}}{{/title}}{{^title}}{{>partials/title}}{{/title}}{{#_appTitle}} | {{_appTitle}}{{/_appTitle}}{{/_pageTitle}}</title>
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
-      <meta name="title" content="{{#title}}{{title}}{{/title}}{{^title}}{{>partials/title}}{{/title}} {{#_appTitle}}| {{_appTitle}} {{/_appTitle}}">
-      {{#description}}<meta name="description" content="{{description}}">{{/description}}{{^description}}{{#_description}}<meta name="description" content="{{_description}}">{{/_description}}{{/description}}
-      {{#_siteBaseUrl}}<link rel="canonical" href="{{_siteBaseUrl}}{{_path}}">{{/_siteBaseUrl}}
-
-      <!-- Open Graph -->
-      <meta property="og:site_name" content="{{_appName}}">
+      <meta name="title" content="{{#_pageTitle}}{{_pageTitle}}{{/_pageTitle}}{{^_pageTitle}}{{#title}}{{title}}{{/title}}{{^title}}{{>partials/title}}{{/title}}{{#_appTitle}} | {{_appTitle}}{{/_appTitle}}{{/_pageTitle}}">
+      {{#_effectiveDescription}}<meta name="description" content="{{_effectiveDescription}}">{{/_effectiveDescription}}
+      {{^_effectiveDescription}}{{#description}}<meta name="description" content="{{description}}">{{/description}}{{^description}}{{#_defaultDescription}}<meta name="description" content="{{_defaultDescription}}">{{/_defaultDescription}}{{/description}}{{/_effectiveDescription}}
+      {{#_canonicalUrl}}<link rel="canonical" href="{{_canonicalUrl}}">{{/_canonicalUrl}}
       <meta property="og:type" content="website">
-      <meta property="og:title" content="{{#title}}{{title}}{{/title}}{{^title}}{{>partials/title}}{{/title}} {{#_appTitle}}| {{_appTitle}} {{/_appTitle}}">
-      <meta property="og:description" content="{{#description}}{{description}}{{/description}}{{^description}}{{_description}}{{/description}}">
-      {{#_siteBaseUrl}}<meta property="og:url" content="{{_siteBaseUrl}}{{_path}}">{{/_siteBaseUrl}}
-      {{#_ogImage}}
-      <meta property="og:image" content="{{_ogImage}}">
+      {{#_appName}}<meta property="og:site_name" content="{{_appName}}">{{/_appName}}
+      <meta property="og:title" content="{{#_ogTitle}}{{_ogTitle}}{{/_ogTitle}}{{^_ogTitle}}{{#title}}{{title}}{{/title}}{{^title}}{{>partials/title}}{{/title}}{{/_ogTitle}}">
+      {{#_effectiveDescription}}<meta property="og:description" content="{{_effectiveDescription}}">{{/_effectiveDescription}}
+      {{#_canonicalUrl}}<meta property="og:url" content="{{_canonicalUrl}}">{{/_canonicalUrl}}
+      {{#_socialImageUrl}}
+      <meta property="og:image" content="{{_socialImageUrl}}">
       <meta property="og:image:type" content="image/png">
       <meta property="og:image:width" content="1200">
       <meta property="og:image:height" content="630">
-      {{#_ogImageAlt}}<meta property="og:image:alt" content="{{_ogImageAlt}}">{{/_ogImageAlt}}
-      {{/_ogImage}}
-
-      <!-- Twitter / X Card -->
+      {{#_socialImageAlt}}<meta property="og:image:alt" content="{{_socialImageAlt}}">{{/_socialImageAlt}}
       <meta name="twitter:card" content="summary_large_image">
-      <meta name="twitter:title" content="{{#title}}{{title}}{{/title}}{{^title}}{{>partials/title}}{{/title}} {{#_appTitle}}| {{_appTitle}} {{/_appTitle}}">
-      <meta name="twitter:description" content="{{#description}}{{description}}{{/description}}{{^description}}{{_description}}{{/description}}">
-      {{#_ogImage}}
-      <meta name="twitter:image" content="{{_ogImage}}">
-      {{#_ogImageAlt}}<meta name="twitter:image:alt" content="{{_ogImageAlt}}">{{/_ogImageAlt}}
-      {{/_ogImage}}
-
-      <link rel="icon" href="{{_rel}}{{{_appFaviconPath}}}{{^_appFaviconPath}}favicon.ico{{/_appFaviconPath}}">
+      <meta name="twitter:image" content="{{_socialImageUrl}}">
+      {{#_socialImageAlt}}<meta name="twitter:image:alt" content="{{_socialImageAlt}}">{{/_socialImageAlt}}
+      {{/_socialImageUrl}}
+      {{^_socialImageUrl}}
+      <meta name="twitter:card" content="summary">
+      {{/_socialImageUrl}}
+      <meta name="twitter:title" content="{{#_ogTitle}}{{_ogTitle}}{{/_ogTitle}}{{^_ogTitle}}{{#title}}{{title}}{{/title}}{{^title}}{{>partials/title}}{{/title}}{{/_ogTitle}}">
+      {{#_effectiveDescription}}<meta name="twitter:description" content="{{_effectiveDescription}}">{{/_effectiveDescription}}
+      <link rel="icon" href="{{_rel}}{{{_appFaviconPath}}}{{^_appFaviconPath}}images/favicon.ico{{/_appFaviconPath}}" sizes="any">
+      <link rel="icon" href="{{_rel}}images/favicon.svg" type="image/svg+xml">
+      <link rel="apple-touch-icon" href="{{_rel}}images/apple-touch-icon.png">
       {{#_isRtl}}<link rel="stylesheet" href="{{_rel}}public/docfx.rtl.min.css">{{/_isRtl}}{{^_isRtl}}<link rel="stylesheet" href="{{_rel}}public/docfx.min.css">{{/_isRtl}}
       <link rel="stylesheet" href="{{_rel}}public/main.css">
       <meta name="docfx:navrel" content="{{_navRel}}">
@@ -69,21 +66,12 @@
       <meta name="loc:downloadPdf" content="{{__global.downloadPdf}}">
 
       <script type="module" src="./{{_rel}}public/docfx.min.js"></script>
+      <script type="module" src="./{{_rel}}public/share.js"></script>
 
       <script>
         const theme = localStorage.getItem('theme') || 'auto'
         document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
       </script>
-
-      {{#_googleAnalyticsTagId}}
-      <script async src="https://www.googletagmanager.com/gtag/js?id={{_googleAnalyticsTagId}}"></script>
-      <script>
-        window.dataLayer = window.dataLayer || [];
-        function gtag() { dataLayer.push(arguments); }
-        gtag('js', new Date());
-        gtag('config', '{{_googleAnalyticsTagId}}');
-      </script>
-      {{/_googleAnalyticsTagId}}
     {{/redirect_url}}
   </head>
 
@@ -94,7 +82,7 @@
       <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
         <div class="container-xxl flex-nowrap">
           <a class="navbar-brand" href="{{_appLogoUrl}}{{^_appLogoUrl}}{{_rel}}index.html{{/_appLogoUrl}}">
-            <img id="logo" class="svg" src="{{_rel}}{{{_appLogoPath}}}{{^_appLogoPath}}logo.svg{{/_appLogoPath}}" alt="{{_appName}}">
+            <img id="logo" class="svg" src="{{_rel}}{{{_appLogoPath}}}{{^_appLogoPath}}images/logo.svg{{/_appLogoPath}}" alt="{{_appName}}">
             {{_appName}}
           </a>
           <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="{{__global.toggleNavigation}}">
@@ -149,16 +137,30 @@
           {{!body}}
         </article>
 
-        {{^_disableContribution}}
-        <div class="contribution d-print-none">
-          {{#sourceurl}}
-          <a href="{{sourceurl}}" class="edit-link">{{__global.improveThisDoc}}</a>
-          {{/sourceurl}}
-          {{^sourceurl}}{{#docurl}}
-          <a href="{{docurl}}" class="edit-link">{{__global.improveThisDoc}}</a>
-          {{/docurl}}{{/sourceurl}}
+        <div class="page-actions d-print-none">
+          {{^_disableContribution}}
+          <div class="contribution">
+            {{#sourceurl}}
+            <a href="{{sourceurl}}" class="edit-link">{{__global.improveThisDoc}}</a>
+            {{/sourceurl}}
+            {{^sourceurl}}{{#docurl}}
+            <a href="{{docurl}}" class="edit-link">{{__global.improveThisDoc}}</a>
+            {{/docurl}}{{/sourceurl}}
+          </div>
+          {{/_disableContribution}}
+
+          <button type="button"
+                  id="share-page-btn"
+                  class="btn btn-sm btn-outline-secondary share-page-btn"
+                  hidden
+                  data-share-title="{{#_ogTitle}}{{_ogTitle}}{{/_ogTitle}}{{^_ogTitle}}{{#title}}{{title}}{{/title}}{{^title}}{{>partials/title}}{{/title}}{{/_ogTitle}}"
+                  data-share-text="{{_effectiveDescription}}"
+                  data-share-url="{{_canonicalUrl}}"
+                  aria-label="Share this page">
+            <i class="bi bi-share" aria-hidden="true"></i>
+            <span>Share</span>
+          </button>
         </div>
-        {{/_disableContribution}}
 
         {{^_disableNextArticle}}
         <div class="next-article d-print-none border-top" id="nextArticle"></div>

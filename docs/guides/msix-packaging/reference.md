@@ -1,3 +1,8 @@
+---
+title: Properties, Items & Targets Reference
+description: Complete MSBuild reference of properties, items, metadata, and targets for Shmuelie.MSBuild.MsixPackaging.
+---
+
 # Properties, Items & Targets Reference
 
 Complete MSBuild reference for `Shmuelie.MSBuild.MsixPackaging`. For the compiled task classes, see the [API Reference](../../api/index.md) for `Shmuelie.MSBuild.MsixPackaging.Tasks.MergeAppxFragments` and `Shmuelie.MSBuild.MsixPackaging.Tasks.ValidateAppxManifest`.

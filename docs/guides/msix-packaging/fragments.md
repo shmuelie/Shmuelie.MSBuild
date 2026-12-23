@@ -1,3 +1,8 @@
+---
+title: Fragments, Manifests, Assets & Resources
+description: Merge per-project AppxFragment.xml files into Package.base.appxmanifest, validate manifest XML, stage assets, and generate resources.pri.
+---
+
 # Fragments, Manifests, Assets & Resources
 
 `Shmuelie.MSBuild.MsixPackaging` builds the final `AppxManifest.xml` by merging per-project fragment files into a shared `Package.base.appxmanifest` template, stamping identity attributes, validating the merged XML, copying image and content assets, and optionally generating `resources.pri`.

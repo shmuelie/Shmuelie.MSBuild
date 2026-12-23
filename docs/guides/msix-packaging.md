@@ -1,3 +1,8 @@
+---
+title: MSIX Packaging SDK
+description: Package multiple .NET projects into a sideloadable .msix or multi-architecture .msixbundle using Shmuelie.MSBuild.MsixPackaging and per-project AppxFragment.xml files.
+---
+
 # MSIX Packaging SDK (`Shmuelie.MSBuild.MsixPackaging`)
 
 `Shmuelie.MSBuild.MsixPackaging` is a reusable MSBuild SDK that packages multiple .NET projects into a single sideloadable `.msix` or multi-architecture `.msixbundle`. It replaces the legacy WAP/DesktopBridge packaging project with a transparent, SDK-style MSBuild workflow powered by per-project `AppxFragment.xml` manifest entries and the compiled Windows SDK tasks in `Microsoft.Windows.SDK.BuildTools.MSIX`.
