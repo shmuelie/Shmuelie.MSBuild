@@ -1,0 +1,54 @@
+name: IDE — Zed
+
+on:
+  pull_request:
+    paths:
+      - 'ide/zed/**'
+      - 'src/Shmuelie.MSBuild.MsixPackaging/schemas/**'
+      - '.github/workflows/ide-zed.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'ide/zed/**'
+      - 'src/Shmuelie.MSBuild.MsixPackaging/schemas/**'
+      - '.github/workflows/ide-zed.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ide-zed-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ide/zed
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install wasm32-wasip1 target
+        run: rustup target add wasm32-wasip1
+
+      - name: Test
+        run: cargo test
+
+      - name: Build WASM extension
+        run: cargo build --target wasm32-wasip1 --release
+
+      - name: Stage extension artifact
+        run: |
+          mkdir -p target/artifact/snippets
+          cp extension.toml target/artifact/
+          cp snippets/xml.json target/artifact/snippets/
+          cp target/wasm32-wasip1/release/shmuelie_msix_packaging_zed.wasm target/artifact/extension.wasm
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: zed-extension
+          path: ide/zed/target/artifact/**
+          if-no-files-found: error

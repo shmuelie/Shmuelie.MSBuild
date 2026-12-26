@@ -1,0 +1,11 @@
+id = "shmuelie-msix-packaging"
+name = "Shmuelie.MSBuild MSIX Packaging"
+version = "1.1.0"
+schema_version = 1
+authors = ["Shmueli Englard"]
+description = "XML schema IntelliSense, LemMinX associations, and snippets for Shmuelie.MSBuild.MsixPackaging projects and AppxFragment.xml manifests."
+repository = "https://github.com/shmuelie/Shmuelie.MSBuild"
+
+[language_servers.lemminx]
+name = "LemMinX (MSIX Packaging)"
+languages = ["XML"]
