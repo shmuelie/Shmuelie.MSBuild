@@ -34,6 +34,11 @@ jobs:
         with:
           global-json-file: global.json
 
+      - name: Build and test Visual Studio tooling library
+        run: |
+          dotnet build ide/vs/src/Shmuelie.MSBuild.MsixPackaging.VisualStudio.csproj --configuration Release
+          dotnet test --project ide/vs/tests/Shmuelie.MSBuild.MsixPackaging.VisualStudio.Tests.csproj --configuration Release
+
       - name: Pack template package
         run: dotnet pack src/Shmuelie.MSBuild.MsixPackaging.Templates/Shmuelie.MSBuild.MsixPackaging.Templates.csproj --configuration Release
 

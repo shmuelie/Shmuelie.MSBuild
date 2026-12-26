@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+  Copyright (c) Shmueli Englard. All rights reserved.
+  Licensed under the MIT license.
+
+  Visual Studio CPS item property schema exposing MsixContent/@PackagePath
+  in Solution Explorer's Properties window (F4).
+-->
+<Rule
+    xmlns="http://schemas.microsoft.com/build/2009/properties"
+    Name="MsixContent"
+    Description="Additional file staged into the MSIX layout at PackagePath."
+    DisplayName="MSIX Content"
+    PageTemplate="generic">
+
+    <Rule.DataSource>
+        <DataSource Persistence="ProjectFile" HasConfigurationCondition="False" ItemType="MsixContent" />
+    </Rule.DataSource>
+
+    <StringProperty
+        Name="PackagePath"
+        Category="MSIX Packaging"
+        Description="Relative destination path inside the staged MSIX layout directory."
+        DisplayName="Package Path" />
+
+</Rule>

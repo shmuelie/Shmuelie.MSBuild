@@ -184,10 +184,16 @@
     <MsixDeployOnBuild>true</MsixDeployOnBuild>
   </PropertyGroup>
 
-  <!-- Register the VS property page for Project Properties UI -->
+  <!-- Register the VS property pages for Project Properties UI and Solution Explorer item properties -->
   <ItemGroup>
     <PropertyPageSchema Include="$(MSBuildThisFileDirectory)Shmuelie.MSBuild.MsixPackaging.PropertyPage.xaml">
       <Context>Project</Context>
+    </PropertyPageSchema>
+    <PropertyPageSchema Include="$(MSBuildThisFileDirectory)Shmuelie.MSBuild.MsixPackaging.ContentItem.xaml">
+      <Context>File;BrowseObject</Context>
+    </PropertyPageSchema>
+    <PropertyPageSchema Include="$(MSBuildThisFileDirectory)Shmuelie.MSBuild.MsixPackaging.ProjectReferenceItem.xaml">
+      <Context>BrowseObject</Context>
     </PropertyPageSchema>
   </ItemGroup>
 

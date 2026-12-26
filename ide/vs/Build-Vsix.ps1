@@ -61,6 +61,8 @@ try {
   <Default Extension="xsd" ContentType="text/xml" />
   <Default Extension="json" ContentType="application/json" />
   <Default Extension="pkgdef" ContentType="text/plain" />
+  <Default Extension="vsct" ContentType="text/xml" />
+  <Default Extension="dll" ContentType="application/octet-stream" />
   <Default Extension="png" ContentType="image/png" />
   <Default Extension="nupkg" ContentType="application/octet-stream" />
   <Override PartName="/LICENSE" ContentType="text/plain" />
@@ -69,10 +71,16 @@ try {
     [IO.File]::WriteAllText((Join-Path $stagingDir '[Content_Types].xml'), $contentTypes, [Text.UTF8Encoding]::new($false))
 
     Copy-Item -LiteralPath (Join-Path $vsDir 'MsixPackaging.pkgdef') -Destination (Join-Path $stagingDir 'MsixPackaging.pkgdef')
+    Copy-Item -LiteralPath (Join-Path $vsDir 'MsixPackaging.vsct') -Destination (Join-Path $stagingDir 'MsixPackaging.vsct')
     Copy-Item -LiteralPath (Join-Path $vsDir 'Schemas' 'Catalog.xml') -Destination (Join-Path $stagingDir 'Schemas' 'Catalog.xml')
     Copy-Item -LiteralPath $iconPath -Destination (Join-Path $stagingDir 'icon.png')
     Copy-Item -LiteralPath $licensePath -Destination (Join-Path $stagingDir 'LICENSE')
     Copy-Item -LiteralPath $TemplatesNupkgPath -Destination (Join-Path $stagingDir 'Templates' 'Shmuelie.MSBuild.MsixPackaging.Templates.nupkg')
+
+    $vsAsm = Join-Path $vsDir 'src' 'bin' $Configuration 'netstandard2.0' 'Shmuelie.MSBuild.MsixPackaging.VisualStudio.dll'
+    if (Test-Path -LiteralPath $vsAsm) {
+        Copy-Item -LiteralPath $vsAsm -Destination (Join-Path $stagingDir 'Shmuelie.MSBuild.MsixPackaging.VisualStudio.dll')
+    }
 
     foreach ($schemaFile in @(
         'AppxFragment.xsd',

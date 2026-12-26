@@ -17,6 +17,8 @@ $requiredEntries = @(
     '[Content_Types].xml',
     'extension.vsixmanifest',
     'MsixPackaging.pkgdef',
+    'MsixPackaging.vsct',
+    'Shmuelie.MSBuild.MsixPackaging.VisualStudio.dll',
     'icon.png',
     'LICENSE',
     'Schemas/Catalog.xml',

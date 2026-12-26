@@ -4,6 +4,8 @@ Visual Studio extension (`.vsix`) providing XML Schema Catalog IntelliSense and 
 
 ## Features
 
+- **CPS Item Properties (`ProjectReference` & `MsixContent`)**: Ships `Shmuelie.MSBuild.MsixPackaging.ProjectReferenceItem.xaml` and `Shmuelie.MSBuild.MsixPackaging.ContentItem.xaml` so `LayoutDir`, per-project publish overrides, and `PackagePath` are editable directly in Solution Explorer's Properties window (F4).
+- **Solution Explorer Lifecycle Commands (`MsixPackaging.vsct`)**: Adds an **MSIX Packaging** project context submenu for `Register Layout`, `Install MSIX`, `Uninstall MSIX`, `Launch Packaged App`, `Build Multi-Arch Bundle`, `Clean Layout`, item editing, and packaged F5 `launchSettings.json` generation.
 - **XML Schema Catalog Integration (`MsixPackaging.pkgdef` + `Schemas/Catalog.xml`)**: Automatically registers `AppxFragment.xsd`, `PackageBaseAppxManifest.xsd`, `MsixPackaging.Project.xsd`, and `MsixPackaging.MSBuild.xsd` in Visual Studio's XML Editor for hover docs, completions, and inline XSD validation.
 - **New Project & Add New Item Templates**: Embeds `Shmuelie.MSBuild.MsixPackaging.Templates.nupkg` via `Microsoft.VisualStudio.TemplateEngine`, surfacing `msixpkg` (`.msbuildproj` + `Package.base.appxmanifest`), `msixmanifest`, and `appxfragment` directly in Visual Studio's template dialogs.
 
