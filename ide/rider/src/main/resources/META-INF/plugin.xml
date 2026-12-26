@@ -1,0 +1,31 @@
+<idea-plugin>
+  <id>com.shmuelie.msbuild.msixpackaging</id>
+  <name>Shmuelie.MSBuild MSIX Packaging</name>
+  <vendor url="https://github.com/shmuelie/Shmuelie.MSBuild">Shmueli Englard</vendor>
+  <description><![CDATA[
+    XML schema IntelliSense, MSBuild property/item completions and inspections, and File/Live Templates
+    for <code>Shmuelie.MSBuild.MsixPackaging</code> projects (<code>*.msbuildproj</code>,
+    <code>Package.base.appxmanifest</code>, and <code>AppxFragment.xml</code>) in JetBrains Rider.
+  ]]></description>
+
+  <depends>com.intellij.modules.platform</depends>
+  <depends>com.intellij.modules.xml</depends>
+
+  <extensions defaultExtensionNs="com.intellij">
+    <standardResourceProvider implementation="com.shmuelie.msbuild.msix.MsixStandardResourceProvider"/>
+    <xml.schemaProvider implementation="com.shmuelie.msbuild.msix.MsixXmlSchemaProvider"/>
+    <completion.contributor language="XML" implementationClass="com.shmuelie.msbuild.msix.MsixXmlCompletionContributor"/>
+    <localInspection
+      language="XML"
+      shortName="MsixPackagingPropertyValue"
+      displayName="Invalid MSIX Packaging property value"
+      groupName="MSIX Packaging"
+      enabledByDefault="true"
+      level="ERROR"
+      implementationClass="com.shmuelie.msbuild.msix.MsixPropertyValueInspection"/>
+    <defaultLiveTemplates file="/liveTemplates/MsixPackaging.xml"/>
+    <internalFileTemplate name="MSIX Packaging Project"/>
+    <internalFileTemplate name="MSIX Base AppxManifest"/>
+    <internalFileTemplate name="MSIX AppxFragment"/>
+  </extensions>
+</idea-plugin>
