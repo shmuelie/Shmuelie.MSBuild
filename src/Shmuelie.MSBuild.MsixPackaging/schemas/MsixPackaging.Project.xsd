@@ -1,0 +1,581 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright (c) Shmueli Englard. All rights reserved.
+  Licensed under the MIT license.
+
+  XML Schema for SDK-style Shmuelie.MSBuild.MsixPackaging .msbuildproj project files (no XML namespace).
+  Provides completions, hover documentation, and validation for Msix* properties, ProjectReference metadata,
+  and custom MSIX item groups in LemMinX (VS Code, Zed, Neovim) and JetBrains Rider.
+-->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           elementFormDefault="unqualified"
+           attributeFormDefault="unqualified">
+
+  <xs:annotation>
+    <xs:documentation>
+      Schema for SDK-style .msbuildproj files referencing Shmuelie.MSBuild.MsixPackaging.
+    </xs:documentation>
+  </xs:annotation>
+
+  <!-- Simple value types -->
+  <xs:simpleType name="MsBuildBoolType">
+    <xs:union>
+      <xs:simpleType>
+        <xs:restriction base="xs:string">
+          <xs:enumeration value="true" />
+          <xs:enumeration value="false" />
+        </xs:restriction>
+      </xs:simpleType>
+      <xs:simpleType>
+        <xs:restriction base="xs:string">
+          <xs:pattern value=".*\$\([^)]+\).*" />
+        </xs:restriction>
+      </xs:simpleType>
+    </xs:union>
+  </xs:simpleType>
+
+  <xs:simpleType name="MsixTargetArchitectureType">
+    <xs:union>
+      <xs:simpleType>
+        <xs:restriction base="xs:string">
+          <xs:enumeration value="" />
+          <xs:enumeration value="x64" />
+          <xs:enumeration value="x86" />
+          <xs:enumeration value="arm64" />
+          <xs:enumeration value="neutral" />
+        </xs:restriction>
+      </xs:simpleType>
+      <xs:simpleType>
+        <xs:restriction base="xs:string">
+          <xs:pattern value=".*\$\([^)]+\).*" />
+        </xs:restriction>
+      </xs:simpleType>
+    </xs:union>
+  </xs:simpleType>
+
+  <xs:simpleType name="MsixDeployModeType">
+    <xs:union>
+      <xs:simpleType>
+        <xs:restriction base="xs:string">
+          <xs:enumeration value="layout" />
+          <xs:enumeration value="msix" />
+        </xs:restriction>
+      </xs:simpleType>
+      <xs:simpleType>
+        <xs:restriction base="xs:string">
+          <xs:pattern value=".*\$\([^)]+\).*" />
+        </xs:restriction>
+      </xs:simpleType>
+    </xs:union>
+  </xs:simpleType>
+
+  <xs:simpleType name="MsixAutoBoolType">
+    <xs:union>
+      <xs:simpleType>
+        <xs:restriction base="xs:string">
+          <xs:enumeration value="auto" />
+          <xs:enumeration value="true" />
+          <xs:enumeration value="false" />
+        </xs:restriction>
+      </xs:simpleType>
+      <xs:simpleType>
+        <xs:restriction base="xs:string">
+          <xs:pattern value=".*\$\([^)]+\).*" />
+        </xs:restriction>
+      </xs:simpleType>
+    </xs:union>
+  </xs:simpleType>
+
+  <xs:simpleType name="PublishTargetType">
+    <xs:union memberTypes="xs:string">
+      <xs:simpleType>
+        <xs:restriction base="xs:string">
+          <xs:enumeration value="Publish" />
+          <xs:enumeration value="Build" />
+          <xs:enumeration value="None" />
+        </xs:restriction>
+      </xs:simpleType>
+    </xs:union>
+  </xs:simpleType>
+
+  <xs:simpleType name="WinRtServerType">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="InProcessServer" />
+      <xs:enumeration value="OutOfProcessServer" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:complexType name="StringPropertyType">
+    <xs:simpleContent>
+      <xs:extension base="xs:string">
+        <xs:attribute name="Condition" type="xs:string" use="optional" />
+        <xs:attribute name="Label" type="xs:string" use="optional" />
+      </xs:extension>
+    </xs:simpleContent>
+  </xs:complexType>
+
+  <xs:complexType name="BoolPropertyType">
+    <xs:simpleContent>
+      <xs:extension base="MsBuildBoolType">
+        <xs:attribute name="Condition" type="xs:string" use="optional" />
+        <xs:attribute name="Label" type="xs:string" use="optional" />
+      </xs:extension>
+    </xs:simpleContent>
+  </xs:complexType>
+
+  <xs:complexType name="ArchPropertyType">
+    <xs:simpleContent>
+      <xs:extension base="MsixTargetArchitectureType">
+        <xs:attribute name="Condition" type="xs:string" use="optional" />
+        <xs:attribute name="Label" type="xs:string" use="optional" />
+      </xs:extension>
+    </xs:simpleContent>
+  </xs:complexType>
+
+  <xs:complexType name="DeployModePropertyType">
+    <xs:simpleContent>
+      <xs:extension base="MsixDeployModeType">
+        <xs:attribute name="Condition" type="xs:string" use="optional" />
+        <xs:attribute name="Label" type="xs:string" use="optional" />
+      </xs:extension>
+    </xs:simpleContent>
+  </xs:complexType>
+
+  <xs:complexType name="AutoBoolPropertyType">
+    <xs:simpleContent>
+      <xs:extension base="MsixAutoBoolType">
+        <xs:attribute name="Condition" type="xs:string" use="optional" />
+        <xs:attribute name="Label" type="xs:string" use="optional" />
+      </xs:extension>
+    </xs:simpleContent>
+  </xs:complexType>
+
+  <xs:complexType name="GenericBlockType" mixed="true">
+    <xs:sequence minOccurs="0" maxOccurs="unbounded">
+      <xs:any processContents="lax" />
+    </xs:sequence>
+    <xs:anyAttribute processContents="lax" />
+  </xs:complexType>
+
+  <!-- PropertyGroup -->
+  <xs:complexType name="PropertyGroupType">
+    <xs:choice minOccurs="0" maxOccurs="unbounded">
+      <!-- Common MSBuild / .NET SDK properties -->
+      <xs:element name="TargetFramework" type="StringPropertyType" />
+      <xs:element name="TargetFrameworks" type="StringPropertyType" />
+      <xs:element name="Version" type="StringPropertyType" />
+      <xs:element name="VersionPrefix" type="StringPropertyType" />
+      <xs:element name="VersionSuffix" type="StringPropertyType" />
+      <xs:element name="Configuration" type="StringPropertyType" />
+      <xs:element name="Platform" type="StringPropertyType" />
+      <xs:element name="Platforms" type="StringPropertyType" />
+      <xs:element name="RuntimeIdentifier" type="StringPropertyType" />
+      <xs:element name="RuntimeIdentifiers" type="StringPropertyType" />
+      <xs:element name="OutputPath" type="StringPropertyType" />
+      <xs:element name="IntermediateOutputPath" type="StringPropertyType" />
+      <xs:element name="BaseOutputPath" type="StringPropertyType" />
+      <xs:element name="BaseIntermediateOutputPath" type="StringPropertyType" />
+      <xs:element name="AppendTargetFrameworkToOutputPath" type="BoolPropertyType" />
+      <xs:element name="ManagePackageVersionsCentrally" type="BoolPropertyType" />
+      <xs:element name="IsPackable" type="BoolPropertyType" />
+      <xs:element name="EnableDefaultItems" type="BoolPropertyType" />
+
+      <!-- Package Identity & Core -->
+      <xs:element name="MsixFileName" type="StringPropertyType">
+        <xs:annotation><xs:documentation>Output MSIX file name (without extension). Defaults to $(MSBuildProjectName).</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="MsixLayoutDir" type="StringPropertyType">
+        <xs:annotation><xs:documentation>Intermediate directory where published apps, assets, and merged AppxManifest.xml are staged.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="MsixOutputDir" type="StringPropertyType">
+        <xs:annotation><xs:documentation>Output directory for .msix, .msixbundle, .msixsym, .appinstaller, and .msixupload artifacts.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="BaseAppxManifest" type="StringPropertyType">
+        <xs:annotation><xs:documentation>Path to the base AppxManifest template containing fragment insertion markers. Defaults to Package.base.appxmanifest.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="AppxFragmentFileName" type="StringPropertyType">
+        <xs:annotation><xs:documentation>Filename discovered inside each referenced project directory. Defaults to AppxFragment.xml.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="MsixPackageImagesDir" type="StringPropertyType">
+        <xs:annotation><xs:documentation>Directory containing package-level image assets (such as StoreLogo.png). Defaults to Images.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="MsixPackageVersion" type="StringPropertyType">
+        <xs:annotation><xs:documentation>Four-part numeric version (e.g. 1.0.0.0) stamped into Identity/@Version.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="MsixAutoDeriveVersion" type="BoolPropertyType">
+        <xs:annotation><xs:documentation>Derive a four-part MSIX version from VersionPrefix/Version when MsixPackageVersion is empty.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="MsixAutoIncrementRevision" type="BoolPropertyType">
+        <xs:annotation><xs:documentation>Automatically increment the fourth version segment (revision) across builds.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="MsixRevisionFilePath" type="StringPropertyType">
+        <xs:annotation><xs:documentation>Path to the counter file used by MsixAutoIncrementRevision.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="MsixTargetArchitecture" type="ArchPropertyType">
+        <xs:annotation><xs:documentation>Target processor architecture (x64, x86, arm64, neutral) stamped into Identity/@ProcessorArchitecture.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="MsixPackageExtension" type="StringPropertyType">
+        <xs:annotation><xs:documentation>Single-package file extension (default .msix).</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="MsixBundleExtension" type="StringPropertyType">
+        <xs:annotation><xs:documentation>Bundle output file extension (default .msixbundle).</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="MsixUncompressed" type="BoolPropertyType">
+        <xs:annotation><xs:documentation>Pass /nc to MakeAppx to pack without compression for faster inner-loop builds.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="MsixSkipSemanticValidation" type="BoolPropertyType">
+        <xs:annotation><xs:documentation>Pass /nv to MakeAppx to skip semantic validation.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="MsixEncryptPackage" type="BoolPropertyType">
+        <xs:annotation><xs:documentation>Enable package encryption in MakeAppx.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="MsixMakeAppxAdditionalParameters" type="StringPropertyType">
+        <xs:annotation><xs:documentation>Additional command-line flags forwarded to MakeAppx.exe.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="MsixHashAlgorithmId" type="StringPropertyType">
+        <xs:annotation><xs:documentation>Hash algorithm used when packing and signing (default SHA256).</xs:documentation></xs:annotation>
+      </xs:element>
+
+      <!-- Validation -->
+      <xs:element name="MsixValidateSchema" type="AutoBoolPropertyType">
+        <xs:annotation><xs:documentation>Windows SDK XSD validation mode: auto (default), true, or false.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="MsixValidateLayoutFiles" type="BoolPropertyType">
+        <xs:annotation><xs:documentation>Verify manifest executables and visual logo assets exist in MsixLayoutDir (default true).</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="MsixValidateTreatWarningsAsErrors" type="BoolPropertyType">
+        <xs:annotation><xs:documentation>Treat ValidateAppxManifest diagnostics as MSBuild errors (default true).</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="MsixSchemaDirectory" type="StringPropertyType">
+        <xs:annotation><xs:documentation>Explicit directory containing Windows SDK manifest .xsd schemas.</xs:documentation></xs:annotation>
+      </xs:element>
+
+      <!-- Publishing -->
+      <xs:element name="MsixRuntimeIdentifier" type="StringPropertyType">
+        <xs:annotation><xs:documentation>Optional RuntimeIdentifier (e.g. win-x64, win-arm64) used when publishing referenced projects in single-package mode.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="MsixSelfContained" type="BoolPropertyType">
+        <xs:annotation><xs:documentation>Publish referenced projects as self-contained deployments.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="MsixPublishReadyToRun" type="BoolPropertyType">
+        <xs:annotation><xs:documentation>Enable ReadyToRun compilation when publishing referenced projects.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="MsixPublishTrimmed" type="BoolPropertyType">
+        <xs:annotation><xs:documentation>Enable IL trimming when publishing referenced projects.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="MsixPublishAot" type="BoolPropertyType">
+        <xs:annotation><xs:documentation>Enable Native AOT compilation when publishing referenced projects.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="MsixPublishSingleFile" type="BoolPropertyType">
+        <xs:annotation><xs:documentation>Enable single-file bundling when publishing referenced projects.</xs:documentation></xs:annotation>
+      </xs:element>
+
+      <!-- Deployment & Dev Loop -->
+      <xs:element name="MsixDeployOnBuild" type="BoolPropertyType">
+        <xs:annotation><xs:documentation>Automatically deploy/register the MSIX layout after each build (per-user setting).</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="MsixAutoDeployInVS" type="BoolPropertyType">
+        <xs:annotation><xs:documentation>Automatically set MsixDeployOnBuild=true when building inside Visual Studio (default true, per-user setting).</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="MsixDeployMode" type="DeployModePropertyType">
+        <xs:annotation><xs:documentation>Development deployment mode: layout (fast loose-file registration) or msix (full pack and install).</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="MsixSparsePackageEnabled" type="BoolPropertyType">
+        <xs:annotation><xs:documentation>Build and register as a sparse (external-location) MSIX package granting package identity to binaries in MsixExternalLocation.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="MsixExternalLocation" type="StringPropertyType">
+        <xs:annotation><xs:documentation>External directory containing unpackaged binaries when MsixSparsePackageEnabled is true.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="MsixCopyContentItems" type="BoolPropertyType">
+        <xs:annotation><xs:documentation>Stage standard Content items with CopyToOutputDirectory=Always|PreserveNewest into MsixLayoutDir (default true).</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="MsixEntryPointProject" type="StringPropertyType">
+        <xs:annotation><xs:documentation>Optional entry-point ProjectReference for IDE Deploy/F5 launch workflows.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="MsixLaunchApplicationId" type="StringPropertyType">
+        <xs:annotation><xs:documentation>Application/@Id launched by the LaunchMsix target (per-user setting).</xs:documentation></xs:annotation>
+      </xs:element>
+
+      <!-- Signing -->
+      <xs:element name="MsixSigningEnabled" type="BoolPropertyType">
+        <xs:annotation><xs:documentation>Sign the MSIX package with a certificate after packing.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="MsixCertificateThumbprint" type="StringPropertyType">
+        <xs:annotation><xs:documentation>SHA-1 thumbprint of a code-signing certificate installed in the Windows Certificate Store.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="MsixCertificatePath" type="StringPropertyType">
+        <xs:annotation><xs:documentation>Path to the .pfx certificate file used for signing.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="MsixCertificatePassword" type="StringPropertyType">
+        <xs:annotation><xs:documentation>Password for MsixCertificatePath.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="MsixGenerateTestCertificate" type="BoolPropertyType">
+        <xs:annotation><xs:documentation>Generate a throwaway self-signed test certificate matching Identity/@Publisher when signing without a certificate (per-user setting).</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="MsixValidateSigningCertificate" type="BoolPropertyType">
+        <xs:annotation><xs:documentation>Validate that Identity/@Publisher matches the signing certificate before signing (default true).</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="MsixExportPublicCertificate" type="BoolPropertyType">
+        <xs:annotation><xs:documentation>Export the public .cer certificate when signing (default true).</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="MsixPublicCertificateOutput" type="StringPropertyType">
+        <xs:annotation><xs:documentation>Output path for the exported public .cer certificate.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="MsixTimestampUrl" type="StringPropertyType">
+        <xs:annotation><xs:documentation>RFC 3161 timestamp server URL applied when signing.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="MsixTimestampDigestAlgorithm" type="StringPropertyType">
+        <xs:annotation><xs:documentation>Digest algorithm for RFC 3161 timestamping (default SHA256).</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="MsixAzureCodeSigningEnabled" type="BoolPropertyType">
+        <xs:annotation><xs:documentation>Sign via Azure Code Signing (Trusted Signing).</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="MsixAzureCodeSigningDlibPath" type="StringPropertyType" />
+      <xs:element name="MsixAzureCodeSigningEndpoint" type="StringPropertyType" />
+      <xs:element name="MsixAzureCodeSigningAccountName" type="StringPropertyType" />
+      <xs:element name="MsixAzureCodeSigningCertificateProfileName" type="StringPropertyType" />
+      <xs:element name="MsixAzureKeyVaultEnabled" type="BoolPropertyType">
+        <xs:annotation><xs:documentation>Sign via Azure Key Vault.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="MsixAzureKeyVaultDlibPath" type="StringPropertyType" />
+      <xs:element name="MsixAzureKeyVaultUrl" type="StringPropertyType" />
+      <xs:element name="MsixAzureKeyVaultCertificateId" type="StringPropertyType" />
+
+      <!-- Bundle & Distribution -->
+      <xs:element name="MsixBundleEnabled" type="BoolPropertyType">
+        <xs:annotation><xs:documentation>Build one MSIX per architecture and combine them into a .msixbundle.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="MsixBundlePlatforms" type="StringPropertyType">
+        <xs:annotation><xs:documentation>Pipe-separated architectures to build and bundle, e.g. x64|x86|arm64 (default x64).</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="MsixBundleOutput" type="StringPropertyType" />
+      <xs:element name="MsixStoreUploadEnabled" type="BoolPropertyType">
+        <xs:annotation><xs:documentation>Wrap the bundle (and symbol package) into a .msixupload for Partner Center. Requires MsixBundleEnabled=true.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="MsixStoreUploadOutput" type="StringPropertyType" />
+      <xs:element name="MsixStoreAssociationPath" type="StringPropertyType">
+        <xs:annotation><xs:documentation>Optional Partner Center Package.StoreAssociation.xml path used to stamp Store identity metadata.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="MsixSymbolPackageEnabled" type="BoolPropertyType">
+        <xs:annotation><xs:documentation>Produce a .msixsym symbol package from layout PDBs for Partner Center crash analysis.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="MsixSymbolPackageOutput" type="StringPropertyType" />
+      <xs:element name="MsixAppInstallerEnabled" type="BoolPropertyType">
+        <xs:annotation><xs:documentation>Generate an .appinstaller file for sideload auto-updates.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="MsixAppInstallerUri" type="StringPropertyType">
+        <xs:annotation><xs:documentation>Public URL where the .appinstaller file is hosted (required when MsixAppInstallerEnabled=true).</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="MsixAppInstallerPackageUri" type="StringPropertyType" />
+      <xs:element name="MsixAppInstallerUpdateCheckHours" type="StringPropertyType" />
+      <xs:element name="MsixAppInstallerOutput" type="StringPropertyType" />
+      <xs:element name="MsixAppInstallerIncludeDependencies" type="BoolPropertyType" />
+      <xs:element name="MsixSideloadBundleEnabled" type="BoolPropertyType">
+        <xs:annotation><xs:documentation>Emit a self-contained sideload distribution folder with package, .cer, Dependencies, Install.ps1, and optional index.html.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="MsixSideloadBundleDir" type="StringPropertyType" />
+      <xs:element name="MsixSideloadGenerateInstallScript" type="BoolPropertyType" />
+      <xs:element name="MsixSideloadGenerateIndexHtml" type="BoolPropertyType" />
+
+      <!-- Framework Dependencies & Resources -->
+      <xs:element name="MsixAutoDiscoverFrameworkDependencies" type="BoolPropertyType" />
+      <xs:element name="MsixStageFrameworkDependencies" type="BoolPropertyType" />
+      <xs:element name="MsixDependenciesOutputDir" type="StringPropertyType" />
+      <xs:element name="MsixResourceIndexEnabled" type="AutoBoolPropertyType">
+        <xs:annotation><xs:documentation>Controls MakePri.exe resource indexing: auto (default), true, or false.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="MsixPriConfigPath" type="StringPropertyType" />
+      <xs:element name="MsixPriDefaultLanguage" type="StringPropertyType">
+        <xs:annotation><xs:documentation>Default language qualifier for auto-generated PRI configuration (default en-US).</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="MsixMergeReferencedPriFiles" type="BoolPropertyType" />
+      <xs:element name="MsixBundleAutoResourcePackageQualifiers" type="StringPropertyType" />
+
+      <!-- Windows SDK & Build Tools -->
+      <xs:element name="MsixWindowsSdkVersion" type="StringPropertyType">
+        <xs:annotation><xs:documentation>Pinned Windows 10/11 SDK version (e.g. 10.0.26100.0). Empty auto-detects the latest installed SDK.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="MsixSdkBuildToolsVersion" type="StringPropertyType">
+        <xs:annotation><xs:documentation>Version of Microsoft.Windows.SDK.BuildTools.MSIX restored for compiled SDK tasks.</xs:documentation></xs:annotation>
+      </xs:element>
+    </xs:choice>
+    <xs:attribute name="Condition" type="xs:string" use="optional" />
+    <xs:attribute name="Label" type="xs:string" use="optional" />
+  </xs:complexType>
+
+  <!-- ItemGroup -->
+  <xs:complexType name="ItemGroupType">
+    <xs:choice minOccurs="0" maxOccurs="unbounded">
+      <xs:element name="ProjectReference">
+        <xs:annotation>
+          <xs:documentation>References a project whose outputs, AppxFragment.xml, and MsixImages/*.png are staged into MsixLayoutDir/$(LayoutDir).</xs:documentation>
+        </xs:annotation>
+        <xs:complexType>
+          <xs:choice minOccurs="0" maxOccurs="unbounded">
+            <xs:element name="LayoutDir" type="StringPropertyType" />
+            <xs:element name="PublishTarget" type="StringPropertyType" />
+            <xs:element name="SelfContained" type="BoolPropertyType" />
+            <xs:element name="PublishSingleFile" type="BoolPropertyType" />
+            <xs:element name="PublishReadyToRun" type="BoolPropertyType" />
+            <xs:element name="PublishTrimmed" type="BoolPropertyType" />
+            <xs:element name="PublishAot" type="BoolPropertyType" />
+            <xs:element name="RuntimeIdentifier" type="StringPropertyType" />
+            <xs:element name="TargetFramework" type="StringPropertyType" />
+            <xs:element name="AdditionalProperties" type="StringPropertyType" />
+            <xs:element name="IgnoreBundleRuntimeIdentifier" type="BoolPropertyType" />
+          </xs:choice>
+          <xs:attribute name="Include" type="xs:string" use="optional" />
+          <xs:attribute name="Update" type="xs:string" use="optional" />
+          <xs:attribute name="Remove" type="xs:string" use="optional" />
+          <xs:attribute name="Condition" type="xs:string" use="optional" />
+          <xs:attribute name="LayoutDir" type="xs:string" use="optional">
+            <xs:annotation><xs:documentation>Subdirectory inside MsixLayoutDir where this project is staged (use '.' for package root).</xs:documentation></xs:annotation>
+          </xs:attribute>
+          <xs:attribute name="PublishTarget" type="PublishTargetType" use="optional">
+            <xs:annotation><xs:documentation>MSBuild target to run on this project: Publish (default), Build, or None.</xs:documentation></xs:annotation>
+          </xs:attribute>
+          <xs:attribute name="SelfContained" type="MsBuildBoolType" use="optional" />
+          <xs:attribute name="PublishSingleFile" type="MsBuildBoolType" use="optional" />
+          <xs:attribute name="PublishReadyToRun" type="MsBuildBoolType" use="optional" />
+          <xs:attribute name="PublishTrimmed" type="MsBuildBoolType" use="optional" />
+          <xs:attribute name="PublishAot" type="MsBuildBoolType" use="optional" />
+          <xs:attribute name="RuntimeIdentifier" type="xs:string" use="optional" />
+          <xs:attribute name="TargetFramework" type="xs:string" use="optional" />
+          <xs:attribute name="AdditionalProperties" type="xs:string" use="optional" />
+          <xs:attribute name="IgnoreBundleRuntimeIdentifier" type="MsBuildBoolType" use="optional" />
+          <xs:anyAttribute processContents="lax" />
+        </xs:complexType>
+      </xs:element>
+
+      <xs:element name="MsixContent">
+        <xs:annotation>
+          <xs:documentation>Copies arbitrary files into $(MsixLayoutDir)\$(PackagePath).</xs:documentation>
+        </xs:annotation>
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="PackagePath" type="StringPropertyType" minOccurs="0" />
+          </xs:sequence>
+          <xs:attribute name="Include" type="xs:string" use="optional" />
+          <xs:attribute name="Update" type="xs:string" use="optional" />
+          <xs:attribute name="Remove" type="xs:string" use="optional" />
+          <xs:attribute name="Condition" type="xs:string" use="optional" />
+          <xs:attribute name="PackagePath" type="xs:string" use="optional">
+            <xs:annotation><xs:documentation>Relative destination path inside the MSIX layout.</xs:documentation></xs:annotation>
+          </xs:attribute>
+          <xs:anyAttribute processContents="lax" />
+        </xs:complexType>
+      </xs:element>
+
+      <xs:element name="MsixManifestToken">
+        <xs:annotation>
+          <xs:documentation>Substitutes $(Identity) and $Identity$ placeholders in the merged AppxManifest.xml with Value.</xs:documentation>
+        </xs:annotation>
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="Value" type="StringPropertyType" minOccurs="0" />
+          </xs:sequence>
+          <xs:attribute name="Include" type="xs:string" use="optional" />
+          <xs:attribute name="Remove" type="xs:string" use="optional" />
+          <xs:attribute name="Condition" type="xs:string" use="optional" />
+          <xs:attribute name="Value" type="xs:string" use="optional" />
+          <xs:anyAttribute processContents="lax" />
+        </xs:complexType>
+      </xs:element>
+
+      <xs:element name="MsixFrameworkPackage">
+        <xs:annotation>
+          <xs:documentation>Explicit MSIX/APPX framework package file to inject into Dependencies and stage into Dependencies\&lt;arch&gt;\.</xs:documentation>
+        </xs:annotation>
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="Uri" type="StringPropertyType" minOccurs="0" />
+          </xs:sequence>
+          <xs:attribute name="Include" type="xs:string" use="optional" />
+          <xs:attribute name="Remove" type="xs:string" use="optional" />
+          <xs:attribute name="Condition" type="xs:string" use="optional" />
+          <xs:attribute name="Uri" type="xs:string" use="optional" />
+          <xs:anyAttribute processContents="lax" />
+        </xs:complexType>
+      </xs:element>
+
+      <xs:element name="MsixFrameworkDependency">
+        <xs:annotation>
+          <xs:documentation>Explicit metadata-only PackageDependency entry injected into AppxManifest.xml.</xs:documentation>
+        </xs:annotation>
+        <xs:complexType>
+          <xs:choice minOccurs="0" maxOccurs="unbounded">
+            <xs:element name="MinVersion" type="StringPropertyType" />
+            <xs:element name="Publisher" type="StringPropertyType" />
+          </xs:choice>
+          <xs:attribute name="Include" type="xs:string" use="optional" />
+          <xs:attribute name="Remove" type="xs:string" use="optional" />
+          <xs:attribute name="Condition" type="xs:string" use="optional" />
+          <xs:attribute name="MinVersion" type="xs:string" use="optional" />
+          <xs:attribute name="Publisher" type="xs:string" use="optional" />
+          <xs:anyAttribute processContents="lax" />
+        </xs:complexType>
+      </xs:element>
+
+      <xs:element name="MsixWinRtServer">
+        <xs:annotation>
+          <xs:documentation>Injects deduplicated WinRT InProcessServer or OutOfProcessServer Extension entries into AppxManifest.xml.</xs:documentation>
+        </xs:annotation>
+        <xs:complexType>
+          <xs:choice minOccurs="0" maxOccurs="unbounded">
+            <xs:element name="ServerType" type="StringPropertyType" />
+            <xs:element name="Path" type="StringPropertyType" />
+            <xs:element name="ActivatableClasses" type="StringPropertyType" />
+            <xs:element name="ThreadingModel" type="StringPropertyType" />
+            <xs:element name="Instancing" type="StringPropertyType" />
+          </xs:choice>
+          <xs:attribute name="Include" type="xs:string" use="optional" />
+          <xs:attribute name="Remove" type="xs:string" use="optional" />
+          <xs:attribute name="Condition" type="xs:string" use="optional" />
+          <xs:attribute name="ServerType" type="WinRtServerType" use="optional" />
+          <xs:attribute name="Path" type="xs:string" use="optional" />
+          <xs:attribute name="ActivatableClasses" type="xs:string" use="optional" />
+          <xs:attribute name="ThreadingModel" type="xs:string" use="optional" />
+          <xs:attribute name="Instancing" type="xs:string" use="optional" />
+          <xs:anyAttribute processContents="lax" />
+        </xs:complexType>
+      </xs:element>
+
+      <xs:element name="PackageReference" type="GenericBlockType" />
+      <xs:element name="Content" type="GenericBlockType" />
+      <xs:element name="None" type="GenericBlockType" />
+      <xs:element name="Compile" type="GenericBlockType" />
+      <xs:element name="ProjectCapability" type="GenericBlockType" />
+      <xs:element name="PropertyPageSchema" type="GenericBlockType" />
+    </xs:choice>
+    <xs:attribute name="Condition" type="xs:string" use="optional" />
+    <xs:attribute name="Label" type="xs:string" use="optional" />
+  </xs:complexType>
+
+  <!-- Root Project element -->
+  <xs:element name="Project">
+    <xs:annotation>
+      <xs:documentation>MSBuild project root for Shmuelie.MSBuild.MsixPackaging (.msbuildproj).</xs:documentation>
+    </xs:annotation>
+    <xs:complexType>
+      <xs:choice minOccurs="0" maxOccurs="unbounded">
+        <xs:element name="PropertyGroup" type="PropertyGroupType" />
+        <xs:element name="ItemGroup" type="ItemGroupType" />
+        <xs:element name="Import" type="GenericBlockType" />
+        <xs:element name="ImportGroup" type="GenericBlockType" />
+        <xs:element name="Target" type="GenericBlockType" />
+        <xs:element name="UsingTask" type="GenericBlockType" />
+        <xs:element name="Choose" type="GenericBlockType" />
+        <xs:element name="ItemDefinitionGroup" type="GenericBlockType" />
+        <xs:element name="Sdk" type="GenericBlockType" />
+        <xs:element name="ProjectExtensions" type="GenericBlockType" />
+      </xs:choice>
+      <xs:attribute name="Sdk" type="xs:string" use="optional" />
+      <xs:attribute name="DefaultTargets" type="xs:string" use="optional" />
+      <xs:attribute name="InitialTargets" type="xs:string" use="optional" />
+      <xs:attribute name="ToolsVersion" type="xs:string" use="optional" />
+      <xs:attribute name="TreatAsLocalProperty" type="xs:string" use="optional" />
+      <xs:anyAttribute processContents="lax" />
+    </xs:complexType>
+  </xs:element>
+
+</xs:schema>

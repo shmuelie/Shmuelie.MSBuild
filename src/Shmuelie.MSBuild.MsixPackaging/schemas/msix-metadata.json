@@ -1,0 +1,514 @@
+{
+  "schemaVersion": "1.0",
+  "sdkId": "Shmuelie.MSBuild.MsixPackaging",
+  "categories": [
+    { "name": "Package", "displayName": "Package Identity" },
+    { "name": "Publishing", "displayName": "Publishing" },
+    { "name": "Deployment", "displayName": "Deployment" },
+    { "name": "Signing", "displayName": "Signing" },
+    { "name": "Bundle", "displayName": "Bundle" },
+    { "name": "Distribution", "displayName": "Distribution" },
+    { "name": "Resources", "displayName": "Resources" }
+  ],
+  "properties": [
+    {
+      "name": "MsixFileName",
+      "category": "Package",
+      "displayName": "Package File Name",
+      "description": "Output MSIX file name (without extension). Defaults to the project name.",
+      "type": "string",
+      "persistence": "ProjectFile",
+      "inPropertyPage": true
+    },
+    {
+      "name": "MsixPackageVersion",
+      "category": "Package",
+      "displayName": "Package Version",
+      "description": "Four-part numeric version (e.g. 1.0.0.0) stamped into the manifest Identity/@Version. Leave empty to use the version from the base manifest template.",
+      "type": "string",
+      "persistence": "ProjectFile",
+      "inPropertyPage": true
+    },
+    {
+      "name": "MsixAutoDeriveVersion",
+      "category": "Package",
+      "displayName": "Auto-Derive Package Version",
+      "description": "Derive a four-part MSIX version from MSBuild Version/VersionPrefix when MsixPackageVersion is empty.",
+      "type": "bool",
+      "defaultValue": false,
+      "persistence": "ProjectFile",
+      "inPropertyPage": true
+    },
+    {
+      "name": "MsixAutoIncrementRevision",
+      "category": "Package",
+      "displayName": "Auto-Increment Revision",
+      "description": "Automatically increment the fourth version segment (revision) across builds.",
+      "type": "bool",
+      "defaultValue": false,
+      "persistence": "ProjectFile",
+      "inPropertyPage": true
+    },
+    {
+      "name": "MsixUncompressed",
+      "category": "Package",
+      "displayName": "Uncompressed Packing (/nc)",
+      "description": "Pass /nc to MakeAppx to pack without compression for faster inner-loop builds.",
+      "type": "bool",
+      "defaultValue": false,
+      "persistence": "ProjectFile",
+      "inPropertyPage": true
+    },
+    {
+      "name": "MsixTargetArchitecture",
+      "category": "Package",
+      "displayName": "Target Architecture",
+      "description": "Target processor architecture stamped into the manifest. Leave empty to use the value from the base manifest template.",
+      "type": "enum",
+      "persistence": "ProjectFile",
+      "inPropertyPage": true,
+      "enumValues": [
+        { "name": "", "displayName": "(from manifest)" },
+        { "name": "x64", "displayName": "x64" },
+        { "name": "x86", "displayName": "x86" },
+        { "name": "arm64", "displayName": "ARM64" },
+        { "name": "neutral", "displayName": "Neutral" }
+      ]
+    },
+    {
+      "name": "MsixRuntimeIdentifier",
+      "category": "Publishing",
+      "displayName": "Runtime Identifier",
+      "description": "Optional RuntimeIdentifier (e.g. win-x64, win-arm64) used when publishing referenced projects in single-package mode.",
+      "type": "string",
+      "persistence": "ProjectFile",
+      "inPropertyPage": true
+    },
+    {
+      "name": "MsixSelfContained",
+      "category": "Publishing",
+      "displayName": "Self-Contained",
+      "description": "Publish referenced projects as self-contained deployments.",
+      "type": "bool",
+      "defaultValue": false,
+      "persistence": "ProjectFile",
+      "inPropertyPage": true
+    },
+    {
+      "name": "MsixPublishReadyToRun",
+      "category": "Publishing",
+      "displayName": "ReadyToRun",
+      "description": "Enable ReadyToRun ahead-of-time compilation when publishing referenced projects.",
+      "type": "bool",
+      "defaultValue": false,
+      "persistence": "ProjectFile",
+      "inPropertyPage": true
+    },
+    {
+      "name": "MsixPublishTrimmed",
+      "category": "Publishing",
+      "displayName": "Trim Unused Code",
+      "description": "Enable IL trimming when publishing referenced projects.",
+      "type": "bool",
+      "defaultValue": false,
+      "persistence": "ProjectFile",
+      "inPropertyPage": true
+    },
+    {
+      "name": "MsixPublishAot",
+      "category": "Publishing",
+      "displayName": "Native AOT",
+      "description": "Enable Native AOT compilation when publishing referenced projects.",
+      "type": "bool",
+      "defaultValue": false,
+      "persistence": "ProjectFile",
+      "inPropertyPage": true
+    },
+    {
+      "name": "MsixPublishSingleFile",
+      "category": "Publishing",
+      "displayName": "Single File",
+      "description": "Enable single-file bundling when publishing referenced projects.",
+      "type": "bool",
+      "defaultValue": false,
+      "persistence": "ProjectFile",
+      "inPropertyPage": true
+    },
+    {
+      "name": "MsixDeployOnBuild",
+      "category": "Deployment",
+      "displayName": "Deploy on Build",
+      "description": "Automatically register the MSIX layout after each build for fast dev-loop testing.",
+      "type": "bool",
+      "defaultValue": false,
+      "persistence": "UserFile",
+      "inPropertyPage": true
+    },
+    {
+      "name": "MsixAutoDeployInVS",
+      "category": "Deployment",
+      "displayName": "Auto-Deploy in Visual Studio",
+      "description": "When enabled, automatically sets Deploy on Build to true when building inside Visual Studio.",
+      "type": "bool",
+      "defaultValue": true,
+      "persistence": "UserFile",
+      "inPropertyPage": true
+    },
+    {
+      "name": "MsixDeployMode",
+      "category": "Deployment",
+      "displayName": "Deploy Mode",
+      "description": "How the package is deployed during development. Layout mode is faster (skips MakeAppx).",
+      "type": "enum",
+      "defaultValue": "layout",
+      "persistence": "UserFile",
+      "inPropertyPage": true,
+      "enumValues": [
+        { "name": "layout", "displayName": "Layout (fast)", "description": "Register loose layout files directly (fast, skips MakeAppx/SignTool)" },
+        { "name": "msix", "displayName": "MSIX (full install)", "description": "Build full MSIX and install via Add-AppxPackage (slower, production-like)" }
+      ]
+    },
+    {
+      "name": "MsixSparsePackageEnabled",
+      "category": "Deployment",
+      "displayName": "Sparse Package (External Location)",
+      "description": "Build and register as a sparse (external-location) MSIX package granting package identity to binaries in External Location.",
+      "type": "bool",
+      "defaultValue": false,
+      "persistence": "ProjectFile",
+      "inPropertyPage": true
+    },
+    {
+      "name": "MsixExternalLocation",
+      "category": "Deployment",
+      "displayName": "External Location",
+      "description": "External directory containing unpackaged binaries when Sparse Package mode is enabled.",
+      "type": "string",
+      "persistence": "ProjectFile",
+      "inPropertyPage": true
+    },
+    {
+      "name": "MsixLaunchApplicationId",
+      "category": "Deployment",
+      "displayName": "Launch Application ID",
+      "description": "Application/@Id launched by the LaunchMsix target. Defaults to the first Application in AppxManifest.xml.",
+      "type": "string",
+      "persistence": "UserFile",
+      "inPropertyPage": true
+    },
+    {
+      "name": "MsixSigningEnabled",
+      "category": "Signing",
+      "displayName": "Enable Signing",
+      "description": "Sign the MSIX package with a certificate after packing.",
+      "type": "bool",
+      "defaultValue": false,
+      "persistence": "ProjectFile",
+      "inPropertyPage": true
+    },
+    {
+      "name": "MsixCertificateThumbprint",
+      "category": "Signing",
+      "displayName": "Certificate Store Thumbprint",
+      "description": "Optional SHA-1 thumbprint of a code-signing certificate installed in the Windows Certificate Store.",
+      "type": "string",
+      "persistence": "ProjectFile",
+      "inPropertyPage": true
+    },
+    {
+      "name": "MsixCertificatePath",
+      "category": "Signing",
+      "displayName": "Certificate Path (.pfx)",
+      "description": "Path to the .pfx certificate file used for signing.",
+      "type": "string",
+      "subtype": "file",
+      "persistence": "ProjectFile",
+      "inPropertyPage": true
+    },
+    {
+      "name": "MsixGenerateTestCertificate",
+      "category": "Signing",
+      "displayName": "Generate Test Certificate",
+      "description": "When signing is enabled and no certificate is supplied, generate a throwaway self-signed test certificate (matching the manifest Publisher) for local/dev signing.",
+      "type": "bool",
+      "defaultValue": false,
+      "persistence": "UserFile",
+      "inPropertyPage": true
+    },
+    {
+      "name": "MsixValidateSigningCertificate",
+      "category": "Signing",
+      "displayName": "Validate Certificate",
+      "description": "Validate the manifest Publisher matches the signing certificate before signing.",
+      "type": "bool",
+      "defaultValue": true,
+      "persistence": "ProjectFile",
+      "inPropertyPage": true
+    },
+    {
+      "name": "MsixTimestampUrl",
+      "category": "Signing",
+      "displayName": "Timestamp Server URL",
+      "description": "Optional RFC 3161 timestamp server URL applied when signing with a certificate file.",
+      "type": "string",
+      "persistence": "ProjectFile",
+      "inPropertyPage": true
+    },
+    {
+      "name": "MsixBundleEnabled",
+      "category": "Bundle",
+      "displayName": "Build App Bundle",
+      "description": "Build one MSIX per architecture and combine them into a single .msixbundle.",
+      "type": "bool",
+      "defaultValue": false,
+      "persistence": "ProjectFile",
+      "inPropertyPage": true
+    },
+    {
+      "name": "MsixBundlePlatforms",
+      "category": "Bundle",
+      "displayName": "Bundle Platforms",
+      "description": "Pipe-separated architectures to build and bundle, e.g. x64|x86|arm64. Referenced apps must declare these in <RuntimeIdentifiers>.",
+      "type": "string",
+      "defaultValue": "x64",
+      "persistence": "ProjectFile",
+      "inPropertyPage": true
+    },
+    {
+      "name": "MsixStoreUploadEnabled",
+      "category": "Bundle",
+      "displayName": "Create Store Upload (.msixupload)",
+      "description": "Wrap the bundle (and symbol package, if any) into a .msixupload for Partner Center. Requires Build App Bundle.",
+      "type": "bool",
+      "defaultValue": false,
+      "persistence": "ProjectFile",
+      "inPropertyPage": true
+    },
+    {
+      "name": "MsixSymbolPackageEnabled",
+      "category": "Distribution",
+      "displayName": "Generate Symbol Package",
+      "description": "Produce a .msixsym symbol package (the PDBs from the layout) for Partner Center crash analysis.",
+      "type": "bool",
+      "defaultValue": false,
+      "persistence": "ProjectFile",
+      "inPropertyPage": true
+    },
+    {
+      "name": "MsixAppInstallerEnabled",
+      "category": "Distribution",
+      "displayName": "Generate App Installer",
+      "description": "Generate an .appinstaller file for sideload auto-update.",
+      "type": "bool",
+      "defaultValue": false,
+      "persistence": "ProjectFile",
+      "inPropertyPage": true
+    },
+    {
+      "name": "MsixAppInstallerUri",
+      "category": "Distribution",
+      "displayName": "App Installer URL",
+      "description": "Full URL where the .appinstaller file will be hosted (required when App Installer is enabled).",
+      "type": "string",
+      "persistence": "ProjectFile",
+      "inPropertyPage": true
+    },
+    {
+      "name": "MsixResourceIndexEnabled",
+      "category": "Resources",
+      "displayName": "Resource Indexing",
+      "description": "Controls whether MakePri.exe generates a resources.pri for localized .resw assets.",
+      "type": "enum",
+      "defaultValue": "auto",
+      "persistence": "ProjectFile",
+      "inPropertyPage": true,
+      "enumValues": [
+        { "name": "auto", "displayName": "Auto-detect", "description": "Run MakePri only if .resw files are found in the layout" },
+        { "name": "true", "displayName": "Always", "description": "Always run MakePri" },
+        { "name": "false", "displayName": "Never", "description": "Never run MakePri" }
+      ]
+    },
+    {
+      "name": "MsixPriDefaultLanguage",
+      "category": "Resources",
+      "displayName": "Default Language",
+      "description": "Default language qualifier for auto-generated PRI configuration.",
+      "type": "string",
+      "defaultValue": "en-US",
+      "persistence": "ProjectFile",
+      "inPropertyPage": true
+    },
+    {
+      "name": "BaseAppxManifest",
+      "category": "Package",
+      "displayName": "Base AppxManifest",
+      "description": "Path to the base AppxManifest template containing fragment markers.",
+      "type": "string",
+      "defaultValue": "Package.base.appxmanifest",
+      "persistence": "ProjectFile",
+      "inPropertyPage": false
+    },
+    {
+      "name": "AppxFragmentFileName",
+      "category": "Package",
+      "displayName": "Fragment File Name",
+      "description": "Name of per-project fragment files discovered across referenced projects.",
+      "type": "string",
+      "defaultValue": "AppxFragment.xml",
+      "persistence": "ProjectFile",
+      "inPropertyPage": false
+    },
+    {
+      "name": "MsixValidateSchema",
+      "category": "Package",
+      "displayName": "Validate Manifest Schema",
+      "description": "Windows SDK XSD validation mode: auto, true, or false.",
+      "type": "enum",
+      "defaultValue": "auto",
+      "persistence": "ProjectFile",
+      "inPropertyPage": false,
+      "enumValues": [
+        { "name": "auto", "displayName": "Auto" },
+        { "name": "true", "displayName": "Always" },
+        { "name": "false", "displayName": "Disabled" }
+      ]
+    },
+    {
+      "name": "MsixValidateLayoutFiles",
+      "category": "Package",
+      "displayName": "Validate Layout Files",
+      "description": "Verify referenced executables and visual logo assets exist in the staged layout.",
+      "type": "bool",
+      "defaultValue": true,
+      "persistence": "ProjectFile",
+      "inPropertyPage": false
+    },
+    {
+      "name": "MsixEntryPointProject",
+      "category": "Deployment",
+      "displayName": "Entry Point Project",
+      "description": "Optional entry-point ProjectReference for IDE Deploy/F5 debugging workflows.",
+      "type": "string",
+      "persistence": "ProjectFile",
+      "inPropertyPage": false
+    },
+    {
+      "name": "MsixSideloadBundleEnabled",
+      "category": "Distribution",
+      "displayName": "Generate Sideload Bundle",
+      "description": "Emit a self-contained sideload distribution folder with package, .cer, Dependencies, Install.ps1, and optional index.html.",
+      "type": "bool",
+      "defaultValue": false,
+      "persistence": "ProjectFile",
+      "inPropertyPage": false
+    },
+    {
+      "name": "MsixStoreAssociationPath",
+      "category": "Distribution",
+      "displayName": "Store Association Path",
+      "description": "Optional path to Package.StoreAssociation.xml for Partner Center identity metadata.",
+      "type": "string",
+      "persistence": "ProjectFile",
+      "inPropertyPage": false
+    },
+    {
+      "name": "MsixWindowsSdkVersion",
+      "category": "Package",
+      "displayName": "Windows SDK Version",
+      "description": "Optional pinned Windows 10/11 SDK version (e.g. 10.0.26100.0). Leave empty to auto-detect latest.",
+      "type": "string",
+      "persistence": "ProjectFile",
+      "inPropertyPage": false
+    }
+  ],
+  "items": [
+    {
+      "name": "ProjectReference",
+      "description": "Referenced project staged into the MSIX layout.",
+      "metadata": [
+        { "name": "LayoutDir", "type": "string", "description": "Subdirectory inside MsixLayoutDir (use '.' for package root)." },
+        { "name": "PublishTarget", "type": "enum", "enumValues": ["Publish", "Build", "None"], "description": "MSBuild target invoked to produce staged outputs." },
+        { "name": "SelfContained", "type": "bool", "description": "Per-project SelfContained override." },
+        { "name": "PublishSingleFile", "type": "bool", "description": "Per-project PublishSingleFile override." },
+        { "name": "PublishReadyToRun", "type": "bool", "description": "Per-project PublishReadyToRun override." },
+        { "name": "PublishTrimmed", "type": "bool", "description": "Per-project PublishTrimmed override." },
+        { "name": "PublishAot", "type": "bool", "description": "Per-project PublishAot override." },
+        { "name": "RuntimeIdentifier", "type": "string", "description": "Per-project RuntimeIdentifier override." },
+        { "name": "TargetFramework", "type": "string", "description": "Per-project TargetFramework override." },
+        { "name": "AdditionalProperties", "type": "string", "description": "Semicolon-delimited extra MSBuild properties." },
+        { "name": "IgnoreBundleRuntimeIdentifier", "type": "bool", "description": "Keep explicit RuntimeIdentifier even during multi-arch bundle builds." }
+      ]
+    },
+    {
+      "name": "MsixContent",
+      "description": "Arbitrary content file copied into the MSIX layout.",
+      "metadata": [
+        { "name": "PackagePath", "type": "string", "description": "Relative destination path inside MsixLayoutDir." }
+      ]
+    },
+    {
+      "name": "MsixManifestToken",
+      "description": "Manifest placeholder substitution token ($(Identity) and $Identity$).",
+      "metadata": [
+        { "name": "Value", "type": "string", "description": "Replacement value stamped into the merged manifest." }
+      ]
+    },
+    {
+      "name": "MsixFrameworkPackage",
+      "description": "Explicit framework .msix/.appx package to inject into Dependencies and stage.",
+      "metadata": [
+        { "name": "Uri", "type": "string", "description": "Optional remote download URI written into .appinstaller." }
+      ]
+    },
+    {
+      "name": "MsixFrameworkDependency",
+      "description": "Explicit metadata-only PackageDependency element injected into AppxManifest.xml.",
+      "metadata": [
+        { "name": "MinVersion", "type": "string", "description": "Four-part minimum version." },
+        { "name": "Publisher", "type": "string", "description": "X.500 Publisher distinguished name." }
+      ]
+    },
+    {
+      "name": "MsixWinRtServer",
+      "description": "WinRT InProcessServer or OutOfProcessServer extension registration.",
+      "metadata": [
+        { "name": "ServerType", "type": "enum", "enumValues": ["InProcessServer", "OutOfProcessServer"], "description": "WinRT server hosting model." },
+        { "name": "Path", "type": "string", "description": "Relative DLL/EXE path in the MSIX layout." },
+        { "name": "ActivatableClasses", "type": "string", "description": "Semicolon-delimited activatable class names." },
+        { "name": "ThreadingModel", "type": "string", "description": "Threading model (e.g. both, MTA, STA)." },
+        { "name": "Instancing", "type": "string", "description": "Instancing mode for out-of-process servers." }
+      ]
+    }
+  ],
+  "targets": [
+    { "name": "Build", "displayName": "Build MSIX", "description": "Run the full MSIX packaging pipeline." },
+    { "name": "Deploy", "displayName": "Deploy MSIX", "description": "Build and deploy according to MsixDeployMode (layout or msix)." },
+    { "name": "RegisterMsixLayout", "displayName": "Register Layout", "description": "Register the loose layout directory via Add-AppxPackage -Register." },
+    { "name": "InstallMsix", "displayName": "Install MSIX", "description": "Install the built .msix package via Add-AppxPackage." },
+    { "name": "UninstallMsix", "displayName": "Uninstall MSIX", "description": "Uninstall the package matching MsixFileName." },
+    { "name": "LaunchMsix", "displayName": "Launch Packaged App", "description": "Launch the registered application via shell:AppsFolder." },
+    { "name": "BundleMsix", "displayName": "Build Multi-Arch Bundle", "description": "Build per-architecture packages and combine into a .msixbundle.", "properties": { "MsixBundleEnabled": "true" } },
+    { "name": "Clean", "displayName": "Clean Layout", "description": "Remove layout, outputs, intermediate caches, and unregister deployed layout." }
+  ],
+  "markers": [
+    { "comment": "<!-- APPX_FRAGMENTS_INSERTED_HERE -->", "section": "Applications", "required": true },
+    { "comment": "<!-- APPX_CAPABILITIES_INSERTED_HERE -->", "section": "Capabilities", "required": false },
+    { "comment": "<!-- APPX_EXTENSIONS_INSERTED_HERE -->", "section": "Extensions", "required": false },
+    { "comment": "<!-- APPX_DEPENDENCIES_INSERTED_HERE -->", "section": "Dependencies", "required": false }
+  ],
+  "diagnostics": [
+    { "code": "SHMX1001", "summary": "Manifest file not found" },
+    { "code": "SHMX1002", "summary": "Manifest is not well-formed XML" },
+    { "code": "SHMX1003", "summary": "Missing required manifest element" },
+    { "code": "SHMX1004", "summary": "Missing required manifest attribute" },
+    { "code": "SHMX1005", "summary": "Invalid four-part Identity/@Version" },
+    { "code": "SHMX1006", "summary": "Invalid Identity/@Name format" },
+    { "code": "SHMX1007", "summary": "Invalid X.500 Identity/@Publisher distinguished name" },
+    { "code": "SHMX1008", "summary": "Invalid TargetDeviceFamily version range" },
+    { "code": "SHMX1009", "summary": "Duplicate Application/@Id" },
+    { "code": "SHMX1010", "summary": "Application executable not found in layout" },
+    { "code": "SHMX1011", "summary": "Visual logo asset not found in layout" },
+    { "code": "SHMX1012", "summary": "Sparse package missing AllowExternalContent" },
+    { "code": "SHMX1020", "summary": "Windows SDK XSD schema validation failed" }
+  ]
+}

@@ -1,0 +1,291 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright (c) Shmueli Englard. All rights reserved.
+  Licensed under the MIT license.
+
+  Canonical XML Schema for Shmuelie.MSBuild.MsixPackaging AppxFragment.xml files.
+  Supports both plain <Application> fragments and structured <AppxFragment> multi-section fragments.
+-->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           elementFormDefault="unqualified"
+           attributeFormDefault="unqualified">
+
+  <xs:annotation>
+    <xs:documentation>
+      Schema for per-project AppxFragment.xml files consumed by MergeAppxFragments in Shmuelie.MSBuild.MsixPackaging.
+      A fragment may have either a plain &lt;Application&gt; root element or a structured &lt;AppxFragment&gt; root element
+      containing Applications, Capabilities, Extensions, and Dependencies.
+    </xs:documentation>
+  </xs:annotation>
+
+  <!-- Simple types -->
+  <xs:simpleType name="FourPartVersionType">
+    <xs:annotation>
+      <xs:documentation>Four-part numeric MSIX version (Major.Minor.Build.Revision, each 0..65535) or an MSBuild/manifest token placeholder.</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:pattern value="(\d{1,5}\.\d{1,5}\.\d{1,5}\.\d{1,5})|(\$\([^)]+\))|(\$[^$]+\$)" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="ApplicationIdType">
+    <xs:annotation>
+      <xs:documentation>Unique application identifier within the MSIX package (1-64 characters: letters, digits, or '.').</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:minLength value="1" />
+      <xs:maxLength value="64" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="EntryPointType">
+    <xs:annotation>
+      <xs:documentation>Application activation entry point (typically Windows.FullTrustApplication for desktop .NET apps).</xs:documentation>
+    </xs:annotation>
+    <xs:union memberTypes="xs:string">
+      <xs:simpleType>
+        <xs:restriction base="xs:string">
+          <xs:enumeration value="Windows.FullTrustApplication" />
+          <xs:enumeration value="Windows.PartialTrustApplication" />
+        </xs:restriction>
+      </xs:simpleType>
+    </xs:union>
+  </xs:simpleType>
+
+  <xs:simpleType name="KnownCapabilityNameType">
+    <xs:annotation>
+      <xs:documentation>Common MSIX package capability names (any string is also permitted).</xs:documentation>
+    </xs:annotation>
+    <xs:union memberTypes="xs:string">
+      <xs:simpleType>
+        <xs:restriction base="xs:string">
+          <xs:enumeration value="internetClient" />
+          <xs:enumeration value="internetClientServer" />
+          <xs:enumeration value="privateNetworkClientServer" />
+          <xs:enumeration value="codeGeneration" />
+          <xs:enumeration value="allJoyn" />
+          <xs:enumeration value="backgroundMediaPlayback" />
+          <xs:enumeration value="remoteSystem" />
+          <xs:enumeration value="spatialPerception" />
+          <xs:enumeration value="globalMediaControl" />
+          <xs:enumeration value="graphicsCapture" />
+          <xs:enumeration value="graphicsCaptureWithoutBorder" />
+          <xs:enumeration value="graphicsCaptureProgrammatic" />
+        </xs:restriction>
+      </xs:simpleType>
+    </xs:union>
+  </xs:simpleType>
+
+  <xs:simpleType name="KnownDeviceCapabilityNameType">
+    <xs:annotation>
+      <xs:documentation>Common MSIX device capability names (any string is also permitted).</xs:documentation>
+    </xs:annotation>
+    <xs:union memberTypes="xs:string">
+      <xs:simpleType>
+        <xs:restriction base="xs:string">
+          <xs:enumeration value="location" />
+          <xs:enumeration value="microphone" />
+          <xs:enumeration value="proximity" />
+          <xs:enumeration value="webcam" />
+          <xs:enumeration value="usb" />
+          <xs:enumeration value="humaninterfacedevice" />
+          <xs:enumeration value="pointOfService" />
+          <xs:enumeration value="bluetooth" />
+          <xs:enumeration value="wiFiControl" />
+          <xs:enumeration value="radios" />
+          <xs:enumeration value="optical" />
+          <xs:enumeration value="activity" />
+          <xs:enumeration value="serialcommunication" />
+          <xs:enumeration value="gazeInput" />
+          <xs:enumeration value="lowLevel" />
+        </xs:restriction>
+      </xs:simpleType>
+    </xs:union>
+  </xs:simpleType>
+
+  <!-- Complex types -->
+  <xs:complexType name="GenericXmlNodeType" mixed="true">
+    <xs:sequence minOccurs="0" maxOccurs="unbounded">
+      <xs:any processContents="lax" />
+    </xs:sequence>
+    <xs:anyAttribute processContents="lax" />
+  </xs:complexType>
+
+  <xs:complexType name="ExtensionsContainerType">
+    <xs:annotation>
+      <xs:documentation>Container for application-scoped MSIX &lt;Extension&gt; elements (including uap/uap3/uap5/desktop prefixed extensions).</xs:documentation>
+    </xs:annotation>
+    <xs:choice minOccurs="0" maxOccurs="unbounded">
+      <xs:element name="Extension" type="ExtensionType" />
+      <xs:any namespace="##other" processContents="lax" />
+    </xs:choice>
+    <xs:anyAttribute processContents="lax" />
+  </xs:complexType>
+
+  <xs:complexType name="ExtensionType" mixed="true">
+    <xs:annotation>
+      <xs:documentation>MSIX application or package extension declaration.</xs:documentation>
+    </xs:annotation>
+    <xs:sequence minOccurs="0" maxOccurs="unbounded">
+      <xs:any processContents="lax" />
+    </xs:sequence>
+    <xs:attribute name="Category" type="xs:string" use="required">
+      <xs:annotation>
+        <xs:documentation>Extension category (for example windows.appExecutionAlias, windows.fileTypeAssociation, windows.protocol, windows.activatableClass.inProcessServer).</xs:documentation>
+      </xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Executable" type="xs:string" use="optional">
+      <xs:annotation>
+        <xs:documentation>Optional relative executable path within the MSIX layout for out-of-process activation.</xs:documentation>
+      </xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="EntryPoint" type="EntryPointType" use="optional">
+      <xs:annotation>
+        <xs:documentation>Optional activation entry point for the extension.</xs:documentation>
+      </xs:annotation>
+    </xs:attribute>
+    <xs:anyAttribute processContents="lax" />
+  </xs:complexType>
+
+  <xs:complexType name="CapabilityType">
+    <xs:annotation>
+      <xs:documentation>Declares a general MSIX package capability merged at &lt;!-- APPX_CAPABILITIES_INSERTED_HERE --&gt;.</xs:documentation>
+    </xs:annotation>
+    <xs:attribute name="Name" type="KnownCapabilityNameType" use="required">
+      <xs:annotation>
+        <xs:documentation>Capability name (for example internetClient, privateNetworkClientServer).</xs:documentation>
+      </xs:annotation>
+    </xs:attribute>
+    <xs:anyAttribute processContents="lax" />
+  </xs:complexType>
+
+  <xs:complexType name="DeviceCapabilityType">
+    <xs:annotation>
+      <xs:documentation>Declares a device capability merged at &lt;!-- APPX_CAPABILITIES_INSERTED_HERE --&gt;.</xs:documentation>
+    </xs:annotation>
+    <xs:sequence minOccurs="0" maxOccurs="unbounded">
+      <xs:any processContents="lax" />
+    </xs:sequence>
+    <xs:attribute name="Name" type="KnownDeviceCapabilityNameType" use="required">
+      <xs:annotation>
+        <xs:documentation>Device capability name (for example webcam, microphone, location, usb).</xs:documentation>
+      </xs:annotation>
+    </xs:attribute>
+    <xs:anyAttribute processContents="lax" />
+  </xs:complexType>
+
+  <xs:complexType name="TargetDeviceFamilyType">
+    <xs:annotation>
+      <xs:documentation>Declares a target Windows device family and OS version range merged at &lt;!-- APPX_DEPENDENCIES_INSERTED_HERE --&gt;.</xs:documentation>
+    </xs:annotation>
+    <xs:attribute name="Name" type="xs:string" use="required">
+      <xs:annotation>
+        <xs:documentation>Device family identifier (for example Windows.Desktop or Windows.Universal).</xs:documentation>
+      </xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="MinVersion" type="FourPartVersionType" use="required">
+      <xs:annotation>
+        <xs:documentation>Minimum OS version supported (four-part numeric, for example 10.0.17763.0).</xs:documentation>
+      </xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="MaxVersionTested" type="FourPartVersionType" use="required">
+      <xs:annotation>
+        <xs:documentation>Highest OS version tested (four-part numeric, must be greater than or equal to MinVersion).</xs:documentation>
+      </xs:annotation>
+    </xs:attribute>
+    <xs:anyAttribute processContents="lax" />
+  </xs:complexType>
+
+  <xs:complexType name="PackageDependencyType">
+    <xs:annotation>
+      <xs:documentation>Declares an MSIX framework package dependency merged at &lt;!-- APPX_DEPENDENCIES_INSERTED_HERE --&gt;.</xs:documentation>
+    </xs:annotation>
+    <xs:attribute name="Name" type="xs:string" use="required">
+      <xs:annotation>
+        <xs:documentation>Framework package Identity/@Name (for example Microsoft.VCLibs.140.00.UWPDesktop).</xs:documentation>
+      </xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="MinVersion" type="FourPartVersionType" use="required">
+      <xs:annotation>
+        <xs:documentation>Minimum required framework package version (four-part numeric).</xs:documentation>
+      </xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Publisher" type="xs:string" use="required">
+      <xs:annotation>
+        <xs:documentation>Framework package X.500 Publisher distinguished name.</xs:documentation>
+      </xs:annotation>
+    </xs:attribute>
+    <xs:anyAttribute processContents="lax" />
+  </xs:complexType>
+
+  <xs:complexType name="ApplicationType">
+    <xs:annotation>
+      <xs:documentation>Declares a packaged application entry merged into &lt;Applications&gt; at &lt;!-- APPX_FRAGMENTS_INSERTED_HERE --&gt;.</xs:documentation>
+    </xs:annotation>
+    <xs:choice minOccurs="0" maxOccurs="unbounded">
+      <xs:element name="VisualElements" type="GenericXmlNodeType">
+        <xs:annotation>
+          <xs:documentation>Visual tile/icon and Start Menu metadata (usually qualified as uap:VisualElements or uap3:VisualElements).</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="Extensions" type="ExtensionsContainerType">
+        <xs:annotation>
+          <xs:documentation>Application-level extensions (app execution aliases, file type associations, protocol handlers, startup tasks).</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:any namespace="##other" processContents="lax" />
+    </xs:choice>
+    <xs:attribute name="Id" type="ApplicationIdType" use="required">
+      <xs:annotation>
+        <xs:documentation>Unique application identifier within the package (referenced by MsixLaunchApplicationId).</xs:documentation>
+      </xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Executable" type="xs:string" use="required">
+      <xs:annotation>
+        <xs:documentation>Relative path to the application executable inside the MSIX layout (matching ProjectReference/@LayoutDir).</xs:documentation>
+      </xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="EntryPoint" type="EntryPointType" use="required">
+      <xs:annotation>
+        <xs:documentation>Application activation entry point (typically Windows.FullTrustApplication).</xs:documentation>
+      </xs:annotation>
+    </xs:attribute>
+    <xs:anyAttribute processContents="lax" />
+  </xs:complexType>
+
+  <!-- Root elements -->
+  <xs:element name="Application" type="ApplicationType">
+    <xs:annotation>
+      <xs:documentation>Plain AppxFragment.xml root element for contributing a single &lt;Application&gt; to &lt;Applications&gt;.</xs:documentation>
+    </xs:annotation>
+  </xs:element>
+
+  <xs:element name="AppxFragment">
+    <xs:annotation>
+      <xs:documentation>
+        Structured multi-section AppxFragment.xml root element. Direct child elements are routed automatically by
+        MergeAppxFragments to the Applications, Capabilities, Extensions, and Dependencies markers in Package.base.appxmanifest.
+      </xs:documentation>
+    </xs:annotation>
+    <xs:complexType>
+      <xs:choice minOccurs="0" maxOccurs="unbounded">
+        <xs:element name="Application" type="ApplicationType" />
+        <xs:element name="Capability" type="CapabilityType" />
+        <xs:element name="DeviceCapability" type="DeviceCapabilityType" />
+        <xs:element name="Extension" type="ExtensionType" />
+        <xs:element name="TargetDeviceFamily" type="TargetDeviceFamilyType" />
+        <xs:element name="PackageDependency" type="PackageDependencyType" />
+        <xs:any namespace="##other" processContents="lax">
+          <xs:annotation>
+            <xs:documentation>
+              Prefixed MSIX elements routed by MergeAppxFragments (such as rescap:Capability, uap:Capability,
+              uap:Extension, uap3:Extension, uap5:Extension, desktop:Extension, desktop6:Extension).
+            </xs:documentation>
+          </xs:annotation>
+        </xs:any>
+      </xs:choice>
+      <xs:anyAttribute processContents="lax" />
+    </xs:complexType>
+  </xs:element>
+
+</xs:schema>

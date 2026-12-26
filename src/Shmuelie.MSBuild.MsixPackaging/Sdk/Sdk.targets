@@ -131,6 +131,7 @@
     <_MsixPrimaryPackage Condition="'$(_MsixPrimaryPackage)' == ''">$(MsixOutputDir)\$(MsixFileName)$(MsixPackageExtension)</_MsixPrimaryPackage>
     <MsixRevisionFilePath Condition="'$(MsixRevisionFilePath)' == ''">$(IntermediateOutputPath)$(MsixFileName).revision.txt</MsixRevisionFilePath>
     <_MsixManifestInputsCache>$(IntermediateOutputPath)$(MsixFileName).manifest.inputs.cache</_MsixManifestInputsCache>
+    <_MsixManifestSourceMap>$(IntermediateOutputPath)$(MsixFileName).manifest.sourcemap.txt</_MsixManifestSourceMap>
     <_MsixValidateStamp>$(IntermediateOutputPath)$(MsixFileName).validate.stamp</_MsixValidateStamp>
     <_MsixPackInputsCache>$(IntermediateOutputPath)$(MsixFileName).pack.inputs.cache</_MsixPackInputsCache>
     <_MsixSignInputsCache>$(IntermediateOutputPath)$(MsixFileName).sign.inputs.cache</_MsixSignInputsCache>
@@ -333,6 +334,7 @@
       BaseManifestPath="$(BaseAppxManifest)"
       FragmentPaths="@(_DiscoveredFragment)"
       OutputPath="$(MsixLayoutDir)\AppxManifest.xml"
+      SourceMapPath="$(_MsixManifestSourceMap)"
       PackageVersion="$(MsixPackageVersion)"
       SourceVersion="$(_MsixSourceVersion)"
       AutoDeriveVersion="$(MsixAutoDeriveVersion)"
@@ -346,6 +348,7 @@
 
     <ItemGroup>
       <FileWrites Include="$(MsixLayoutDir)\AppxManifest.xml" />
+      <FileWrites Include="$(_MsixManifestSourceMap)" />
     </ItemGroup>
   </Target>
 
@@ -386,6 +389,7 @@
           Outputs="$(_MsixValidateStamp)">
     <ValidateAppxManifest
       ManifestPath="$(MsixLayoutDir)\AppxManifest.xml"
+      SourceMapPath="$(_MsixManifestSourceMap)"
       LayoutDir="$(MsixLayoutDir)"
       ValidateLayoutFiles="$(MsixValidateLayoutFiles)"
       ValidateSchema="$(MsixValidateSchema)"
@@ -1107,7 +1111,7 @@
       <_MsixCleanFiles Include="$(IntermediateOutputPath)$(MsixFileName).map.txt" />
       <_MsixCleanFiles Include="$(IntermediateOutputPath)$(MsixFileName).signing.cer" />
       <_MsixCleanFiles Include="$(IntermediateOutputPath)$(MsixFileName).testcert.pfx" />
-      <_MsixCleanFiles Include="$(_MsixManifestInputsCache);$(_MsixValidateStamp);$(_MsixPackInputsCache);$(_MsixSignInputsCache);$(_MsixSignStamp);$(_MsixAppInstallerInputsCache)" />
+      <_MsixCleanFiles Include="$(_MsixManifestInputsCache);$(_MsixManifestSourceMap);$(_MsixValidateStamp);$(_MsixPackInputsCache);$(_MsixSignInputsCache);$(_MsixSignStamp);$(_MsixAppInstallerInputsCache)" />
       <_MsixCleanFiles Include="$(MsixRevisionFilePath)" />
     </ItemGroup>
     <Delete Files="@(_MsixCleanFiles)" Condition="Exists('%(Identity)')" />

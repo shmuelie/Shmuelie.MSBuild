@@ -2,6 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/Shmuelie.MSBuild.Compression/Shmuelie.MSBuild.Compression.csproj" />
     <Project Path="src/Shmuelie.MSBuild.MsixPackaging/Shmuelie.MSBuild.MsixPackaging.csproj" />
+    <Project Path="src/Shmuelie.MSBuild.MsixPackaging.Templates/Shmuelie.MSBuild.MsixPackaging.Templates.csproj" />
     <Project Path="src/Shmuelie.MSBuild.Publish/Shmuelie.MSBuild.Publish.csproj" />
   </Folder>
   <Folder Name="/tests/">

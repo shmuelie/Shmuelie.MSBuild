@@ -1,0 +1,230 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright (c) Shmueli Englard. All rights reserved.
+  Licensed under the MIT license.
+
+  MSBuild 2003-namespace XML Schema extension for Shmuelie.MSBuild.MsixPackaging.
+  Designed for Visual Studio XML Schema Catalog integration (http://schemas.microsoft.com/developer/msbuild/2003)
+  and xmlns-qualified .msbuildproj / .props / .targets files.
+-->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           targetNamespace="http://schemas.microsoft.com/developer/msbuild/2003"
+           xmlns:msb="http://schemas.microsoft.com/developer/msbuild/2003"
+           elementFormDefault="qualified"
+           attributeFormDefault="unqualified">
+
+  <xs:annotation>
+    <xs:documentation>
+      Shmuelie.MSBuild.MsixPackaging MSBuild property and item schema extension in the MSBuild 2003 namespace.
+    </xs:documentation>
+  </xs:annotation>
+
+  <xs:complexType name="MsixStringPropertyType">
+    <xs:simpleContent>
+      <xs:extension base="xs:string">
+        <xs:attribute name="Condition" type="xs:string" use="optional" />
+        <xs:attribute name="Label" type="xs:string" use="optional" />
+      </xs:extension>
+    </xs:simpleContent>
+  </xs:complexType>
+
+  <xs:simpleType name="MsixBooleanValueType">
+    <xs:union>
+      <xs:simpleType>
+        <xs:restriction base="xs:string">
+          <xs:enumeration value="true" />
+          <xs:enumeration value="false" />
+        </xs:restriction>
+      </xs:simpleType>
+      <xs:simpleType>
+        <xs:restriction base="xs:string">
+          <xs:pattern value=".*\$\([^)]+\).*" />
+        </xs:restriction>
+      </xs:simpleType>
+    </xs:union>
+  </xs:simpleType>
+
+  <xs:complexType name="MsixBoolPropertyType">
+    <xs:simpleContent>
+      <xs:extension base="msb:MsixBooleanValueType">
+        <xs:attribute name="Condition" type="xs:string" use="optional" />
+        <xs:attribute name="Label" type="xs:string" use="optional" />
+      </xs:extension>
+    </xs:simpleContent>
+  </xs:complexType>
+
+  <!-- Abstract base elements aligned with Microsoft.Build.Core.xsd -->
+  <xs:element name="MsixProperty" type="msb:MsixStringPropertyType" abstract="true" />
+
+  <!-- Core & Package Identity properties -->
+  <xs:element name="MsixFileName" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty">
+    <xs:annotation><xs:documentation>Output MSIX file name (without extension). Defaults to $(MSBuildProjectName).</xs:documentation></xs:annotation>
+  </xs:element>
+  <xs:element name="MsixLayoutDir" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />
+  <xs:element name="MsixOutputDir" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />
+  <xs:element name="BaseAppxManifest" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />
+  <xs:element name="AppxFragmentFileName" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />
+  <xs:element name="MsixPackageImagesDir" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />
+  <xs:element name="MsixPackageVersion" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />
+  <xs:element name="MsixAutoDeriveVersion" type="msb:MsixBoolPropertyType" />
+  <xs:element name="MsixAutoIncrementRevision" type="msb:MsixBoolPropertyType" />
+  <xs:element name="MsixRevisionFilePath" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />
+  <xs:element name="MsixTargetArchitecture" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />
+  <xs:element name="MsixPackageExtension" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />
+  <xs:element name="MsixBundleExtension" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />
+  <xs:element name="MsixUncompressed" type="msb:MsixBoolPropertyType" />
+  <xs:element name="MsixSkipSemanticValidation" type="msb:MsixBoolPropertyType" />
+  <xs:element name="MsixEncryptPackage" type="msb:MsixBoolPropertyType" />
+  <xs:element name="MsixMakeAppxAdditionalParameters" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />
+  <xs:element name="MsixHashAlgorithmId" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />
+
+  <!-- Validation -->
+  <xs:element name="MsixValidateSchema" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />
+  <xs:element name="MsixValidateLayoutFiles" type="msb:MsixBoolPropertyType" />
+  <xs:element name="MsixValidateTreatWarningsAsErrors" type="msb:MsixBoolPropertyType" />
+  <xs:element name="MsixSchemaDirectory" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />
+
+  <!-- Publishing -->
+  <xs:element name="MsixRuntimeIdentifier" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />
+  <xs:element name="MsixSelfContained" type="msb:MsixBoolPropertyType" />
+  <xs:element name="MsixPublishReadyToRun" type="msb:MsixBoolPropertyType" />
+  <xs:element name="MsixPublishTrimmed" type="msb:MsixBoolPropertyType" />
+  <xs:element name="MsixPublishAot" type="msb:MsixBoolPropertyType" />
+  <xs:element name="MsixPublishSingleFile" type="msb:MsixBoolPropertyType" />
+
+  <!-- Deployment -->
+  <xs:element name="MsixDeployOnBuild" type="msb:MsixBoolPropertyType" />
+  <xs:element name="MsixAutoDeployInVS" type="msb:MsixBoolPropertyType" />
+  <xs:element name="MsixDeployMode" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />
+  <xs:element name="MsixSparsePackageEnabled" type="msb:MsixBoolPropertyType" />
+  <xs:element name="MsixExternalLocation" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />
+  <xs:element name="MsixCopyContentItems" type="msb:MsixBoolPropertyType" />
+  <xs:element name="MsixEntryPointProject" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />
+  <xs:element name="MsixLaunchApplicationId" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />
+
+  <!-- Signing -->
+  <xs:element name="MsixSigningEnabled" type="msb:MsixBoolPropertyType" />
+  <xs:element name="MsixCertificateThumbprint" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />
+  <xs:element name="MsixCertificatePath" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />
+  <xs:element name="MsixCertificatePassword" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />
+  <xs:element name="MsixGenerateTestCertificate" type="msb:MsixBoolPropertyType" />
+  <xs:element name="MsixValidateSigningCertificate" type="msb:MsixBoolPropertyType" />
+  <xs:element name="MsixExportPublicCertificate" type="msb:MsixBoolPropertyType" />
+  <xs:element name="MsixPublicCertificateOutput" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />
+  <xs:element name="MsixTimestampUrl" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />
+  <xs:element name="MsixTimestampDigestAlgorithm" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />
+  <xs:element name="MsixAzureCodeSigningEnabled" type="msb:MsixBoolPropertyType" />
+  <xs:element name="MsixAzureCodeSigningDlibPath" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />
+  <xs:element name="MsixAzureCodeSigningEndpoint" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />
+  <xs:element name="MsixAzureCodeSigningAccountName" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />
+  <xs:element name="MsixAzureCodeSigningCertificateProfileName" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />
+  <xs:element name="MsixAzureKeyVaultEnabled" type="msb:MsixBoolPropertyType" />
+  <xs:element name="MsixAzureKeyVaultDlibPath" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />
+  <xs:element name="MsixAzureKeyVaultUrl" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />
+  <xs:element name="MsixAzureKeyVaultCertificateId" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />
+
+  <!-- Bundle & Distribution -->
+  <xs:element name="MsixBundleEnabled" type="msb:MsixBoolPropertyType" />
+  <xs:element name="MsixBundlePlatforms" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />
+  <xs:element name="MsixBundleOutput" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />
+  <xs:element name="MsixStoreUploadEnabled" type="msb:MsixBoolPropertyType" />
+  <xs:element name="MsixStoreUploadOutput" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />
+  <xs:element name="MsixStoreAssociationPath" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />
+  <xs:element name="MsixSymbolPackageEnabled" type="msb:MsixBoolPropertyType" />
+  <xs:element name="MsixSymbolPackageOutput" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />
+  <xs:element name="MsixAppInstallerEnabled" type="msb:MsixBoolPropertyType" />
+  <xs:element name="MsixAppInstallerUri" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />
+  <xs:element name="MsixAppInstallerPackageUri" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />
+  <xs:element name="MsixAppInstallerUpdateCheckHours" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />
+  <xs:element name="MsixAppInstallerOutput" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />
+  <xs:element name="MsixAppInstallerIncludeDependencies" type="msb:MsixBoolPropertyType" />
+  <xs:element name="MsixSideloadBundleEnabled" type="msb:MsixBoolPropertyType" />
+  <xs:element name="MsixSideloadBundleDir" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />
+  <xs:element name="MsixSideloadGenerateInstallScript" type="msb:MsixBoolPropertyType" />
+  <xs:element name="MsixSideloadGenerateIndexHtml" type="msb:MsixBoolPropertyType" />
+
+  <!-- Framework Dependencies, Resources & Tooling -->
+  <xs:element name="MsixAutoDiscoverFrameworkDependencies" type="msb:MsixBoolPropertyType" />
+  <xs:element name="MsixStageFrameworkDependencies" type="msb:MsixBoolPropertyType" />
+  <xs:element name="MsixDependenciesOutputDir" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />
+  <xs:element name="MsixResourceIndexEnabled" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />
+  <xs:element name="MsixPriConfigPath" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />
+  <xs:element name="MsixPriDefaultLanguage" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />
+  <xs:element name="MsixMergeReferencedPriFiles" type="msb:MsixBoolPropertyType" />
+  <xs:element name="MsixBundleAutoResourcePackageQualifiers" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />
+  <xs:element name="MsixWindowsSdkVersion" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />
+  <xs:element name="MsixSdkBuildToolsVersion" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />
+
+  <!-- Custom Items -->
+  <xs:element name="MsixContent">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="PackagePath" type="msb:MsixStringPropertyType" minOccurs="0" />
+      </xs:sequence>
+      <xs:attribute name="Include" type="xs:string" use="optional" />
+      <xs:attribute name="Update" type="xs:string" use="optional" />
+      <xs:attribute name="Remove" type="xs:string" use="optional" />
+      <xs:attribute name="Condition" type="xs:string" use="optional" />
+      <xs:attribute name="PackagePath" type="xs:string" use="optional" />
+    </xs:complexType>
+  </xs:element>
+
+  <xs:element name="MsixManifestToken">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="Value" type="msb:MsixStringPropertyType" minOccurs="0" />
+      </xs:sequence>
+      <xs:attribute name="Include" type="xs:string" use="optional" />
+      <xs:attribute name="Remove" type="xs:string" use="optional" />
+      <xs:attribute name="Condition" type="xs:string" use="optional" />
+      <xs:attribute name="Value" type="xs:string" use="optional" />
+    </xs:complexType>
+  </xs:element>
+
+  <xs:element name="MsixFrameworkPackage">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="Uri" type="msb:MsixStringPropertyType" minOccurs="0" />
+      </xs:sequence>
+      <xs:attribute name="Include" type="xs:string" use="optional" />
+      <xs:attribute name="Remove" type="xs:string" use="optional" />
+      <xs:attribute name="Condition" type="xs:string" use="optional" />
+      <xs:attribute name="Uri" type="xs:string" use="optional" />
+    </xs:complexType>
+  </xs:element>
+
+  <xs:element name="MsixFrameworkDependency">
+    <xs:complexType>
+      <xs:choice minOccurs="0" maxOccurs="unbounded">
+        <xs:element name="MinVersion" type="msb:MsixStringPropertyType" />
+        <xs:element name="Publisher" type="msb:MsixStringPropertyType" />
+      </xs:choice>
+      <xs:attribute name="Include" type="xs:string" use="optional" />
+      <xs:attribute name="Remove" type="xs:string" use="optional" />
+      <xs:attribute name="Condition" type="xs:string" use="optional" />
+      <xs:attribute name="MinVersion" type="xs:string" use="optional" />
+      <xs:attribute name="Publisher" type="xs:string" use="optional" />
+    </xs:complexType>
+  </xs:element>
+
+  <xs:element name="MsixWinRtServer">
+    <xs:complexType>
+      <xs:choice minOccurs="0" maxOccurs="unbounded">
+        <xs:element name="ServerType" type="msb:MsixStringPropertyType" />
+        <xs:element name="Path" type="msb:MsixStringPropertyType" />
+        <xs:element name="ActivatableClasses" type="msb:MsixStringPropertyType" />
+        <xs:element name="ThreadingModel" type="msb:MsixStringPropertyType" />
+        <xs:element name="Instancing" type="msb:MsixStringPropertyType" />
+      </xs:choice>
+      <xs:attribute name="Include" type="xs:string" use="optional" />
+      <xs:attribute name="Remove" type="xs:string" use="optional" />
+      <xs:attribute name="Condition" type="xs:string" use="optional" />
+      <xs:attribute name="ServerType" type="xs:string" use="optional" />
+      <xs:attribute name="Path" type="xs:string" use="optional" />
+      <xs:attribute name="ActivatableClasses" type="xs:string" use="optional" />
+      <xs:attribute name="ThreadingModel" type="xs:string" use="optional" />
+      <xs:attribute name="Instancing" type="xs:string" use="optional" />
+    </xs:complexType>
+  </xs:element>
+
+</xs:schema>

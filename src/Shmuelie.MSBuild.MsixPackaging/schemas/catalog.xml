@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright (c) Shmueli Englard. All rights reserved.
+  Licensed under the MIT license.
+
+  OASIS XML Catalog for Shmuelie.MSBuild.MsixPackaging authoring schemas.
+  Consumed by LemMinX (VS Code, Zed, Neovim), JetBrains Rider, and Visual Studio XML Schema integrations.
+-->
+<catalog xmlns="urn:oasis:names:tc:entity:xmlns:xml:catalog" prefer="public">
+  <uri name="https://shmuelie.github.io/Shmuelie.MSBuild/schemas/AppxFragment.xsd"
+       uri="AppxFragment.xsd" />
+  <uri name="https://shmuelie.github.io/Shmuelie.MSBuild/schemas/PackageBaseAppxManifest.xsd"
+       uri="PackageBaseAppxManifest.xsd" />
+  <uri name="https://shmuelie.github.io/Shmuelie.MSBuild/schemas/MsixPackaging.Project.xsd"
+       uri="MsixPackaging.Project.xsd" />
+  <uri name="https://shmuelie.github.io/Shmuelie.MSBuild/schemas/MsixPackaging.MSBuild.xsd"
+       uri="MsixPackaging.MSBuild.xsd" />
+  <uri name="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+       uri="PackageBaseAppxManifest.xsd" />
+  <uri name="http://schemas.microsoft.com/developer/msbuild/2003"
+       uri="MsixPackaging.MSBuild.xsd" />
+</catalog>
