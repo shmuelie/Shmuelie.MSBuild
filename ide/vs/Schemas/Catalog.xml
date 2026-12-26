@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<SchemaCatalog xmlns="http://schemas.microsoft.com/xsd/catalog">
+  <Schema href="%PackageFolder%\Schemas\AppxFragment.xsd" targetNamespace="" />
+  <Schema href="%PackageFolder%\Schemas\PackageBaseAppxManifest.xsd" targetNamespace="http://schemas.microsoft.com/appx/manifest/foundation/windows10" />
+  <Schema href="%PackageFolder%\Schemas\MsixPackaging.MSBuild.xsd" targetNamespace="http://schemas.microsoft.com/developer/msbuild/2003" />
+  <Schema href="%PackageFolder%\Schemas\MsixPackaging.Project.xsd" targetNamespace="" />
+  <Association extension="appxmanifest" schema="%PackageFolder%\Schemas\PackageBaseAppxManifest.xsd" />
+  <Association extension="msbuildproj" schema="%PackageFolder%\Schemas\MsixPackaging.Project.xsd" />
+</SchemaCatalog>
