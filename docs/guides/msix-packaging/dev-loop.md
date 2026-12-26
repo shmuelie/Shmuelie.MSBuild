@@ -38,19 +38,19 @@ When building inside Visual Studio (`BuildingInsideVisualStudio=true`) and `Msix
 </PropertyGroup>
 ```
 
-### Visual Studio Project Property Page
+### Visual Studio Project Property Page & Item Schemas
 
-`Sdk.props` registers `Sdk/Shmuelie.MSBuild.MsixPackaging.PropertyPage.xaml` as a `PropertyPageSchema`, adding an **MSIX Packaging** page to Visual Studio's Project Properties UI with six categories:
+`Sdk.props` registers `Sdk/Shmuelie.MSBuild.MsixPackaging.PropertyPage.xaml`, `Sdk/Shmuelie.MSBuild.MsixPackaging.ProjectReferenceItem.xaml`, and `Sdk/Shmuelie.MSBuild.MsixPackaging.ContentItem.xaml` as `PropertyPageSchema` items, adding an **MSIX Packaging** page to Visual Studio's Project Properties UI with seven categories and exposing `LayoutDir`, per-reference publish overrides, and `PackagePath` in Solution Explorer's Properties window (F4):
 
-- **Package Identity**: `MsixFileName`, `MsixPackageVersion`, `MsixTargetArchitecture`
+- **Package Identity**: `MsixFileName`, `MsixPackageVersion`, `MsixAutoDeriveVersion`, `MsixAutoIncrementRevision`, `MsixUncompressed`, `MsixTargetArchitecture`
 - **Publishing**: `MsixRuntimeIdentifier`, `MsixSelfContained`, `MsixPublishReadyToRun`, `MsixPublishTrimmed`, `MsixPublishAot`, `MsixPublishSingleFile`
-- **Deployment**: `MsixDeployOnBuild`, `MsixAutoDeployInVS`, `MsixDeployMode`
-- **Signing**: `MsixSigningEnabled`, `MsixCertificatePath`, `MsixGenerateTestCertificate`, `MsixValidateSigningCertificate`, `MsixTimestampUrl`
+- **Deployment**: `MsixDeployOnBuild`, `MsixAutoDeployInVS`, `MsixDeployMode`, `MsixSparsePackageEnabled`, `MsixExternalLocation`, `MsixLaunchApplicationId`
+- **Signing**: `MsixSigningEnabled`, `MsixCertificateThumbprint`, `MsixCertificatePath`, `MsixGenerateTestCertificate`, `MsixValidateSigningCertificate`, `MsixTimestampUrl`
 - **Bundle**: `MsixBundleEnabled`, `MsixBundlePlatforms`, `MsixStoreUploadEnabled`
 - **Distribution**: `MsixSymbolPackageEnabled`, `MsixAppInstallerEnabled`, `MsixAppInstallerUri`
 - **Resources**: `MsixResourceIndexEnabled`, `MsixPriDefaultLanguage`
 
-Per-user settings saved in `<Project>.msbuildproj.user` are imported automatically by `Sdk.props`.
+Per-user settings saved in `<Project>.msbuildproj.user` are imported automatically by `Sdk.props`. For Visual Studio VSIX schema/template support and extensions for VS Code, JetBrains Rider, Zed, and Neovim, see [IDE Support, Schemas & Templates](ide-support.md).
 
 ## Opt-In Command-Line Targets
 

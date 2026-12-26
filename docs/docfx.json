@@ -58,6 +58,16 @@
         "dest": "images"
       },
       {
+        "src": "../src/Shmuelie.MSBuild.MsixPackaging/schemas",
+        "files": [
+          "*.xsd",
+          "catalog.xml",
+          "msix-metadata.json",
+          "snippets/*.json"
+        ],
+        "dest": "schemas"
+      },
+      {
         "files": [
           "robots.txt"
         ]
