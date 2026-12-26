@@ -27,5 +27,22 @@
     <internalFileTemplate name="MSIX Packaging Project"/>
     <internalFileTemplate name="MSIX Base AppxManifest"/>
     <internalFileTemplate name="MSIX AppxFragment"/>
+    <configurationType implementation="com.shmuelie.msbuild.msix.MsixRunConfigurationType"/>
   </extensions>
+
+  <actions>
+    <group id="Shmuelie.MsixPackaging.ProjectActions" text="MSIX Packaging" popup="true">
+      <add-to-group group-id="ProjectViewPopupMenu" anchor="last"/>
+      <action id="Shmuelie.MsixPackaging.OpenProperties" class="com.shmuelie.msbuild.msix.OpenMsixPropertiesAction"/>
+      <separator/>
+      <action id="Shmuelie.MsixPackaging.Build" class="com.shmuelie.msbuild.msix.MsixBuildAction"/>
+      <action id="Shmuelie.MsixPackaging.Deploy" class="com.shmuelie.msbuild.msix.MsixDeployAction"/>
+      <action id="Shmuelie.MsixPackaging.RegisterLayout" class="com.shmuelie.msbuild.msix.MsixRegisterLayoutAction"/>
+      <action id="Shmuelie.MsixPackaging.Install" class="com.shmuelie.msbuild.msix.MsixInstallAction"/>
+      <action id="Shmuelie.MsixPackaging.Uninstall" class="com.shmuelie.msbuild.msix.MsixUninstallAction"/>
+      <action id="Shmuelie.MsixPackaging.Launch" class="com.shmuelie.msbuild.msix.MsixLaunchAction"/>
+      <action id="Shmuelie.MsixPackaging.Bundle" class="com.shmuelie.msbuild.msix.MsixBundleAction"/>
+      <action id="Shmuelie.MsixPackaging.Clean" class="com.shmuelie.msbuild.msix.MsixCleanAction"/>
+    </group>
+  </actions>
 </idea-plugin>
