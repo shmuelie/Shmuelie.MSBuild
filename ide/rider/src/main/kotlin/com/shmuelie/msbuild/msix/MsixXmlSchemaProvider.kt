@@ -5,7 +5,7 @@ import com.intellij.openapi.vfs.VfsUtil
 import com.intellij.psi.PsiFile
 import com.intellij.psi.PsiManager
 import com.intellij.psi.xml.XmlFile
-import com.jetbrains.xml.XmlSchemaProvider
+import com.intellij.xml.XmlSchemaProvider
 
 class MsixXmlSchemaProvider : XmlSchemaProvider() {
     override fun isAvailable(file: XmlFile): Boolean {
