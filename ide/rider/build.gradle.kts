@@ -17,7 +17,6 @@ repositories {
 dependencies {
     intellijPlatform {
         intellijIdeaCommunity("2024.3")
-        bundledPlugin("com.intellij.modules.xml")
     }
     implementation("com.google.code.gson:gson:2.12.1")
     testImplementation("org.junit.jupiter:junit-jupiter:5.12.0")
