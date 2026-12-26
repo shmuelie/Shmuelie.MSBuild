@@ -1,0 +1,11 @@
+<Application
+  Id="${NAME}"
+  Executable="${NAME}\${NAME}.exe"
+  EntryPoint="Windows.FullTrustApplication">
+  <uap3:VisualElements
+    DisplayName="${NAME}"
+    Description="${NAME}"
+    Square150x150Logo="Images\${NAME}.Square150x150Logo.png"
+    Square44x44Logo="Images\${NAME}.Square44x44Logo.png"
+    BackgroundColor="transparent" />
+</Application>

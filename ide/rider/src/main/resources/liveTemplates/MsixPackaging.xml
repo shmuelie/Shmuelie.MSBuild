@@ -1,0 +1,45 @@
+<templateSet group="MSIX Packaging">
+  <template name="msixproj" value="&lt;Project Sdk=&quot;Shmuelie.MSBuild.MsixPackaging/$SDK_VERSION$&quot;&gt;&#10;  &lt;PropertyGroup&gt;&#10;    &lt;TargetFramework&gt;$TFM$&lt;/TargetFramework&gt;&#10;    &lt;MsixFileName&gt;$NAME$&lt;/MsixFileName&gt;&#10;  &lt;/PropertyGroup&gt;&#10;  &lt;ItemGroup&gt;&#10;    &lt;ProjectReference Include=&quot;..\$APP$\$APP$.csproj&quot; LayoutDir=&quot;$APP$&quot; /&gt;&#10;  &lt;/ItemGroup&gt;&#10;&lt;/Project&gt;" description="Scaffold a Shmuelie.MSBuild.MsixPackaging .msbuildproj" toReformat="true" toShortenFQNames="false">
+    <variable name="SDK_VERSION" expression="" defaultValue="&quot;1.1.0&quot;" alwaysStopAt="true"/>
+    <variable name="TFM" expression="" defaultValue="&quot;net10.0&quot;" alwaysStopAt="true"/>
+    <variable name="NAME" expression="" defaultValue="&quot;MyAppPackage&quot;" alwaysStopAt="true"/>
+    <variable name="APP" expression="" defaultValue="&quot;MyApp&quot;" alwaysStopAt="true"/>
+    <context>
+      <option name="XML" value="true"/>
+    </context>
+  </template>
+
+  <template name="appxfrag" value="&lt;Application Id=&quot;$ID$&quot; Executable=&quot;$EXE$&quot; EntryPoint=&quot;Windows.FullTrustApplication&quot;&gt;&#10;  &lt;uap3:VisualElements DisplayName=&quot;$DISPLAY$&quot; Description=&quot;$DISPLAY$&quot; Square150x150Logo=&quot;Images\$ID$.Square150x150Logo.png&quot; Square44x44Logo=&quot;Images\$ID$.Square44x44Logo.png&quot; BackgroundColor=&quot;transparent&quot; /&gt;&#10;&lt;/Application&gt;" description="Scaffold a plain AppxFragment.xml Application entry" toReformat="true" toShortenFQNames="false">
+    <variable name="ID" expression="" defaultValue="&quot;MyApp&quot;" alwaysStopAt="true"/>
+    <variable name="EXE" expression="" defaultValue="&quot;MyApp\\MyApp.exe&quot;" alwaysStopAt="true"/>
+    <variable name="DISPLAY" expression="" defaultValue="&quot;My App&quot;" alwaysStopAt="true"/>
+    <context>
+      <option name="XML" value="true"/>
+    </context>
+  </template>
+
+  <template name="appxfrag-structured" value="&lt;AppxFragment&gt;&#10;  &lt;Application Id=&quot;$ID$&quot; Executable=&quot;$EXE$&quot; EntryPoint=&quot;Windows.FullTrustApplication&quot;&gt;&#10;    &lt;uap3:VisualElements DisplayName=&quot;$DISPLAY$&quot; Description=&quot;$DISPLAY$&quot; Square150x150Logo=&quot;Images\$ID$.Square150x150Logo.png&quot; Square44x44Logo=&quot;Images\$ID$.Square44x44Logo.png&quot; BackgroundColor=&quot;transparent&quot; /&gt;&#10;  &lt;/Application&gt;&#10;  &lt;Capability Name=&quot;internetClient&quot; /&gt;&#10;  &lt;rescap:Capability Name=&quot;runFullTrust&quot; /&gt;&#10;  $END$&#10;&lt;/AppxFragment&gt;" description="Scaffold a structured multi-section AppxFragment.xml" toReformat="true" toShortenFQNames="false">
+    <variable name="ID" expression="" defaultValue="&quot;MyApp&quot;" alwaysStopAt="true"/>
+    <variable name="EXE" expression="" defaultValue="&quot;MyApp\\MyApp.exe&quot;" alwaysStopAt="true"/>
+    <variable name="DISPLAY" expression="" defaultValue="&quot;My App&quot;" alwaysStopAt="true"/>
+    <context>
+      <option name="XML" value="true"/>
+    </context>
+  </template>
+
+  <template name="msixref" value="&lt;ProjectReference Include=&quot;$PATH$&quot; LayoutDir=&quot;$DIR$&quot; /&gt;" description="Add an MSIX ProjectReference with LayoutDir" toReformat="true" toShortenFQNames="false">
+    <variable name="PATH" expression="" defaultValue="&quot;..\\MyApp\\MyApp.csproj&quot;" alwaysStopAt="true"/>
+    <variable name="DIR" expression="" defaultValue="&quot;MyApp&quot;" alwaysStopAt="true"/>
+    <context>
+      <option name="XML" value="true"/>
+    </context>
+  </template>
+
+  <template name="msixcontent" value="&lt;MsixContent Include=&quot;$SRC$&quot; PackagePath=&quot;$DEST$&quot; /&gt;" description="Add an MsixContent item" toReformat="true" toShortenFQNames="false">
+    <variable name="SRC" expression="" defaultValue="&quot;assets\\file.txt&quot;" alwaysStopAt="true"/>
+    <variable name="DEST" expression="" defaultValue="&quot;Assets\\file.txt&quot;" alwaysStopAt="true"/>
+    <context>
+      <option name="XML" value="true"/>
+    </context>
+  </template>
+</templateSet>
