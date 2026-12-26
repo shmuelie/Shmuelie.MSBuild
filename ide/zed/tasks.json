@@ -1,0 +1,74 @@
+[
+  {
+    "label": "MSIX: Build MSIX",
+    "command": "dotnet",
+    "args": ["msbuild", "$ZED_FILE", "-nologo", "-v:minimal", "-p:Configuration=Debug"],
+    "cwd": "$ZED_DIRNAME",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "reveal": "always"
+  },
+  {
+    "label": "MSIX: Deploy",
+    "command": "dotnet",
+    "args": ["msbuild", "$ZED_FILE", "-nologo", "-v:minimal", "-t:Deploy", "-p:Configuration=Debug"],
+    "cwd": "$ZED_DIRNAME",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "reveal": "always"
+  },
+  {
+    "label": "MSIX: Register Layout",
+    "command": "dotnet",
+    "args": ["msbuild", "$ZED_FILE", "-nologo", "-v:minimal", "-t:RegisterMsixLayout", "-p:Configuration=Debug"],
+    "cwd": "$ZED_DIRNAME",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "reveal": "always"
+  },
+  {
+    "label": "MSIX: Install MSIX",
+    "command": "dotnet",
+    "args": ["msbuild", "$ZED_FILE", "-nologo", "-v:minimal", "-t:InstallMsix", "-p:Configuration=Debug"],
+    "cwd": "$ZED_DIRNAME",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "reveal": "always"
+  },
+  {
+    "label": "MSIX: Uninstall MSIX",
+    "command": "dotnet",
+    "args": ["msbuild", "$ZED_FILE", "-nologo", "-v:minimal", "-t:UninstallMsix", "-p:Configuration=Debug"],
+    "cwd": "$ZED_DIRNAME",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "reveal": "always"
+  },
+  {
+    "label": "MSIX: Launch Packaged App",
+    "command": "dotnet",
+    "args": ["msbuild", "$ZED_FILE", "-nologo", "-v:minimal", "-t:LaunchMsix", "-p:Configuration=Debug"],
+    "cwd": "$ZED_DIRNAME",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "reveal": "always"
+  },
+  {
+    "label": "MSIX: Build Multi-Arch Bundle",
+    "command": "dotnet",
+    "args": ["msbuild", "$ZED_FILE", "-nologo", "-v:minimal", "-t:BundleMsix", "-p:Configuration=Release", "-p:MsixBundleEnabled=true"],
+    "cwd": "$ZED_DIRNAME",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "reveal": "always"
+  },
+  {
+    "label": "MSIX: Clean Layout",
+    "command": "dotnet",
+    "args": ["msbuild", "$ZED_FILE", "-nologo", "-v:minimal", "-t:Clean", "-p:Configuration=Debug"],
+    "cwd": "$ZED_DIRNAME",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "reveal": "always"
+  }
+]

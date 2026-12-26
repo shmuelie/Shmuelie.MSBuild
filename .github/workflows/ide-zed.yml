@@ -43,7 +43,7 @@ jobs:
       - name: Stage extension artifact
         run: |
           mkdir -p target/artifact/snippets
-          cp extension.toml target/artifact/
+          cp extension.toml tasks.json debug.json target/artifact/
           cp snippets/xml.json target/artifact/snippets/
           cp target/wasm32-wasip1/release/shmuelie_msix_packaging_zed.wasm target/artifact/extension.wasm
 
