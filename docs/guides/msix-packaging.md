@@ -13,6 +13,7 @@ description: Package multiple .NET projects into a sideloadable .msix or multi-a
 - [Signing & Certificates](msix-packaging/signing.md) — Local `.pfx` certificates, auto-generated test certificates, RFC 3161 timestamping, publisher validation, Azure Code Signing, and Azure Key Vault.
 - [Bundles & Distribution](msix-packaging/bundling-distribution.md) — Multi-architecture `.msixbundle` builds, `.msixsym` symbol packages, `.appinstaller` auto-update files, and `.msixupload` Store containers.
 - [Dev Loop & Visual Studio](msix-packaging/dev-loop.md) — Fast layout registration, Visual Studio auto-deploy and Property Page, opt-in install/uninstall targets, and SDK/tooling version pinning.
+- [IDE Support, Schemas & Templates](msix-packaging/ide-support.md) — Canonical XSD schemas, `dotnet new` templates, and first-party integrations for Visual Studio, VS Code, JetBrains Rider, Zed, and Neovim.
 - [Properties, Items & Targets Reference](msix-packaging/reference.md) — Complete reference tables for every SDK property, item, and target.
 
 ## Prerequisites

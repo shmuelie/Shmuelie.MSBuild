@@ -82,7 +82,14 @@ jobs:
               'docs/_site/images/favicon.svg',
               'docs/_site/images/favicon.ico',
               'docs/_site/images/apple-touch-icon.png',
-              'docs/_site/images/social-preview.png'
+              'docs/_site/images/social-preview.png',
+              'docs/_site/guides/msix-packaging/ide-support.html',
+              'docs/_site/schemas/AppxFragment.xsd',
+              'docs/_site/schemas/PackageBaseAppxManifest.xsd',
+              'docs/_site/schemas/MsixPackaging.Project.xsd',
+              'docs/_site/schemas/MsixPackaging.MSBuild.xsd',
+              'docs/_site/schemas/catalog.xml',
+              'docs/_site/schemas/msix-metadata.json'
           )) {
               if (-not (Test-Path -LiteralPath $asset)) {
                   throw "Missing expected DocFX output asset: $asset"
@@ -171,7 +178,14 @@ jobs:
               'docs/_site/images/favicon.svg',
               'docs/_site/images/favicon.ico',
               'docs/_site/images/apple-touch-icon.png',
-              'docs/_site/images/social-preview.png'
+              'docs/_site/images/social-preview.png',
+              'docs/_site/guides/msix-packaging/ide-support.html',
+              'docs/_site/schemas/AppxFragment.xsd',
+              'docs/_site/schemas/PackageBaseAppxManifest.xsd',
+              'docs/_site/schemas/MsixPackaging.Project.xsd',
+              'docs/_site/schemas/MsixPackaging.MSBuild.xsd',
+              'docs/_site/schemas/catalog.xml',
+              'docs/_site/schemas/msix-metadata.json'
           )) {
               if (-not (Test-Path -LiteralPath $asset)) {
                   throw "Missing expected DocFX output asset: $asset"

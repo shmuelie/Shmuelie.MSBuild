@@ -17,5 +17,7 @@
       href: msix-packaging/bundling-distribution.md
     - name: Dev Loop & Visual Studio
       href: msix-packaging/dev-loop.md
+    - name: IDE Support, Schemas & Templates
+      href: msix-packaging/ide-support.md
     - name: Properties, Items & Targets
       href: msix-packaging/reference.md
