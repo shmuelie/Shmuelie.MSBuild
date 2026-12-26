@@ -74,7 +74,7 @@ class MsixRunConfiguration(
     factory: ConfigurationFactory,
     name: String,
 ) : RunConfigurationBase<MsixRunConfigurationOptions>(project, factory, name) {
-    override fun getOptions(): MsixRunConfigurationOptions =
+    public override fun getOptions(): MsixRunConfigurationOptions =
         super.getOptions() as MsixRunConfigurationOptions
 
     override fun getConfigurationEditor(): SettingsEditor<out RunConfiguration> =
