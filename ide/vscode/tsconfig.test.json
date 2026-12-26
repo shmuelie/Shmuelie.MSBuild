@@ -1,0 +1,16 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "outDir": "dist-test",
+    "sourceMap": false
+  },
+  "include": [
+    "src/metadata.ts",
+    "src/projectModel.ts",
+    "src/webviewHtml.ts",
+    "src/xmlContext.ts",
+    "src/xmlSchemaRegistrar.ts",
+    "test/**/*.ts"
+  ]
+}
