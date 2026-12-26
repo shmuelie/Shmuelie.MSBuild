@@ -31,14 +31,203 @@
     "workspaceContains:**/*.msbuildproj",
     "workspaceContains:**/AppxFragment.xml",
     "workspaceContains:**/Package.base.appxmanifest",
-    "onLanguage:xml"
+    "onLanguage:xml",
+    "onDebugResolve:msixPackaging"
   ],
   "main": "./dist/extension.js",
   "contributes": {
     "commands": [
       {
+        "command": "msixPackaging.openPropertyEditor",
+        "title": "MSIX Packaging: Open Properties Editor"
+      },
+      {
+        "command": "msixPackaging.build",
+        "title": "MSIX Packaging: Build MSIX"
+      },
+      {
+        "command": "msixPackaging.deploy",
+        "title": "MSIX Packaging: Deploy"
+      },
+      {
+        "command": "msixPackaging.registerLayout",
+        "title": "MSIX Packaging: Register Layout"
+      },
+      {
+        "command": "msixPackaging.install",
+        "title": "MSIX Packaging: Install MSIX"
+      },
+      {
+        "command": "msixPackaging.uninstall",
+        "title": "MSIX Packaging: Uninstall MSIX"
+      },
+      {
+        "command": "msixPackaging.launch",
+        "title": "MSIX Packaging: Launch Packaged App"
+      },
+      {
+        "command": "msixPackaging.bundle",
+        "title": "MSIX Packaging: Build Multi-Arch Bundle"
+      },
+      {
+        "command": "msixPackaging.clean",
+        "title": "MSIX Packaging: Clean Layout"
+      },
+      {
         "command": "msixPackaging.configureXmlSchemas",
         "title": "MSIX Packaging: Configure XML Schema Associations"
+      }
+    ],
+    "menus": {
+      "explorer/context": [
+        {
+          "command": "msixPackaging.openPropertyEditor",
+          "when": "resourceExtname == .msbuildproj",
+          "group": "msixPackaging@1"
+        },
+        {
+          "command": "msixPackaging.build",
+          "when": "resourceExtname == .msbuildproj",
+          "group": "msixPackaging@2"
+        },
+        {
+          "command": "msixPackaging.registerLayout",
+          "when": "resourceExtname == .msbuildproj",
+          "group": "msixPackaging@3"
+        },
+        {
+          "command": "msixPackaging.install",
+          "when": "resourceExtname == .msbuildproj",
+          "group": "msixPackaging@4"
+        },
+        {
+          "command": "msixPackaging.uninstall",
+          "when": "resourceExtname == .msbuildproj",
+          "group": "msixPackaging@5"
+        },
+        {
+          "command": "msixPackaging.launch",
+          "when": "resourceExtname == .msbuildproj",
+          "group": "msixPackaging@6"
+        },
+        {
+          "command": "msixPackaging.bundle",
+          "when": "resourceExtname == .msbuildproj",
+          "group": "msixPackaging@7"
+        },
+        {
+          "command": "msixPackaging.clean",
+          "when": "resourceExtname == .msbuildproj",
+          "group": "msixPackaging@8"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "msixPackaging.openPropertyEditor",
+          "when": "resourceExtname == .msbuildproj",
+          "group": "navigation"
+        }
+      ]
+    },
+    "taskDefinitions": [
+      {
+        "type": "msixPackaging",
+        "required": ["target"],
+        "properties": {
+          "target": {
+            "type": "string",
+            "enum": [
+              "Build",
+              "Deploy",
+              "RegisterMsixLayout",
+              "InstallMsix",
+              "UninstallMsix",
+              "LaunchMsix",
+              "BundleMsix",
+              "Clean"
+            ],
+            "description": "MSIX Packaging MSBuild target to invoke."
+          },
+          "project": {
+            "type": "string",
+            "description": "Path to the .msbuildproj packaging project."
+          },
+          "configuration": {
+            "type": "string",
+            "default": "Debug",
+            "description": "Build configuration (Debug or Release)."
+          },
+          "properties": {
+            "type": "object",
+            "description": "Additional MSBuild -p:Name=Value properties."
+          }
+        }
+      }
+    ],
+    "problemMatchers": [
+      {
+        "name": "msix-msbuild",
+        "owner": "msixPackaging",
+        "fileLocation": ["autoDetect", "${workspaceFolder}"],
+        "pattern": {
+          "regexp": "^\\s*([^\\r\\n(]+)\\((\\d+),(\\d+)\\):\\s+(error|warning)\\s+([A-Za-z]+\\d+):\\s+(.*?)\\s*(?:\\[.*\\])?$",
+          "file": 1,
+          "line": 2,
+          "column": 3,
+          "severity": 4,
+          "code": 5,
+          "message": 6
+        }
+      }
+    ],
+    "debuggers": [
+      {
+        "type": "msixPackaging",
+        "label": "MSIX Packaging (Deploy & Launch)",
+        "configurationAttributes": {
+          "launch": {
+            "required": ["project"],
+            "properties": {
+              "project": {
+                "type": "string",
+                "description": "Path to the MSIX .msbuildproj packaging project."
+              },
+              "configuration": {
+                "type": "string",
+                "default": "Debug",
+                "description": "MSBuild configuration (Debug or Release)."
+              },
+              "applicationId": {
+                "type": "string",
+                "description": "Optional Application/@Id override (MsixLaunchApplicationId)."
+              },
+              "deployMode": {
+                "type": "string",
+                "enum": ["layout", "msix"],
+                "default": "layout",
+                "description": "Deployment mode before launching (layout is fast; msix performs full install)."
+              },
+              "attachTarget": {
+                "type": "string",
+                "description": "Optional entry-point project or executable name to attach with coreclr after launching."
+              }
+            }
+          }
+        },
+        "configurationSnippets": [
+          {
+            "label": "MSIX Packaging: Deploy Layout & Launch",
+            "description": "Registers the MSIX layout and launches the packaged application.",
+            "body": {
+              "name": "MSIX: Deploy & Launch",
+              "type": "msixPackaging",
+              "request": "launch",
+              "project": "${workspaceFolder}/${1:MyPackage.msbuildproj}",
+              "configuration": "Debug",
+              "deployMode": "layout"
+            }
+          }
+        ]
       }
     ],
     "snippets": [
@@ -54,6 +243,12 @@
           "type": "boolean",
           "default": true,
           "description": "Automatically register bundled AppxFragment.xml, Package.base.appxmanifest, and MsixPackaging .msbuildproj XSD schemas with redhat.vscode-xml when installed."
+        },
+        "msixPackaging.defaultConfiguration": {
+          "type": "string",
+          "enum": ["Debug", "Release"],
+          "default": "Debug",
+          "description": "Default build configuration used by MSIX Packaging tasks and Explorer actions."
         }
       }
     }
