@@ -1,0 +1,125 @@
+{
+  "MSIX Packaging Project (.msbuildproj)": {
+    "prefix": "msixproj",
+    "description": "Scaffold a Shmuelie.MSBuild.MsixPackaging SDK project file.",
+    "body": [
+      "<Project Sdk=\"Shmuelie.MSBuild.MsixPackaging/${1:1.1.0}\">",
+      "  <PropertyGroup>",
+      "    <TargetFramework>${2:net10.0}</TargetFramework>",
+      "    <MsixFileName>${3:MyAppPackage}</MsixFileName>",
+      "    <MsixSigningEnabled>${4|false,true|}</MsixSigningEnabled>",
+      "    <MsixGenerateTestCertificate>${5|false,true|}</MsixGenerateTestCertificate>",
+      "  </PropertyGroup>",
+      "",
+      "  <ItemGroup>",
+      "    <ProjectReference Include=\"${6:..\\MyApp\\MyApp.csproj}\" LayoutDir=\"${7:MyApp}\" />",
+      "  </ItemGroup>",
+      "</Project>"
+    ]
+  },
+  "MSIX Base Manifest (Package.base.appxmanifest)": {
+    "prefix": "msixmanifest",
+    "description": "Scaffold a Package.base.appxmanifest template with all four MergeAppxFragments insertion markers.",
+    "body": [
+      "<?xml version=\"1.0\" encoding=\"utf-8\"?>",
+      "<Package",
+      "  xmlns=\"http://schemas.microsoft.com/appx/manifest/foundation/windows10\"",
+      "  xmlns:uap=\"http://schemas.microsoft.com/appx/manifest/uap/windows10\"",
+      "  xmlns:uap3=\"http://schemas.microsoft.com/appx/manifest/uap/windows10/3\"",
+      "  xmlns:uap5=\"http://schemas.microsoft.com/appx/manifest/uap/windows10/5\"",
+      "  xmlns:desktop=\"http://schemas.microsoft.com/appx/manifest/desktop/windows10\"",
+      "  xmlns:rescap=\"http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities\"",
+      "  IgnorableNamespaces=\"uap uap3 uap5 desktop rescap\">",
+      "",
+      "  <Identity",
+      "    Name=\"${1:Contoso.MyApp}\"",
+      "    Publisher=\"${2:CN=Contoso}\"",
+      "    Version=\"${3:1.0.0.0}\"",
+      "    ProcessorArchitecture=\"${4|x64,arm64,x86,neutral|}\" />",
+      "",
+      "  <Properties>",
+      "    <DisplayName>${5:My App Package}</DisplayName>",
+      "    <PublisherDisplayName>${6:Contoso}</PublisherDisplayName>",
+      "    <Logo>${7:Images\\StoreLogo.png}</Logo>",
+      "  </Properties>",
+      "",
+      "  <Dependencies>",
+      "    <TargetDeviceFamily Name=\"Windows.Desktop\" MinVersion=\"10.0.17763.0\" MaxVersionTested=\"10.0.26100.0\" />",
+      "    <!-- APPX_DEPENDENCIES_INSERTED_HERE -->",
+      "  </Dependencies>",
+      "",
+      "  <Resources>",
+      "    <Resource Language=\"${8|x-generate,en-us|}\" />",
+      "  </Resources>",
+      "",
+      "  <Applications>",
+      "    <!-- APPX_FRAGMENTS_INSERTED_HERE -->",
+      "  </Applications>",
+      "",
+      "  <Extensions>",
+      "    <!-- APPX_EXTENSIONS_INSERTED_HERE -->",
+      "  </Extensions>",
+      "",
+      "  <Capabilities>",
+      "    <Capability Name=\"internetClient\" />",
+      "    <rescap:Capability Name=\"runFullTrust\" />",
+      "    <!-- APPX_CAPABILITIES_INSERTED_HERE -->",
+      "  </Capabilities>",
+      "</Package>"
+    ]
+  },
+  "MSIX Plain Application Fragment (AppxFragment.xml)": {
+    "prefix": "appxfrag",
+    "description": "Scaffold a plain <Application> AppxFragment.xml entry.",
+    "body": [
+      "<Application",
+      "  Id=\"${1:MyApp}\"",
+      "  Executable=\"${2:MyApp\\MyApp.exe}\"",
+      "  EntryPoint=\"${3:Windows.FullTrustApplication}\">",
+      "  <uap3:VisualElements",
+      "    DisplayName=\"${4:My App}\"",
+      "    Description=\"${5:My packaged application}\"",
+      "    Square150x150Logo=\"${6:Images\\MyApp.Square150x150Logo.png}\"",
+      "    Square44x44Logo=\"${7:Images\\MyApp.Square44x44Logo.png}\"",
+      "    BackgroundColor=\"${8:transparent}\" />",
+      "</Application>"
+    ]
+  },
+  "MSIX Structured Multi-Section Fragment (AppxFragment.xml)": {
+    "prefix": "appxfrag-structured",
+    "description": "Scaffold a structured <AppxFragment> with Application, Capabilities, Extensions, and Dependencies.",
+    "body": [
+      "<AppxFragment>",
+      "  <Application",
+      "    Id=\"${1:MyApp}\"",
+      "    Executable=\"${2:MyApp\\MyApp.exe}\"",
+      "    EntryPoint=\"${3:Windows.FullTrustApplication}\">",
+      "    <uap3:VisualElements",
+      "      DisplayName=\"${4:My App}\"",
+      "      Description=\"${5:My packaged application}\"",
+      "      Square150x150Logo=\"${6:Images\\MyApp.Square150x150Logo.png}\"",
+      "      Square44x44Logo=\"${7:Images\\MyApp.Square44x44Logo.png}\"",
+      "      BackgroundColor=\"${8:transparent}\" />",
+      "  </Application>",
+      "",
+      "  <Capability Name=\"${9:internetClient}\" />",
+      "  <rescap:Capability Name=\"${10:runFullTrust}\" />",
+      "  $0",
+      "</AppxFragment>"
+    ]
+  },
+  "MSIX ProjectReference Item": {
+    "prefix": "msixref",
+    "description": "Add a ProjectReference with LayoutDir and optional publish metadata.",
+    "body": [
+      "<ProjectReference Include=\"${1:..\\MyApp\\MyApp.csproj}\" LayoutDir=\"${2:MyApp}\" />"
+    ]
+  },
+  "MSIX Content Item": {
+    "prefix": "msixcontent",
+    "description": "Add an MsixContent item staged into the MSIX layout.",
+    "body": [
+      "<MsixContent Include=\"${1:assets\\file.txt}\" PackagePath=\"${2:Assets\\file.txt}\" />"
+    ]
+  }
+}
