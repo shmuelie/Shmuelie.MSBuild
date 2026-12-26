@@ -1,0 +1,16 @@
+{
+  "$schema": "http://json.schemastore.org/ide.host",
+  "order": 110,
+  "symbolInfo": [
+    {
+      "id": "publisher",
+      "name": { "text": "Package Publisher (X.500 DN)" },
+      "isVisible": true
+    },
+    {
+      "id": "publisher-display-name",
+      "name": { "text": "Publisher Display Name" },
+      "isVisible": true
+    }
+  ]
+}

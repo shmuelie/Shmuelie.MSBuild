@@ -1,0 +1,26 @@
+{
+  "$schema": "http://json.schemastore.org/ide.host",
+  "order": 100,
+  "symbolInfo": [
+    {
+      "id": "sdk-version",
+      "name": { "text": "MSIX Packaging SDK Version" },
+      "isVisible": true
+    },
+    {
+      "id": "framework",
+      "name": { "text": "Target Framework" },
+      "isVisible": true
+    },
+    {
+      "id": "publisher",
+      "name": { "text": "Package Publisher (X.500 DN)" },
+      "isVisible": true
+    },
+    {
+      "id": "publisher-display-name",
+      "name": { "text": "Publisher Display Name" },
+      "isVisible": true
+    }
+  ]
+}

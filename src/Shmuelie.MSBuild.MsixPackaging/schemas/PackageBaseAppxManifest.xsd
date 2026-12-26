@@ -1,0 +1,220 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright (c) Shmueli Englard. All rights reserved.
+  Licensed under the MIT license.
+
+  XML Schema for Shmuelie.MSBuild.MsixPackaging Package.base.appxmanifest template files.
+  Aligned with the Windows 10/11 Appx foundation manifest namespace while permitting
+  empty marker-populated sections, MsixManifestToken placeholders, and Language="x-generate".
+-->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           targetNamespace="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+           xmlns:tns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+           elementFormDefault="qualified"
+           attributeFormDefault="unqualified">
+
+  <xs:annotation>
+    <xs:documentation>
+      Template-aware schema for Package.base.appxmanifest in Shmuelie.MSBuild.MsixPackaging.
+      Supports the four MergeAppxFragments insertion markers (APPX_FRAGMENTS_INSERTED_HERE,
+      APPX_CAPABILITIES_INSERTED_HERE, APPX_EXTENSIONS_INSERTED_HERE, APPX_DEPENDENCIES_INSERTED_HERE),
+      MsixManifestToken $(Name)/$Name$ placeholders, and Resource/@Language="x-generate".
+    </xs:documentation>
+  </xs:annotation>
+
+  <xs:simpleType name="FourPartVersionOrTokenType">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="(\d{1,5}\.\d{1,5}\.\d{1,5}\.\d{1,5})|(\$\([^)]+\))|(\$[^$]+\$)" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="ProcessorArchitectureOrTokenType">
+    <xs:union>
+      <xs:simpleType>
+        <xs:restriction base="xs:string">
+          <xs:enumeration value="x86" />
+          <xs:enumeration value="x64" />
+          <xs:enumeration value="arm" />
+          <xs:enumeration value="arm64" />
+          <xs:enumeration value="neutral" />
+        </xs:restriction>
+      </xs:simpleType>
+      <xs:simpleType>
+        <xs:restriction base="xs:string">
+          <xs:pattern value="(\$\([^)]+\))|(\$[^$]+\$)" />
+        </xs:restriction>
+      </xs:simpleType>
+    </xs:union>
+  </xs:simpleType>
+
+  <xs:complexType name="GenericElementType" mixed="true">
+    <xs:sequence minOccurs="0" maxOccurs="unbounded">
+      <xs:any processContents="lax" />
+    </xs:sequence>
+    <xs:anyAttribute processContents="lax" />
+  </xs:complexType>
+
+  <xs:element name="Package">
+    <xs:annotation>
+      <xs:documentation>Root element of an MSIX base manifest template (Package.base.appxmanifest).</xs:documentation>
+    </xs:annotation>
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="Identity">
+          <xs:annotation>
+            <xs:documentation>Package identity metadata. Version and ProcessorArchitecture may be overridden via MsixPackageVersion, MsixAutoDeriveVersion, and MsixTargetArchitecture.</xs:documentation>
+          </xs:annotation>
+          <xs:complexType>
+            <xs:attribute name="Name" type="xs:string" use="required" />
+            <xs:attribute name="Publisher" type="xs:string" use="required" />
+            <xs:attribute name="Version" type="tns:FourPartVersionOrTokenType" use="required" />
+            <xs:attribute name="ProcessorArchitecture" type="tns:ProcessorArchitectureOrTokenType" use="optional" />
+            <xs:attribute name="ResourceId" type="xs:string" use="optional" />
+            <xs:anyAttribute processContents="lax" />
+          </xs:complexType>
+        </xs:element>
+
+        <xs:element name="Properties">
+          <xs:annotation>
+            <xs:documentation>Package display metadata and optional sparse-package properties (such as uap10:AllowExternalContent).</xs:documentation>
+          </xs:annotation>
+          <xs:complexType>
+            <xs:choice minOccurs="0" maxOccurs="unbounded">
+              <xs:element name="DisplayName" type="xs:string" />
+              <xs:element name="PublisherDisplayName" type="xs:string" />
+              <xs:element name="Logo" type="xs:string" />
+              <xs:element name="Description" type="xs:string" />
+              <xs:element name="Framework" type="xs:boolean" />
+              <xs:element name="ResourcePackage" type="xs:boolean" />
+              <xs:any namespace="##other" processContents="lax" />
+            </xs:choice>
+            <xs:anyAttribute processContents="lax" />
+          </xs:complexType>
+        </xs:element>
+
+        <xs:element name="Dependencies" minOccurs="0">
+          <xs:annotation>
+            <xs:documentation>Target OS device families and MSIX framework package dependencies. May include &lt;!-- APPX_DEPENDENCIES_INSERTED_HERE --&gt;.</xs:documentation>
+          </xs:annotation>
+          <xs:complexType>
+            <xs:choice minOccurs="0" maxOccurs="unbounded">
+              <xs:element name="TargetDeviceFamily">
+                <xs:complexType>
+                  <xs:attribute name="Name" type="xs:string" use="required" />
+                  <xs:attribute name="MinVersion" type="tns:FourPartVersionOrTokenType" use="required" />
+                  <xs:attribute name="MaxVersionTested" type="tns:FourPartVersionOrTokenType" use="required" />
+                  <xs:anyAttribute processContents="lax" />
+                </xs:complexType>
+              </xs:element>
+              <xs:element name="PackageDependency">
+                <xs:complexType>
+                  <xs:attribute name="Name" type="xs:string" use="required" />
+                  <xs:attribute name="MinVersion" type="tns:FourPartVersionOrTokenType" use="required" />
+                  <xs:attribute name="Publisher" type="xs:string" use="required" />
+                  <xs:anyAttribute processContents="lax" />
+                </xs:complexType>
+              </xs:element>
+              <xs:any namespace="##other" processContents="lax" />
+            </xs:choice>
+            <xs:anyAttribute processContents="lax" />
+          </xs:complexType>
+        </xs:element>
+
+        <xs:element name="Resources" minOccurs="0">
+          <xs:annotation>
+            <xs:documentation>Supported package languages and scale qualifiers. Supports Language="x-generate" expanded by ExpandAppxResources.</xs:documentation>
+          </xs:annotation>
+          <xs:complexType>
+            <xs:choice minOccurs="0" maxOccurs="unbounded">
+              <xs:element name="Resource">
+                <xs:complexType>
+                  <xs:attribute name="Language" type="xs:string" use="optional" />
+                  <xs:anyAttribute processContents="lax" />
+                </xs:complexType>
+              </xs:element>
+              <xs:any namespace="##other" processContents="lax" />
+            </xs:choice>
+            <xs:anyAttribute processContents="lax" />
+          </xs:complexType>
+        </xs:element>
+
+        <xs:element name="Applications" minOccurs="0">
+          <xs:annotation>
+            <xs:documentation>Packaged applications. Place &lt;!-- APPX_FRAGMENTS_INSERTED_HERE --&gt; inside this element to merge per-project AppxFragment.xml entries.</xs:documentation>
+          </xs:annotation>
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="Application" minOccurs="0" maxOccurs="unbounded">
+                <xs:complexType>
+                  <xs:choice minOccurs="0" maxOccurs="unbounded">
+                    <xs:element name="VisualElements" type="tns:GenericElementType" />
+                    <xs:element name="Extensions">
+                      <xs:complexType>
+                        <xs:choice minOccurs="0" maxOccurs="unbounded">
+                          <xs:element name="Extension" type="tns:GenericElementType" />
+                          <xs:any namespace="##other" processContents="lax" />
+                        </xs:choice>
+                        <xs:anyAttribute processContents="lax" />
+                      </xs:complexType>
+                    </xs:element>
+                    <xs:any namespace="##other" processContents="lax" />
+                  </xs:choice>
+                  <xs:attribute name="Id" type="xs:string" use="required" />
+                  <xs:attribute name="Executable" type="xs:string" use="required" />
+                  <xs:attribute name="EntryPoint" type="xs:string" use="required" />
+                  <xs:anyAttribute processContents="lax" />
+                </xs:complexType>
+              </xs:element>
+            </xs:sequence>
+            <xs:anyAttribute processContents="lax" />
+          </xs:complexType>
+        </xs:element>
+
+        <xs:element name="Extensions" minOccurs="0">
+          <xs:annotation>
+            <xs:documentation>Package-level extensions (such as WinRT InProcessServer/OutOfProcessServer). May include &lt;!-- APPX_EXTENSIONS_INSERTED_HERE --&gt;.</xs:documentation>
+          </xs:annotation>
+          <xs:complexType>
+            <xs:choice minOccurs="0" maxOccurs="unbounded">
+              <xs:element name="Extension" type="tns:GenericElementType" />
+              <xs:any namespace="##other" processContents="lax" />
+            </xs:choice>
+            <xs:anyAttribute processContents="lax" />
+          </xs:complexType>
+        </xs:element>
+
+        <xs:element name="Capabilities" minOccurs="0">
+          <xs:annotation>
+            <xs:documentation>Package capabilities and device capabilities. May include &lt;!-- APPX_CAPABILITIES_INSERTED_HERE --&gt;.</xs:documentation>
+          </xs:annotation>
+          <xs:complexType>
+            <xs:choice minOccurs="0" maxOccurs="unbounded">
+              <xs:element name="Capability">
+                <xs:complexType>
+                  <xs:attribute name="Name" type="xs:string" use="required" />
+                  <xs:anyAttribute processContents="lax" />
+                </xs:complexType>
+              </xs:element>
+              <xs:element name="DeviceCapability">
+                <xs:complexType>
+                  <xs:sequence minOccurs="0" maxOccurs="unbounded">
+                    <xs:any processContents="lax" />
+                  </xs:sequence>
+                  <xs:attribute name="Name" type="xs:string" use="required" />
+                  <xs:anyAttribute processContents="lax" />
+                </xs:complexType>
+              </xs:element>
+              <xs:any namespace="##other" processContents="lax" />
+            </xs:choice>
+            <xs:anyAttribute processContents="lax" />
+          </xs:complexType>
+        </xs:element>
+
+        <xs:any namespace="##other" minOccurs="0" maxOccurs="unbounded" processContents="lax" />
+      </xs:sequence>
+      <xs:attribute name="IgnorableNamespaces" type="xs:string" use="optional" />
+      <xs:anyAttribute processContents="lax" />
+    </xs:complexType>
+  </xs:element>
+
+</xs:schema>

@@ -2,7 +2,9 @@
 // Licensed under the MIT license.
 
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Xml;
+using System.Xml.Linq;
 using Microsoft.Build.Framework;
 using MSBuildTask = Microsoft.Build.Utilities.Task;
 
@@ -83,6 +85,12 @@ public sealed class MergeAppxFragments : MSBuildTask
     public string? StoreAssociationPath { get; set; }
 
     /// <summary>
+    /// Gets or sets an optional file path where a line-range and application-anchor source map is written
+    /// so <see cref="ValidateAppxManifest"/> can report diagnostics against source fragment and base manifest files.
+    /// </summary>
+    public string? SourceMapPath { get; set; }
+
+    /// <summary>
     /// Gets the resolved four-part package version stamped into the manifest, if any.
     /// </summary>
     [Output]
@@ -108,6 +116,10 @@ public sealed class MergeAppxFragments : MSBuildTask
         StringBuilder capabilityFragments = new StringBuilder();
         StringBuilder extensionFragments = new StringBuilder();
         StringBuilder dependencyFragments = new StringBuilder();
+        List<FragmentChunk> applicationChunks = [];
+        List<FragmentChunk> capabilityChunks = [];
+        List<FragmentChunk> extensionChunks = [];
+        List<FragmentChunk> dependencyChunks = [];
         int fragmentCount = 0;
 
         if (FragmentPaths is { Length: > 0 })
@@ -128,16 +140,30 @@ public sealed class MergeAppxFragments : MSBuildTask
                     continue;
                 }
 
-                string content = File.ReadAllText(fragmentPath).Trim();
+                string rawContent = File.ReadAllText(fragmentPath);
+                int leadingLines = CountLeadingNewlinesBeforeTrim(rawContent);
+                string content = rawContent.Trim();
                 Log.LogMessage(MessageImportance.High, "  Merging fragment: {0}", fragmentPath);
 
                 if (IsStructuredFragment(content))
                 {
-                    ParseStructuredFragment(content, fragmentPath, applicationFragments, capabilityFragments, extensionFragments, dependencyFragments);
+                    ParseStructuredFragment(
+                        content,
+                        fragmentPath,
+                        leadingLines + 1,
+                        applicationFragments,
+                        capabilityFragments,
+                        extensionFragments,
+                        dependencyFragments,
+                        applicationChunks,
+                        capabilityChunks,
+                        extensionChunks,
+                        dependencyChunks);
                 }
                 else
                 {
                     AppendIndented(applicationFragments, content);
+                    applicationChunks.Add(new FragmentChunk(content, fragmentPath, leadingLines + 1, ExtractApplicationId(content)));
                 }
 
                 fragmentCount++;
@@ -201,6 +227,20 @@ public sealed class MergeAppxFragments : MSBuildTask
         }
 
         File.WriteAllText(OutputPath, merged);
+
+        if (!string.IsNullOrWhiteSpace(SourceMapPath))
+        {
+            ManifestSourceMap sourceMap = BuildSourceMap(
+                baseContent,
+                BaseManifestPath,
+                Marker,
+                applicationChunks,
+                capabilityChunks,
+                extensionChunks,
+                dependencyChunks);
+            sourceMap.Save(SourceMapPath!);
+        }
+
         Log.LogMessage(MessageImportance.High, "Generated manifest with {0} fragment(s): {1}", fragmentCount, OutputPath);
 
         return true;
@@ -456,36 +496,200 @@ public sealed class MergeAppxFragments : MSBuildTask
         return $"{prefix}.{revision}";
     }
 
+    private readonly struct FragmentChunk
+    {
+        public FragmentChunk(string content, string sourcePath, int sourceStartLine, string? applicationId)
+        {
+            Content = content;
+            SourcePath = sourcePath;
+            SourceStartLine = sourceStartLine;
+            ApplicationId = applicationId;
+        }
+
+        public string Content { get; }
+
+        public string SourcePath { get; }
+
+        public int SourceStartLine { get; }
+
+        public string? ApplicationId { get; }
+    }
+
+    private static readonly Regex ApplicationIdPattern = new Regex(
+        @"<Application\b[^>]*\bId\s*=\s*""([^""]+)""",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant);
+
+    private static string? ExtractApplicationId(string content)
+    {
+        Match match = ApplicationIdPattern.Match(content);
+        return match.Success ? match.Groups[1].Value : null;
+    }
+
+    private static int CountLeadingNewlinesBeforeTrim(string rawContent)
+    {
+        int newlines = 0;
+        for (int i = 0; i < rawContent.Length; i++)
+        {
+            char c = rawContent[i];
+            if (!char.IsWhiteSpace(c))
+            {
+                break;
+            }
+
+            if (c == '\n')
+            {
+                newlines++;
+            }
+        }
+
+        return newlines;
+    }
+
+    private static int CountLines(string text)
+    {
+        int count = 1;
+        for (int i = 0; i < text.Length; i++)
+        {
+            if (text[i] == '\n')
+            {
+                count++;
+            }
+        }
+
+        return count;
+    }
+
+    private static ManifestSourceMap BuildSourceMap(
+        string baseContent,
+        string baseManifestPath,
+        string primaryMarker,
+        List<FragmentChunk> applicationChunks,
+        List<FragmentChunk> capabilityChunks,
+        List<FragmentChunk> extensionChunks,
+        List<FragmentChunk> dependencyChunks)
+    {
+        ManifestSourceMap map = new ManifestSourceMap();
+        string fullBasePath = Path.GetFullPath(baseManifestPath);
+
+        foreach (FragmentChunk chunk in applicationChunks)
+        {
+            if (!string.IsNullOrEmpty(chunk.ApplicationId))
+            {
+                map.AddApplicationAnchor(chunk.ApplicationId!, chunk.SourceStartLine, Path.GetFullPath(chunk.SourcePath));
+            }
+        }
+
+        string[] baseLines = baseContent.Split('\n');
+        int currentMergedLine = 1;
+
+        for (int i = 0; i < baseLines.Length; i++)
+        {
+            int baseLineNumber = i + 1;
+            string line = baseLines[i];
+            List<FragmentChunk>? matchedChunks = null;
+
+            if (!string.IsNullOrEmpty(primaryMarker) && line.Contains(primaryMarker))
+            {
+                matchedChunks = applicationChunks;
+            }
+            else if (line.Contains(CapabilitiesMarker))
+            {
+                matchedChunks = capabilityChunks;
+            }
+            else if (line.Contains(ExtensionsMarker))
+            {
+                matchedChunks = extensionChunks;
+            }
+            else if (line.Contains(DependenciesMarker))
+            {
+                matchedChunks = dependencyChunks;
+            }
+
+            if (matchedChunks is null)
+            {
+                map.AddLineRange(currentMergedLine, currentMergedLine, baseLineNumber, fullBasePath);
+                currentMergedLine++;
+                continue;
+            }
+
+            if (matchedChunks.Count == 0)
+            {
+                map.AddLineRange(currentMergedLine, currentMergedLine, baseLineNumber, fullBasePath);
+                currentMergedLine++;
+                continue;
+            }
+
+            // AppendIndented emits a leading newline, indented content lines, and a trailing newline per chunk.
+            int lineCursor = currentMergedLine;
+            foreach (FragmentChunk chunk in matchedChunks)
+            {
+                lineCursor++;
+                int chunkLineCount = CountLines(chunk.Content);
+                string fullSourcePath = Path.GetFullPath(chunk.SourcePath);
+                map.AddLineRange(lineCursor, lineCursor + chunkLineCount - 1, chunk.SourceStartLine, fullSourcePath);
+                lineCursor += chunkLineCount;
+            }
+
+            currentMergedLine = lineCursor + 1;
+        }
+
+        return map;
+    }
+
     private void ParseStructuredFragment(
         string content,
         string fragmentPath,
+        int contentStartLine,
         StringBuilder applications,
         StringBuilder capabilities,
         StringBuilder extensions,
-        StringBuilder dependencies)
+        StringBuilder dependencies,
+        List<FragmentChunk> applicationChunks,
+        List<FragmentChunk> capabilityChunks,
+        List<FragmentChunk> extensionChunks,
+        List<FragmentChunk> dependencyChunks)
     {
+        string wrapped = "<_Root xmlns=\"http://schemas.microsoft.com/appx/manifest/foundation/windows10\" " +
+            "xmlns:uap=\"http://schemas.microsoft.com/appx/manifest/uap/windows10\" " +
+            "xmlns:uap3=\"http://schemas.microsoft.com/appx/manifest/uap/windows10/3\" " +
+            "xmlns:uap5=\"http://schemas.microsoft.com/appx/manifest/uap/windows10/5\" " +
+            "xmlns:desktop=\"http://schemas.microsoft.com/appx/manifest/desktop/windows10\" " +
+            "xmlns:desktop6=\"http://schemas.microsoft.com/appx/manifest/desktop/windows10/6\" " +
+            "xmlns:rescap=\"http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities\">" +
+            content + "</_Root>";
+
         XmlDocument doc;
+        List<int> childSourceLines = [];
         try
         {
-            string wrapped = "<_Root xmlns=\"http://schemas.microsoft.com/appx/manifest/foundation/windows10\" " +
-                "xmlns:uap=\"http://schemas.microsoft.com/appx/manifest/uap/windows10\" " +
-                "xmlns:uap3=\"http://schemas.microsoft.com/appx/manifest/uap/windows10/3\" " +
-                "xmlns:uap5=\"http://schemas.microsoft.com/appx/manifest/uap/windows10/5\" " +
-                "xmlns:desktop=\"http://schemas.microsoft.com/appx/manifest/desktop/windows10\" " +
-                "xmlns:desktop6=\"http://schemas.microsoft.com/appx/manifest/desktop/windows10/6\" " +
-                "xmlns:rescap=\"http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities\">" +
-                content + "</_Root>";
-
             XmlReaderSettings settings = new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit };
-            using StringReader stringReader = new StringReader(wrapped);
-            using XmlReader xmlReader = XmlReader.Create(stringReader, settings);
-            doc = new XmlDocument { XmlResolver = null };
-            doc.Load(xmlReader);
+            using (StringReader stringReader = new StringReader(wrapped))
+            using (XmlReader xmlReader = XmlReader.Create(stringReader, settings))
+            {
+                doc = new XmlDocument { XmlResolver = null };
+                doc.Load(xmlReader);
+            }
+
+            using (StringReader lineStringReader = new StringReader(wrapped))
+            using (XmlReader lineReader = XmlReader.Create(lineStringReader, settings))
+            {
+                XDocument xdoc = XDocument.Load(lineReader, LoadOptions.SetLineInfo);
+                XElement? xFragment = xdoc.Root?.Elements().FirstOrDefault();
+                if (xFragment is not null)
+                {
+                    foreach (XElement xChild in xFragment.Elements())
+                    {
+                        int relLine = xChild is IXmlLineInfo info && info.HasLineInfo() ? info.LineNumber : 1;
+                        childSourceLines.Add(contentStartLine + relLine - 1);
+                    }
+                }
+            }
         }
         catch (XmlException ex)
         {
             Log.LogWarning("Fragment '{0}' is not valid XML, treating as plain Application entry: {1}", fragmentPath, ex.Message);
             AppendIndented(applications, content);
+            applicationChunks.Add(new FragmentChunk(content, fragmentPath, contentStartLine, ExtractApplicationId(content)));
             return;
         }
 
@@ -495,6 +699,7 @@ public sealed class MergeAppxFragments : MSBuildTask
             return;
         }
 
+        int elementIndex = 0;
         foreach (XmlNode child in fragment.ChildNodes)
         {
             if (child.NodeType != XmlNodeType.Element)
@@ -502,16 +707,21 @@ public sealed class MergeAppxFragments : MSBuildTask
                 continue;
             }
 
+            int childLine = elementIndex < childSourceLines.Count ? childSourceLines[elementIndex] : contentStartLine;
+            elementIndex++;
+
             string outerXml = child.OuterXml;
             switch (child.LocalName)
             {
                 case "Application":
                     AppendIndented(applications, outerXml);
+                    applicationChunks.Add(new FragmentChunk(outerXml, fragmentPath, childLine, child.Attributes?["Id"]?.Value));
                     break;
                 case "Capability":
                 case "rescap:Capability":
                 case "DeviceCapability":
                     AppendIndented(capabilities, outerXml);
+                    capabilityChunks.Add(new FragmentChunk(outerXml, fragmentPath, childLine, null));
                     break;
                 case "Extension":
                 case "uap:Extension":
@@ -519,13 +729,16 @@ public sealed class MergeAppxFragments : MSBuildTask
                 case "uap5:Extension":
                 case "desktop:Extension":
                     AppendIndented(extensions, outerXml);
+                    extensionChunks.Add(new FragmentChunk(outerXml, fragmentPath, childLine, null));
                     break;
                 case "TargetDeviceFamily":
                 case "PackageDependency":
                     AppendIndented(dependencies, outerXml);
+                    dependencyChunks.Add(new FragmentChunk(outerXml, fragmentPath, childLine, null));
                     break;
                 default:
                     AppendIndented(applications, outerXml);
+                    applicationChunks.Add(new FragmentChunk(outerXml, fragmentPath, childLine, null));
                     break;
             }
         }

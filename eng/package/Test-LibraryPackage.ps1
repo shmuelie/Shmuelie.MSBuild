@@ -159,18 +159,38 @@ function Assert-CommonMetadata {
     return $metadata
 }
 
-if ($policy.kind -notin @('msbuildTask', 'msbuildSdk')) {
+if ($policy.kind -notin @('msbuildTask', 'msbuildSdk', 'template')) {
     throw "Unsupported package kind '$($policy.kind)'."
 }
 
 $symbols = @(Get-ChildItem -LiteralPath $ArtifactDirectory -File | Where-Object Name -CEQ "$PackageId.$ExpectedVersion.snupkg")
 if ($symbols.Count -ne 0) {
-    throw "MSBuild package '$PackageId' must not emit a .snupkg archive."
+    throw "Package '$PackageId' must not emit a .snupkg archive."
 }
 
 $package = [IO.Compression.ZipFile]::OpenRead($packages[0].FullName)
 try {
     $metadata = Assert-CommonMetadata $package $policy $ExpectedVersion $Commit
+
+    if ($policy.kind -ceq 'template') {
+        $templateTypes = @($metadata.SelectNodes("*[local-name()='packageTypes']/*[local-name()='packageType'][@name='Template']"))
+        if ($templateTypes.Count -ne 1) {
+            throw "Expected <packageType name='Template' /> for '$PackageId'."
+        }
+
+        if ($null -ne $policy.PSObject.Properties['requiredTemplateAssets']) {
+            foreach ($asset in @($policy.requiredTemplateAssets)) {
+                $entry = $package.GetEntry($asset)
+                if ($null -eq $entry -or $entry.Length -eq 0) {
+                    throw "Expected template asset '$asset' in '$PackageId'."
+                }
+            }
+        }
+
+        Write-Host "Template package inspection passed: $PackageId $ExpectedVersion (template)."
+        return
+    }
+
     $devDep = Get-RequiredMetadata $metadata 'developmentDependency'
     if ($devDep -cne 'true') {
         throw "Expected developmentDependency=true for '$PackageId'."

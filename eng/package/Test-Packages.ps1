@@ -15,6 +15,8 @@ $runId = [guid]::NewGuid().ToString('N')
 $tasksCache = Join-Path $root 'artifacts' 'consumer-tasks-cache' $runId
 $msixCache = Join-Path $root 'artifacts' 'consumer-msix-cache' $runId
 $msixWorkDir = Join-Path $root 'artifacts' 'consumer-msix-work' $runId
+$templateHiveDir = Join-Path $root 'artifacts' 'consumer-templates-hive' $runId
+$templateWorkDir = Join-Path $root 'artifacts' 'consumer-templates-work' $runId
 
 Push-Location $root
 try {
@@ -234,10 +236,47 @@ try {
         }
     }
     Write-Host 'MSIX SDK consumer smoke test passed (Shmuelie.MSBuild.MsixPackaging + incremental + clean).'
+
+    # 3. Isolated dotnet new template pack smoke test for Shmuelie.MSBuild.MsixPackaging.Templates
+    $templatesNupkg = Join-Path $artifacts "Shmuelie.MSBuild.MsixPackaging.Templates.$Version.nupkg"
+    New-Item -ItemType Directory -Force -Path $templateHiveDir, $templateWorkDir | Out-Null
+
+    & dotnet new install $templatesNupkg --debug:custom-hive $templateHiveDir
+    if ($LASTEXITCODE -ne 0) { throw 'Failed to install Shmuelie.MSBuild.MsixPackaging.Templates into isolated hive.' }
+
+    $pkgOutDir = Join-Path $templateWorkDir 'DemoPkg'
+    & dotnet new msixpkg -n DemoPkg --publisher 'CN=SmokeTest' -o $pkgOutDir --debug:custom-hive $templateHiveDir
+    if ($LASTEXITCODE -ne 0) { throw 'Failed to instantiate msixpkg template.' }
+
+    $fragDir = Join-Path $templateWorkDir 'FragPlain'
+    & dotnet new appxfragment --app-id DemoApp --executable 'DemoApp\DemoApp.exe' -o $fragDir --debug:custom-hive $templateHiveDir
+    if ($LASTEXITCODE -ne 0) { throw 'Failed to instantiate plain appxfragment template.' }
+
+    $fragStructDir = Join-Path $templateWorkDir 'FragStructured'
+    & dotnet new appxfragment --app-id DemoApp --executable 'DemoApp\DemoApp.exe' --structured -o $fragStructDir --debug:custom-hive $templateHiveDir
+    if ($LASTEXITCODE -ne 0) { throw 'Failed to instantiate structured appxfragment template.' }
+
+    foreach ($expectedFile in @(
+        (Join-Path $pkgOutDir 'DemoPkg.msbuildproj'),
+        (Join-Path $pkgOutDir 'Package.base.appxmanifest'),
+        (Join-Path $fragDir 'AppxFragment.xml'),
+        (Join-Path $fragStructDir 'AppxFragment.xml')
+    )) {
+        if (-not (Test-Path -LiteralPath $expectedFile)) {
+            throw "Template smoke test did not produce expected file '$expectedFile'."
+        }
+    }
+
+    $structuredText = Get-Content -LiteralPath (Join-Path $fragStructDir 'AppxFragment.xml') -Raw
+    if ($structuredText -notmatch '<AppxFragment>' -or $structuredText -notmatch 'Id="DemoApp"') {
+        throw 'Structured appxfragment template output did not contain expected <AppxFragment> wrapper and AppId.'
+    }
+
+    Write-Host 'Template pack smoke test passed (Shmuelie.MSBuild.MsixPackaging.Templates).'
     Write-Host 'All package inspections and isolated consumer smoke tests passed.'
 } finally {
     Pop-Location
-    foreach ($cleanupDir in @($tasksCache, $msixCache, $msixWorkDir)) {
+    foreach ($cleanupDir in @($tasksCache, $msixCache, $msixWorkDir, $templateHiveDir, $templateWorkDir)) {
         if (Test-Path -LiteralPath $cleanupDir) {
             Remove-Item -LiteralPath $cleanupDir -Recurse -Force -ErrorAction SilentlyContinue
         }

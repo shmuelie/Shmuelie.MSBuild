@@ -1,0 +1,17 @@
+<!--#if (structured)
+<AppxFragment>
+#endif-->
+<Application
+  Id="MyAppId"
+  Executable="MyAppExePath"
+  EntryPoint="Windows.FullTrustApplication">
+  <uap3:VisualElements
+    DisplayName="MyAppDisplayName"
+    Description="MyAppDisplayName"
+    Square150x150Logo="Images\MyAppId.Square150x150Logo.png"
+    Square44x44Logo="Images\MyAppId.Square44x44Logo.png"
+    BackgroundColor="transparent" />
+</Application>
+<!--#if (structured)
+</AppxFragment>
+#endif-->

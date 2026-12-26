@@ -1,0 +1,47 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "Shmueli Englard",
+  "classifications": [
+    "Windows",
+    "MSIX",
+    "Packaging"
+  ],
+  "identity": "Shmuelie.MSBuild.MsixPackaging.AppxFragment",
+  "name": "MSIX Application Fragment (AppxFragment.xml)",
+  "shortName": "appxfragment",
+  "description": "Creates a per-project AppxFragment.xml merged into Package.base.appxmanifest by Shmuelie.MSBuild.MsixPackaging.",
+  "sourceName": "MyApp",
+  "tags": {
+    "language": "C#",
+    "type": "item"
+  },
+  "symbols": {
+    "app-id": {
+      "type": "parameter",
+      "datatype": "string",
+      "defaultValue": "MyApp",
+      "replaces": "MyAppId",
+      "description": "Unique Application/@Id within the MSIX package."
+    },
+    "executable": {
+      "type": "parameter",
+      "datatype": "string",
+      "defaultValue": "MyApp\\MyApp.exe",
+      "replaces": "MyAppExePath",
+      "description": "Relative executable path inside the MSIX layout."
+    },
+    "display-name": {
+      "type": "parameter",
+      "datatype": "string",
+      "defaultValue": "My App",
+      "replaces": "MyAppDisplayName",
+      "description": "Application display name shown in the Windows Start Menu."
+    },
+    "structured": {
+      "type": "parameter",
+      "datatype": "bool",
+      "defaultValue": "false",
+      "description": "Wrap the fragment in <AppxFragment> so capabilities, extensions, and dependencies can be declared alongside <Application>."
+    }
+  }
+}

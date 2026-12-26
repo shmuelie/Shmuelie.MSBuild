@@ -37,7 +37,34 @@
       "Sdk/Sdk.props",
       "Sdk/Sdk.targets",
       "Sdk/Shmuelie.MSBuild.MsixPackaging.PropertyPage.xaml",
-      "Sdk/New-MsixTestCertificate.ps1"
+      "Sdk/New-MsixTestCertificate.ps1",
+      "schemas/AppxFragment.xsd",
+      "schemas/PackageBaseAppxManifest.xsd",
+      "schemas/MsixPackaging.Project.xsd",
+      "schemas/MsixPackaging.MSBuild.xsd",
+      "schemas/catalog.xml",
+      "schemas/msix-metadata.json",
+      "schemas/snippets/msix-packaging.json"
+    ]
+  },
+  {
+    "packageId": "Shmuelie.MSBuild.MsixPackaging.Templates",
+    "kind": "template",
+    "repository": "shmuelie/Shmuelie.MSBuild",
+    "authors": "Shmueli Englard",
+    "license": { "type": "expression", "value": "MIT" },
+    "icon": "icon.png",
+    "requiredTemplateAssets": [
+      "content/templates/msixpkg/.template.config/template.json",
+      "content/templates/msixpkg/.template.config/ide.host.json",
+      "content/templates/msixpkg/MyMsixPackage.msbuildproj",
+      "content/templates/msixpkg/Package.base.appxmanifest",
+      "content/templates/msixmanifest/.template.config/template.json",
+      "content/templates/msixmanifest/.template.config/ide.host.json",
+      "content/templates/msixmanifest/Package.base.appxmanifest",
+      "content/templates/appxfragment/.template.config/template.json",
+      "content/templates/appxfragment/.template.config/ide.host.json",
+      "content/templates/appxfragment/AppxFragment.xml"
     ]
   }
 ]
