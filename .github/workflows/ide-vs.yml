@@ -1,0 +1,54 @@
+name: IDE — Visual Studio
+
+on:
+  pull_request:
+    paths:
+      - 'ide/vs/**'
+      - 'src/Shmuelie.MSBuild.MsixPackaging/schemas/**'
+      - 'src/Shmuelie.MSBuild.MsixPackaging.Templates/**'
+      - '.github/workflows/ide-vs.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'ide/vs/**'
+      - 'src/Shmuelie.MSBuild.MsixPackaging/schemas/**'
+      - 'src/Shmuelie.MSBuild.MsixPackaging.Templates/**'
+      - '.github/workflows/ide-vs.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ide-vs-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      - name: Pack template package
+        run: dotnet pack src/Shmuelie.MSBuild.MsixPackaging.Templates/Shmuelie.MSBuild.MsixPackaging.Templates.csproj --configuration Release
+
+      - name: Build VSIX
+        shell: pwsh
+        run: ./ide/vs/Build-Vsix.ps1 -Configuration Release
+
+      - name: Verify VSIX
+        shell: pwsh
+        run: |
+          $vsix = Get-ChildItem ./ide/vs/artifacts/*.vsix | Select-Object -First 1
+          ./ide/vs/Test-Vsix.ps1 -VsixPath $vsix.FullName
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: visual-studio-vsix
+          path: ide/vs/artifacts/*.vsix
+          if-no-files-found: error
