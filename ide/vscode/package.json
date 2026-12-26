@@ -1,0 +1,76 @@
+{
+  "name": "shmuelie-msix-packaging",
+  "displayName": "Shmuelie.MSBuild MSIX Packaging",
+  "description": "IntelliSense, XSD schemas, snippets, and tooling for Shmuelie.MSBuild.MsixPackaging projects and AppxFragment.xml manifests.",
+  "version": "1.1.0",
+  "publisher": "shmuelie",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/shmuelie/Shmuelie.MSBuild.git"
+  },
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Snippets",
+    "Linters",
+    "Other"
+  ],
+  "keywords": [
+    "msix",
+    "msbuild",
+    "appxmanifest",
+    "appxfragment",
+    "windows",
+    "packaging",
+    "dotnet"
+  ],
+  "activationEvents": [
+    "workspaceContains:**/*.msbuildproj",
+    "workspaceContains:**/AppxFragment.xml",
+    "workspaceContains:**/Package.base.appxmanifest",
+    "onLanguage:xml"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "msixPackaging.configureXmlSchemas",
+        "title": "MSIX Packaging: Configure XML Schema Associations"
+      }
+    ],
+    "snippets": [
+      {
+        "language": "xml",
+        "path": "./snippets/msix-packaging.json"
+      }
+    ],
+    "configuration": {
+      "title": "MSIX Packaging SDK",
+      "properties": {
+        "msixPackaging.autoConfigureXmlExtension": {
+          "type": "boolean",
+          "default": true,
+          "description": "Automatically register bundled AppxFragment.xml, Package.base.appxmanifest, and MsixPackaging .msbuildproj XSD schemas with redhat.vscode-xml when installed."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "sync-schemas": "node scripts/sync-schemas.mjs",
+    "typecheck": "tsc --noEmit",
+    "build": "npm run sync-schemas && esbuild src/extension.ts --bundle --platform=node --format=cjs --external:vscode --sourcemap --outfile=dist/extension.js",
+    "build:test": "tsc -p tsconfig.test.json",
+    "test": "npm run sync-schemas && npm run build:test && node --test dist-test/test/*.test.js",
+    "package": "npm run build && vsce package --no-dependencies"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/vscode": "^1.90.0",
+    "@vscode/vsce": "^3.3.2",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.8.2"
+  }
+}
