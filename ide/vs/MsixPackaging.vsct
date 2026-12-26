@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<CommandTable xmlns="http://schemas.microsoft.com/VisualStudio/2005-10-18/CommandTable">
+  <Extern href="stdidcmd.h" />
+  <Extern href="vsshlids.h" />
+
+  <Commands package="guidMsixPackagingPackage">
+    <Menus>
+      <Menu guid="guidMsixPackagingCmdSet" id="MsixProjectSubMenu" priority="0x0200" type="Menu">
+        <Parent guid="guidSHLMainMenu" id="IDG_VS_CTXT_PROJECT_BUILD" />
+        <Strings>
+          <ButtonText>MSIX Packaging</ButtonText>
+        </Strings>
+      </Menu>
+    </Menus>
+
+    <Groups>
+      <Group guid="guidMsixPackagingCmdSet" id="MsixProjectActionsGroup" priority="0x0100">
+        <Parent guid="guidMsixPackagingCmdSet" id="MsixProjectSubMenu" />
+      </Group>
+      <Group guid="guidMsixPackagingCmdSet" id="MsixProjectEditorGroup" priority="0x0200">
+        <Parent guid="guidMsixPackagingCmdSet" id="MsixProjectSubMenu" />
+      </Group>
+    </Groups>
+
+    <Buttons>
+      <Button guid="guidMsixPackagingCmdSet" id="cmdidRegisterLayout" priority="0x0100" type="Button">
+        <Parent guid="guidMsixPackagingCmdSet" id="MsixProjectActionsGroup" />
+        <Strings>
+          <ButtonText>Register Layout</ButtonText>
+        </Strings>
+      </Button>
+      <Button guid="guidMsixPackagingCmdSet" id="cmdidInstallMsix" priority="0x0110" type="Button">
+        <Parent guid="guidMsixPackagingCmdSet" id="MsixProjectActionsGroup" />
+        <Strings>
+          <ButtonText>Install MSIX</ButtonText>
+        </Strings>
+      </Button>
+      <Button guid="guidMsixPackagingCmdSet" id="cmdidUninstallMsix" priority="0x0120" type="Button">
+        <Parent guid="guidMsixPackagingCmdSet" id="MsixProjectActionsGroup" />
+        <Strings>
+          <ButtonText>Uninstall MSIX</ButtonText>
+        </Strings>
+      </Button>
+      <Button guid="guidMsixPackagingCmdSet" id="cmdidLaunchMsix" priority="0x0130" type="Button">
+        <Parent guid="guidMsixPackagingCmdSet" id="MsixProjectActionsGroup" />
+        <Strings>
+          <ButtonText>Launch Packaged App</ButtonText>
+        </Strings>
+      </Button>
+      <Button guid="guidMsixPackagingCmdSet" id="cmdidBuildBundle" priority="0x0140" type="Button">
+        <Parent guid="guidMsixPackagingCmdSet" id="MsixProjectActionsGroup" />
+        <Strings>
+          <ButtonText>Build Multi-Arch Bundle</ButtonText>
+        </Strings>
+      </Button>
+      <Button guid="guidMsixPackagingCmdSet" id="cmdidCleanLayout" priority="0x0150" type="Button">
+        <Parent guid="guidMsixPackagingCmdSet" id="MsixProjectActionsGroup" />
+        <Strings>
+          <ButtonText>Clean Layout</ButtonText>
+        </Strings>
+      </Button>
+      <Button guid="guidMsixPackagingCmdSet" id="cmdidEditItems" priority="0x0200" type="Button">
+        <Parent guid="guidMsixPackagingCmdSet" id="MsixProjectEditorGroup" />
+        <Strings>
+          <ButtonText>Edit Project References &amp;&amp; MSIX Content...</ButtonText>
+        </Strings>
+      </Button>
+      <Button guid="guidMsixPackagingCmdSet" id="cmdidSyncLaunchProfiles" priority="0x0210" type="Button">
+        <Parent guid="guidMsixPackagingCmdSet" id="MsixProjectEditorGroup" />
+        <Strings>
+          <ButtonText>Generate Packaged F5 Launch Profiles</ButtonText>
+        </Strings>
+      </Button>
+    </Buttons>
+  </Commands>
+
+  <Symbols>
+    <GuidSymbol name="guidMsixPackagingPackage" value="{7E2A5A11-4E53-42E1-A1B9-31D46D2A7A10}" />
+    <GuidSymbol name="guidMsixPackagingCmdSet" value="{7E2A5A11-4E53-42E1-A1B9-31D46D2A7A11}">
+      <IDSymbol name="MsixProjectSubMenu" value="0x1000" />
+      <IDSymbol name="MsixProjectActionsGroup" value="0x1010" />
+      <IDSymbol name="MsixProjectEditorGroup" value="0x1020" />
+      <IDSymbol name="cmdidRegisterLayout" value="0x0100" />
+      <IDSymbol name="cmdidInstallMsix" value="0x0101" />
+      <IDSymbol name="cmdidUninstallMsix" value="0x0102" />
+      <IDSymbol name="cmdidLaunchMsix" value="0x0103" />
+      <IDSymbol name="cmdidBuildBundle" value="0x0104" />
+      <IDSymbol name="cmdidCleanLayout" value="0x0105" />
+      <IDSymbol name="cmdidEditItems" value="0x0200" />
+      <IDSymbol name="cmdidSyncLaunchProfiles" value="0x0201" />
+    </GuidSymbol>
+  </Symbols>
+</CommandTable>

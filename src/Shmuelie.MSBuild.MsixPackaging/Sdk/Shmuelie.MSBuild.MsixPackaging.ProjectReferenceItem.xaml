@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+  Copyright (c) Shmueli Englard. All rights reserved.
+  Licensed under the MIT license.
+
+  Visual Studio CPS item property schema exposing MSIX LayoutDir and publish override
+  metadata on ProjectReference items in Solution Explorer's Properties window (F4).
+-->
+<Rule
+    xmlns="http://schemas.microsoft.com/build/2009/properties"
+    Name="MsixProjectReference"
+    Description="MSIX Packaging staging and publish override metadata for referenced projects."
+    DisplayName="MSIX Project Reference"
+    PageTemplate="generic">
+
+    <Rule.DataSource>
+        <DataSource Persistence="ProjectFile" HasConfigurationCondition="False" ItemType="ProjectReference" />
+    </Rule.DataSource>
+
+    <StringProperty
+        Name="LayoutDir"
+        Category="MSIX Packaging"
+        Description="Subdirectory inside MsixLayoutDir where this project is staged (use '.' for package root)."
+        DisplayName="Layout Directory" />
+
+    <EnumProperty
+        Name="PublishTarget"
+        Category="MSIX Packaging"
+        Description="MSBuild target invoked on this project to produce staged outputs."
+        DisplayName="Publish Target">
+        <EnumValue Name="" DisplayName="(default)" />
+        <EnumValue Name="Publish" DisplayName="Publish" />
+        <EnumValue Name="Build" DisplayName="Build" />
+        <EnumValue Name="None" DisplayName="None (skip staging)" />
+    </EnumProperty>
+
+    <BoolProperty
+        Name="SelfContained"
+        Category="MSIX Packaging"
+        Description="Per-project SelfContained override when publishing."
+        DisplayName="Self-Contained" />
+
+    <BoolProperty
+        Name="PublishSingleFile"
+        Category="MSIX Packaging"
+        Description="Per-project PublishSingleFile override when publishing."
+        DisplayName="Single File" />
+
+    <BoolProperty
+        Name="PublishReadyToRun"
+        Category="MSIX Packaging"
+        Description="Per-project PublishReadyToRun override when publishing."
+        DisplayName="ReadyToRun" />
+
+    <BoolProperty
+        Name="PublishTrimmed"
+        Category="MSIX Packaging"
+        Description="Per-project PublishTrimmed override when publishing."
+        DisplayName="Trim Unused Code" />
+
+    <BoolProperty
+        Name="PublishAot"
+        Category="MSIX Packaging"
+        Description="Per-project PublishAot override when publishing."
+        DisplayName="Native AOT" />
+
+    <StringProperty
+        Name="RuntimeIdentifier"
+        Category="MSIX Packaging"
+        Description="Per-project RuntimeIdentifier override (e.g. win-x64)."
+        DisplayName="Runtime Identifier" />
+
+    <StringProperty
+        Name="TargetFramework"
+        Category="MSIX Packaging"
+        Description="Optional TargetFramework override for multi-targeted referenced projects."
+        DisplayName="Target Framework" />
+
+    <StringProperty
+        Name="AdditionalProperties"
+        Category="MSIX Packaging"
+        Description="Semicolon-delimited extra MSBuild properties forwarded to the referenced project."
+        DisplayName="Additional Properties" />
+
+    <BoolProperty
+        Name="IgnoreBundleRuntimeIdentifier"
+        Category="MSIX Packaging"
+        Description="Keep this project's RuntimeIdentifier even during multi-architecture bundle builds."
+        DisplayName="Ignore Bundle RuntimeIdentifier" />
+
+</Rule>

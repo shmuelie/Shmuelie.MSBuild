@@ -1,0 +1,2 @@
+[$RootKey$\XmlEditor\Schemas\Shmuelie.MSBuild.MsixPackaging]
+"Catalog"="$PackageFolder$\Schemas\Catalog.xml"

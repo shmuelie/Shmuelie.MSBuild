@@ -1,0 +1,50 @@
+name: IDE — JetBrains Rider
+
+on:
+  pull_request:
+    paths:
+      - 'ide/rider/**'
+      - 'src/Shmuelie.MSBuild.MsixPackaging/schemas/**'
+      - '.github/workflows/ide-rider.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'ide/rider/**'
+      - 'src/Shmuelie.MSBuild.MsixPackaging/schemas/**'
+      - '.github/workflows/ide-rider.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ide-rider-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ide/rider
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@dded0888837ed1f317902acf8a20df0ad188d165 # v5.0.0
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@af1da67850ed9a4cedd57bfd976089dd991e2582 # v4.3.1
+        with:
+          gradle-version: '8.12.1'
+
+      - name: Test and build plugin
+        run: gradle test buildPlugin --no-daemon
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rider-plugin
+          path: ide/rider/build/distributions/*.zip
+          if-no-files-found: error
