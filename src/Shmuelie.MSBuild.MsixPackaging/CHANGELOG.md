@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-26
+
+### Added
+
+- Canonical XSD schemas (`AppxFragment.xsd`, `PackageBaseAppxManifest.xsd`, `MsixPackaging.Project.xsd`, `MsixPackaging.MSBuild.xsd`), `catalog.xml`, `msix-metadata.json`, snippets, CPS item property schemas, and fragment source-line mapping (`ManifestSourceMap`).
+- Neutral / `AnyCPU` bundle architectures, single-pass `StoreAndSideload` / `StoreOnly` build modes (`MsixPackageBuildMode`), and `StoreManifest.xml` validation (`SHMX1021`).
+- Compiled `GenerateMsixAppInstaller` task supporting `2018` / `2021` schemas (`AutomaticBackgroundTask`, `ForceUpdateFromAnyVersion`, `ShowPrompt`, `UpdateBlocksActivation`, `MsixAppInstallerRepairUri`, `<OptionalPackages>`, `<RelatedPackages>`).
+- Optional, Related, and Modification package resolution, validation, staging, and deployment (`ResolveMsixOptionalPackages`).
+- Streaming install Content Group Maps (`WinAppSdkMakeAppxContentGroupMap`), flat bundles (`/fb`), and `PackagingLayout.xml` hydration (`HydrateMsixPackagingLayout`).
+- Automatic `.winmd` WinRT harvesting (`System.Reflection.Metadata`) and Windows Extension SDK / `.vcxproj` VCLibs discovery.
+- UWP `.build.appxrecipe` staging, payload deduplication (`SHMX1022`), legacy COM/satellite output collection, hardlink staging (`MsixUseHardlinksIfPossible`), and optional EntryPoint fragment synthesis (`ResolveMsixReferenceOutputs`).
+- Cross-platform visual asset generation (`GenerateMsixVisualAssets` via `StbImageSharp` / `StbImageWriteSharp`), WACK runner (`RunMsixWack`), loopback exemption (`MsixAllowLocalNetworkLoopback`), `GenerateMsixLaunchProfile`, and `DeployMsixRemote`.
+
+### Changed
+
+- Replaced raw `MakeAppx.exe bundle` `<Exec>` with `WinAppSdkMakeAppxBundle`, `New-MsixTestCertificate.ps1` with `WinAppSdkGenerateDisposableSigningCertificate` / `WinAppSdkRemoveDisposableSigningCertificate` (+ Azure signing version checks), raw `MakePri.exe` `<Exec>` with upstream `WinAppSdk*Pri*` tasks, and custom sideload `index.html` with `WinAppSdkGenerateLandingPage`.
+- Updated `Microsoft.Build.Framework` and `Microsoft.Build.Utilities.Core` references to `18.9.6`.
+
+### Fixed
+
+- Packaged per-architecture `.msixsym` files across all bundled architectures inside `.msixupload` and exposed `MsixIncludePrivateSymbols` / `MsixStripPrivateSymbols`.
+
 ## [1.1.0] - 2026-12-21
 
 ### Added
@@ -36,6 +58,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Compiled MSBuild tasks `MergeAppxFragments` and `ValidateAppxManifest` targeting `netstandard2.0`.
 - `Sdk/` and `build/`/`buildTransitive/` packaging pipeline supporting single `.msix`, multi-architecture `.msixbundle`, `.msixsym`, `.appinstaller`, `.msixupload`, signing, Visual Studio property page, and layout deployment.
 
-[Unreleased]: https://github.com/shmuelie/Shmuelie.MSBuild/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/shmuelie/Shmuelie.MSBuild/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/shmuelie/Shmuelie.MSBuild/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/shmuelie/Shmuelie.MSBuild/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/shmuelie/Shmuelie.MSBuild/releases/tag/v1.0.0

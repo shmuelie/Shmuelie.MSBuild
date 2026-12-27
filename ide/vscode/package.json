@@ -2,7 +2,7 @@
   "name": "shmuelie-msix-packaging",
   "displayName": "Shmuelie.MSBuild MSIX Packaging",
   "description": "IntelliSense, XSD schemas, snippets, and tooling for Shmuelie.MSBuild.MsixPackaging projects and AppxFragment.xml manifests.",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "publisher": "shmuelie",
   "license": "MIT",
   "repository": {
