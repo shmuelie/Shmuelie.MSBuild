@@ -8,6 +8,8 @@
     <IncludeBuildOutput>false</IncludeBuildOutput>
     <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
     <NoPackageAnalysis>true</NoPackageAnalysis>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+    <TargetsForTfmSpecificContentInPackage>$(TargetsForTfmSpecificContentInPackage);_PackTaskDependencies</TargetsForTfmSpecificContentInPackage>
   </PropertyGroup>
 
   <ItemGroup>
@@ -17,6 +19,9 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.Build.Framework" PrivateAssets="all" ExcludeAssets="runtime" />
     <PackageReference Include="Microsoft.Build.Utilities.Core" PrivateAssets="all" ExcludeAssets="runtime" />
+    <PackageReference Include="StbImageSharp" PrivateAssets="all" />
+    <PackageReference Include="StbImageWriteSharp" PrivateAssets="all" />
+    <PackageReference Include="System.Reflection.Metadata" PrivateAssets="all" />
   </ItemGroup>
 
   <ItemGroup>
@@ -24,7 +29,14 @@
     <None Include="build/Shmuelie.MSBuild.MsixPackaging.targets" Pack="true" PackagePath="build;buildTransitive" />
     <None Include="Sdk/**" Pack="true" PackagePath="Sdk" />
     <None Include="schemas/**" Pack="true" PackagePath="schemas" />
-    <None Include="$(OutputPath)$(AssemblyName).dll" Pack="true" PackagePath="tasks/netstandard2.0" Visible="false" />
   </ItemGroup>
+
+  <Target Name="_PackTaskDependencies">
+    <ItemGroup>
+      <_TaskOutputFiles Include="$(OutputPath)**\*.dll" />
+      <_TaskOutputFiles Include="$(OutputPath)$(AssemblyName).deps.json" Condition="Exists('$(OutputPath)$(AssemblyName).deps.json')" />
+      <TfmSpecificPackageFile Include="@(_TaskOutputFiles)" PackagePath="tasks/$(TargetFramework)/%(_TaskOutputFiles.RecursiveDir)%(_TaskOutputFiles.Filename)%(_TaskOutputFiles.Extension)" />
+    </ItemGroup>
+  </Target>
 
 </Project>

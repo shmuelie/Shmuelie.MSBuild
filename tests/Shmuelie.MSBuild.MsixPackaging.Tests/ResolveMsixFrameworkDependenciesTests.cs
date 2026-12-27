@@ -136,6 +136,55 @@ public sealed class ResolveMsixFrameworkDependenciesTests : IDisposable
         Assert.DoesNotContain("14.0.29000.0", updatedManifest, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void Execute_DiscoversExtensionSdkVCLibsForNativeVcxproj()
+    {
+        string extSdkRoot = Path.Combine(tempDir, "ExtensionSDKs");
+        string vcLibsAppx = Path.Combine(extSdkRoot, "Microsoft.VCLibs.Desktop", "14.0", "AppX", "Retail", "x64", "Microsoft.VCLibs.x64.14.00.Desktop.appx");
+        CreateSyntheticMsix(vcLibsAppx, "Microsoft.VCLibs.140.00.UWPDesktop", "CN=Microsoft Corporation", "14.0.33728.0", "x64");
+
+        string nativeDir = Path.Combine(tempDir, "NativeApp");
+        Directory.CreateDirectory(nativeDir);
+        string vcxproj = Path.Combine(nativeDir, "NativeApp.vcxproj");
+        File.WriteAllText(vcxproj, """
+            <Project>
+              <PropertyGroup>
+                <PlatformToolset>v143</PlatformToolset>
+              </PropertyGroup>
+            </Project>
+            """);
+
+        string manifestPath = Path.Combine(tempDir, "AppxManifest.xml");
+        File.WriteAllText(manifestPath, """
+            <?xml version="1.0" encoding="utf-8"?>
+            <Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10">
+              <Dependencies>
+                <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.26100.0" />
+              </Dependencies>
+            </Package>
+            """);
+
+        string depsOut = Path.Combine(tempDir, "DepsVcx");
+        ResolveMsixFrameworkDependencies task = new ResolveMsixFrameworkDependencies
+        {
+            BuildEngine = new MockBuildEngine(),
+            ProjectReferences = [new TaskItem(vcxproj)],
+            TargetArchitecture = "x64",
+            Configuration = "Release",
+            ExtensionSdkRoots = extSdkRoot,
+            AutoDiscoverFromReferences = false,
+            AutoDiscoverExtensionSdks = true,
+            ManifestPath = manifestPath,
+            DependenciesOutputDir = depsOut,
+            StageFrameworkPackages = true,
+        };
+
+        Assert.True(task.Execute());
+        ITaskItem resolved = Assert.Single(task.ResolvedDependencies);
+        Assert.Equal("Microsoft.VCLibs.140.00.UWPDesktop", resolved.GetMetadata("Name"));
+        Assert.True(File.Exists(Path.Combine(depsOut, "x64", "Microsoft.VCLibs.x64.14.00.Desktop.appx")));
+    }
+
     private static void CreateSyntheticMsix(string path, string name, string publisher, string version, string arch)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);

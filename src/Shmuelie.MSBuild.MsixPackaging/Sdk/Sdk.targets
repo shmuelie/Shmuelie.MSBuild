@@ -27,11 +27,13 @@
   <UsingTask TaskName="Shmuelie.MSBuild.MsixPackaging.Tasks.ExpandAppxResources" AssemblyFile="$(_MsixSdkTasksAssembly)" />
   <UsingTask TaskName="Shmuelie.MSBuild.MsixPackaging.Tasks.GenerateMsixAppInstaller" AssemblyFile="$(_MsixSdkTasksAssembly)" />
   <UsingTask TaskName="Shmuelie.MSBuild.MsixPackaging.Tasks.GenerateMsixSideloadBundle" AssemblyFile="$(_MsixSdkTasksAssembly)" />
+  <UsingTask TaskName="Shmuelie.MSBuild.MsixPackaging.Tasks.GenerateMsixVisualAssets" AssemblyFile="$(_MsixSdkTasksAssembly)" />
   <UsingTask TaskName="Shmuelie.MSBuild.MsixPackaging.Tasks.HydrateMsixPackagingLayout" AssemblyFile="$(_MsixSdkTasksAssembly)" />
   <UsingTask TaskName="Shmuelie.MSBuild.MsixPackaging.Tasks.MergeAppxFragments" AssemblyFile="$(_MsixSdkTasksAssembly)" />
   <UsingTask TaskName="Shmuelie.MSBuild.MsixPackaging.Tasks.ResolveMsixFrameworkDependencies" AssemblyFile="$(_MsixSdkTasksAssembly)" />
   <UsingTask TaskName="Shmuelie.MSBuild.MsixPackaging.Tasks.ResolveMsixOptionalPackages" AssemblyFile="$(_MsixSdkTasksAssembly)" />
   <UsingTask TaskName="Shmuelie.MSBuild.MsixPackaging.Tasks.ResolveMsixPublishItems" AssemblyFile="$(_MsixSdkTasksAssembly)" />
+  <UsingTask TaskName="Shmuelie.MSBuild.MsixPackaging.Tasks.ResolveMsixReferenceOutputs" AssemblyFile="$(_MsixSdkTasksAssembly)" />
   <UsingTask TaskName="Shmuelie.MSBuild.MsixPackaging.Tasks.ValidateAppxManifest" AssemblyFile="$(_MsixSdkTasksAssembly)" />
 
   <!-- ============================================================
@@ -71,6 +73,10 @@
   <UsingTask TaskName="Microsoft.Build.Msix.Pri.WinAppSdkRemoveDuplicatePriFiles" AssemblyFile="$(_MsixBuildToolsAssembly)" />
   <UsingTask TaskName="Microsoft.Build.Msix.BundleTasks.WinAppSdkFilterOutUnusedLanguagesResourceFileMaps" AssemblyFile="$(_MsixBuildToolsAssembly)" />
   <UsingTask TaskName="Microsoft.Build.Msix.AppInstaller.WinAppSdkGenerateLandingPage" AssemblyFile="$(_MsixBuildToolsAssembly)" />
+  <UsingTask TaskName="Microsoft.Build.Msix.AppxManifest.WinAppSdkGetFrameworkSdkPackages" AssemblyFile="$(_MsixBuildToolsAssembly)" />
+  <UsingTask TaskName="Microsoft.Build.Msix.AppxManifest.WinAppSdkRemoveDuplicateSDKReferences" AssemblyFile="$(_MsixBuildToolsAssembly)" />
+  <UsingTask TaskName="Microsoft.Build.Msix.Recipe.WinAppSdkRemovePayloadDuplicates" AssemblyFile="$(_MsixBuildToolsAssembly)" />
+  <UsingTask TaskName="Microsoft.Build.Msix.BundleTasks.WinAppSdkRemoveRedundantCopyLocalItems" AssemblyFile="$(_MsixBuildToolsAssembly)" />
 
   <!-- Inline task: resolve the latest installed Windows 10/11 SDK version that contains MakeAppx.exe. -->
   <UsingTask TaskName="_MsixGetLatestWindowsSdkVersion"
@@ -251,20 +257,40 @@
       <Output TaskParameter="TargetOutputs" ItemName="_MsixCurrentBuildOutput" />
     </MSBuild>
 
+    <!-- Collect legacy .NET Framework COM / satellite outputs when available -->
+    <MSBuild
+      Projects="%(_MsixBuildCopyItem.Identity)"
+      Targets="ComFilesOutputGroup;SatelliteDllsProjectOutputGroup"
+      Properties="%(_MsixBuildCopyItem.EffectiveProperties)"
+      SkipNonexistentTargets="true"
+      ContinueOnError="true">
+      <Output TaskParameter="TargetOutputs" ItemName="_MsixCurrentComOutputs" />
+    </MSBuild>
+
     <ItemGroup>
       <_MsixCurrentOutputDirs Include="@(_MsixCurrentBuildOutput->'%(RootDir)%(Directory)')" />
       <_MsixCurrentStageFiles Include="%(_MsixCurrentOutputDirs.Identity)**\*" Condition="'@(_MsixCurrentOutputDirs)' != ''" />
+      <_MsixCurrentComFiles Include="@(_MsixCurrentComOutputs)" Condition="Exists('%(Identity)')" />
     </ItemGroup>
 
     <MakeDir Directories="$(_MsixCurrentBuildDest)" />
     <Copy
       SourceFiles="@(_MsixCurrentStageFiles)"
       DestinationFiles="@(_MsixCurrentStageFiles->'$(_MsixCurrentBuildDest)%(RecursiveDir)%(Filename)%(Extension)')"
+      UseHardlinksIfPossible="$(MsixUseHardlinksIfPossible)"
       SkipUnchangedFiles="true"
       Condition="'@(_MsixCurrentStageFiles)' != ''" />
+    <Copy
+      SourceFiles="@(_MsixCurrentComFiles)"
+      DestinationFolder="$(_MsixCurrentBuildDest)"
+      UseHardlinksIfPossible="$(MsixUseHardlinksIfPossible)"
+      SkipUnchangedFiles="true"
+      Condition="'@(_MsixCurrentComFiles)' != ''" />
 
     <ItemGroup>
       <_MsixCurrentBuildOutput Remove="@(_MsixCurrentBuildOutput)" />
+      <_MsixCurrentComOutputs Remove="@(_MsixCurrentComOutputs)" />
+      <_MsixCurrentComFiles Remove="@(_MsixCurrentComFiles)" />
       <_MsixCurrentOutputDirs Remove="@(_MsixCurrentOutputDirs)" />
       <_MsixCurrentStageFiles Remove="@(_MsixCurrentStageFiles)" />
     </ItemGroup>
@@ -292,12 +318,35 @@
 
   <!-- ============================================================
        Target: DiscoverAppxFragments
-       Discovers fragment files early for incremental build inputs.
+       Discovers fragment files early for incremental build inputs, and
+       optionally synthesizes a default entry-point fragment when
+       MsixEntryPointProject has no explicit AppxFragment.xml.
        ============================================================ -->
   <Target Name="DiscoverAppxFragments">
     <ItemGroup>
       <_FragmentCandidate Include="@(ProjectReference->'%(RootDir)%(Directory)$(AppxFragmentFileName)')" />
       <_DiscoveredFragment Include="@(_FragmentCandidate)" Condition="Exists('%(Identity)')" />
+      <_MsixEntryPointRef Include="@(ProjectReference)"
+                          Condition="'$(MsixEntryPointProject)' != '' AND ('%(Identity)' == '$(MsixEntryPointProject)' OR '%(Filename)%(Extension)' == '$(MsixEntryPointProject)' OR '%(Filename)' == '$(MsixEntryPointProject)')" />
+    </ItemGroup>
+
+    <PropertyGroup Condition="'$(MsixSynthesizeEntryPointFragment)' == 'true' AND '@(_DiscoveredFragment)' == '' AND '@(_MsixEntryPointRef)' != ''">
+      <_MsixSynthesizedFragPath>$(IntermediateOutputPath)$(MsixFileName).synthesized.fragment.xml</_MsixSynthesizedFragPath>
+    </PropertyGroup>
+
+    <ResolveMsixReferenceOutputs
+        Condition="'$(_MsixSynthesizedFragPath)' != ''"
+        LayoutDir="$(MsixLayoutDir)"
+        EntryPointProjectPath="%(_MsixEntryPointRef.Identity)"
+        EntryPointLayoutDir="%(_MsixEntryPointRef.LayoutDir)"
+        EntryPointTrustLevel="$(MsixEntryPointTrustLevel)"
+        SynthesizedFragmentOutputPath="$(_MsixSynthesizedFragPath)">
+      <Output TaskParameter="SynthesizedFragmentPath" PropertyName="_MsixActualSynthesizedFrag" />
+    </ResolveMsixReferenceOutputs>
+
+    <ItemGroup Condition="'$(_MsixActualSynthesizedFrag)' != '' AND Exists('$(_MsixActualSynthesizedFrag)')">
+      <_DiscoveredFragment Include="$(_MsixActualSynthesizedFrag)" />
+      <FileWrites Include="$(_MsixActualSynthesizedFrag)" />
     </ItemGroup>
   </Target>
 
@@ -387,15 +436,32 @@
       <MsixDependenciesOutputDir Condition="'$(MsixDependenciesOutputDir)' == ''">$(MsixOutputDir)\Dependencies</MsixDependenciesOutputDir>
     </PropertyGroup>
 
+    <!-- Resolve upstream VS Extension SDK FrameworkSdkReference items when supplied -->
+    <WinAppSdkRemoveDuplicateSDKReferences
+        Condition="'@(FrameworkSdkReference)' != ''"
+        SdkReferences="@(FrameworkSdkReference)">
+      <Output TaskParameter="FilteredSdkReferences" ItemName="_MsixDeduplicatedSdkRefs" />
+    </WinAppSdkRemoveDuplicateSDKReferences>
+    <WinAppSdkGetFrameworkSdkPackages
+        Condition="'@(_MsixDeduplicatedSdkRefs)' != ''"
+        FrameworkSdkReferences="@(_MsixDeduplicatedSdkRefs)"
+        TargetPlatformIdentifier="UAP">
+      <Output TaskParameter="FrameworkSdkPackages" ItemName="_MsixUpstreamFrameworkSdkPackages" />
+    </WinAppSdkGetFrameworkSdkPackages>
+
     <ResolveMsixFrameworkDependencies
       ProjectReferences="@(ProjectReference)"
       ExplicitFrameworkPackages="@(MsixFrameworkPackage)"
+      AdditionalFrameworkPackages="@(_MsixUpstreamFrameworkSdkPackages)"
       ExplicitFrameworkDependencies="@(MsixFrameworkDependency)"
       TargetArchitecture="$(MsixTargetArchitecture)"
+      Configuration="$(Configuration)"
       ManifestPath="$(MsixLayoutDir)\AppxManifest.xml"
       DependenciesOutputDir="$(MsixDependenciesOutputDir)"
       StageFrameworkPackages="$(MsixStageFrameworkDependencies)"
-      AutoDiscoverFromReferences="$(MsixAutoDiscoverFrameworkDependencies)">
+      AutoDiscoverFromReferences="$(MsixAutoDiscoverFrameworkDependencies)"
+      AutoDiscoverExtensionSdks="$(MsixAutoDiscoverExtensionSdks)"
+      ExtensionSdkRoots="$(MsixExtensionSdkRoots)">
       <Output TaskParameter="ResolvedDependencies" ItemName="_MsixResolvedFrameworkDependency" />
       <Output TaskParameter="StagedPackageFiles" ItemName="_MsixStagedFrameworkFile" />
     </ResolveMsixFrameworkDependencies>
@@ -434,10 +500,49 @@
 
   <!-- ============================================================
        Target: CopyMsixAssets
-       Copies images into the MSIX layout.
+       Optionally generates scaled visual assets, stages UWP .build.appxrecipe
+       payloads with deduplication, and copies images & content into the layout.
        ============================================================ -->
   <Target Name="CopyMsixAssets">
     <Message Text="Copying MSIX assets to layout..." Importance="high" />
+
+    <!-- Auto-generate scaled MSIX visual assets when MsixVisualAssetSourceImage is configured -->
+    <GenerateMsixVisualAssets
+        Condition="'$(MsixVisualAssetSourceImage)' != '' AND Exists('$(MsixVisualAssetSourceImage)')"
+        SourceImagePath="$(MsixVisualAssetSourceImage)"
+        OutputDirectory="$(MsixVisualAssetOutputDir)"
+        AssetPrefix="$(MsixVisualAssetPrefix)"
+        AssetProfile="$(MsixVisualAssetProfile)"
+        PaddingPercent="$(MsixVisualAssetPaddingPercent)"
+        BackgroundColor="$(MsixVisualAssetBackgroundColor)" />
+
+    <!-- Discover and stage any UWP .build.appxrecipe outputs from referenced projects -->
+    <ItemGroup>
+      <_MsixUwpRecipe Include="@(ProjectReference->'%(RootDir)%(Directory)bin\**\*.build.appxrecipe')" Condition="'@(ProjectReference)' != ''" />
+      <_MsixUwpRecipe Include="@(MsixAppxRecipe)" Condition="'@(MsixAppxRecipe)' != ''" />
+    </ItemGroup>
+    <XmlPeek Condition="'@(_MsixUwpRecipe)' != '' AND Exists('$(MsixLayoutDir)\AppxManifest.xml')"
+             XmlInputPath="$(MsixLayoutDir)\AppxManifest.xml"
+             Query="(/appx:Package/appx:Dependencies/appx:TargetDeviceFamily/@MinVersion)[1]"
+             Namespaces="&lt;Namespace Prefix='appx' Uri='http://schemas.microsoft.com/appx/manifest/foundation/windows10' /&gt;">
+      <Output TaskParameter="Result" PropertyName="_MsixMainMinVersion" />
+    </XmlPeek>
+    <ResolveMsixReferenceOutputs
+        Condition="'@(_MsixUwpRecipe)' != ''"
+        AppxRecipeFiles="@(_MsixUwpRecipe)"
+        MainTargetPlatformMinVersion="$(_MsixMainMinVersion)">
+      <Output TaskParameter="RecipePayloadFiles" ItemName="_MsixUwpRecipeFilesRaw" />
+    </ResolveMsixReferenceOutputs>
+    <ResolveMsixReferenceOutputs
+        Condition="'@(_MsixUwpRecipeFilesRaw)' != ''"
+        CandidatePayloadFiles="@(_MsixUwpRecipeFilesRaw)">
+      <Output TaskParameter="DeduplicatedPayloadFiles" ItemName="_MsixUwpRecipeFiles" />
+    </ResolveMsixReferenceOutputs>
+    <Copy SourceFiles="@(_MsixUwpRecipeFiles)"
+          DestinationFiles="@(_MsixUwpRecipeFiles->'$(MsixLayoutDir)\%(PackagePath)')"
+          UseHardlinksIfPossible="$(MsixUseHardlinksIfPossible)"
+          SkipUnchangedFiles="true"
+          Condition="'@(_MsixUwpRecipeFiles)' != ''" />
 
     <!-- Package-level images (StoreLogo, qualified scale/theme/lang assets, etc.) -->
     <ItemGroup>
@@ -445,6 +550,7 @@
     </ItemGroup>
     <Copy SourceFiles="@(_PackageImage)"
           DestinationFiles="@(_PackageImage->'$(MsixLayoutDir)\Images\%(RecursiveDir)%(Filename)%(Extension)')"
+          UseHardlinksIfPossible="$(MsixUseHardlinksIfPossible)"
           SkipUnchangedFiles="true"
           Condition="'@(_PackageImage)' != ''" />
 
@@ -455,14 +561,21 @@
     </ItemGroup>
     <Copy SourceFiles="@(_DiscoveredMsixImage)"
           DestinationFiles="@(_DiscoveredMsixImage->'$(MsixLayoutDir)\Images\%(RecursiveDir)%(Filename)%(Extension)')"
+          UseHardlinksIfPossible="$(MsixUseHardlinksIfPossible)"
           SkipUnchangedFiles="true"
           Condition="'@(_DiscoveredMsixImage)' != ''" />
 
-    <!-- Arbitrary content files declared by the consumer -->
-    <Copy SourceFiles="@(MsixContent)"
-          DestinationFiles="@(MsixContent->'$(MsixLayoutDir)\%(PackagePath)')"
+    <!-- Arbitrary content files declared by the consumer (deduplicated) -->
+    <ResolveMsixReferenceOutputs
+        Condition="'@(MsixContent)' != ''"
+        CandidatePayloadFiles="@(MsixContent)">
+      <Output TaskParameter="DeduplicatedPayloadFiles" ItemName="_MsixDeduplicatedContent" />
+    </ResolveMsixReferenceOutputs>
+    <Copy SourceFiles="@(_MsixDeduplicatedContent)"
+          DestinationFiles="@(_MsixDeduplicatedContent->'$(MsixLayoutDir)\%(PackagePath)')"
+          UseHardlinksIfPossible="$(MsixUseHardlinksIfPossible)"
           SkipUnchangedFiles="true"
-          Condition="'@(MsixContent)' != ''" />
+          Condition="'@(_MsixDeduplicatedContent)' != ''" />
 
     <!-- Standard <Content CopyToOutputDirectory="Always|PreserveNewest" /> items -->
     <ItemGroup Condition="'$(MsixCopyContentItems)' == 'true'">
@@ -473,16 +586,19 @@
     </ItemGroup>
     <Copy SourceFiles="@(_MsixStandardContentWithLink)"
           DestinationFiles="@(_MsixStandardContentWithLink->'$(MsixLayoutDir)\%(Link)')"
+          UseHardlinksIfPossible="$(MsixUseHardlinksIfPossible)"
           SkipUnchangedFiles="true"
           Condition="'@(_MsixStandardContentWithLink)' != ''" />
     <Copy SourceFiles="@(_MsixStandardContentNoLink)"
           DestinationFiles="@(_MsixStandardContentNoLink->'$(MsixLayoutDir)\%(RecursiveDir)%(Filename)%(Extension)')"
+          UseHardlinksIfPossible="$(MsixUseHardlinksIfPossible)"
           SkipUnchangedFiles="true"
           Condition="'@(_MsixStandardContentNoLink)' != ''" />
 
     <!-- Optional StoreManifest.xml -->
     <Copy SourceFiles="$(MsixStoreManifestPath)"
           DestinationFiles="$(MsixLayoutDir)\StoreManifest.xml"
+          UseHardlinksIfPossible="$(MsixUseHardlinksIfPossible)"
           SkipUnchangedFiles="true"
           Condition="'$(MsixStoreManifestPath)' != '' AND Exists('$(MsixStoreManifestPath)')" />
 
@@ -491,11 +607,15 @@
 
   <!-- ============================================================
        Target: DiscoverMsixWinRtExtensions
-       Injects WinRT InProcessServer / OutOfProcessServer extensions from MsixWinRtServer items.
+       Injects WinRT InProcessServer / OutOfProcessServer extensions from
+       MsixWinRtServer items and automatic .winmd metadata harvesting.
        ============================================================ -->
-  <Target Name="DiscoverMsixWinRtExtensions" Condition="'@(MsixWinRtServer)' != ''">
+  <Target Name="DiscoverMsixWinRtExtensions" Condition="'@(MsixWinRtServer)' != '' OR '$(MsixHarvestWinmdRegistration)' == 'true'">
     <DiscoverMsixWinRtExtensions
       ManifestPath="$(MsixLayoutDir)\AppxManifest.xml"
+      LayoutDir="$(MsixLayoutDir)"
+      HarvestWinmdRegistration="$(MsixHarvestWinmdRegistration)"
+      SkipWinmdFiles="@(MsixSkipWinmd)"
       WinRtServers="@(MsixWinRtServer)" />
   </Target>
 
@@ -1546,6 +1666,9 @@
           Command="powershell -NoProfile -Command &quot;Add-AppxPackage -Path '%(_MsixResolvedOptionalPackage.PackagePath)' -ForceApplicationShutdown&quot;" />
     <Exec Condition="'$(MsixDeployOptionalPackages)' == 'true' AND '@(_MsixResolvedModificationPackage)' != '' AND '%(_MsixResolvedModificationPackage.PackagePath)' != ''"
           Command="powershell -NoProfile -Command &quot;Add-AppxPackage -Path '%(_MsixResolvedModificationPackage.PackagePath)' -ForceApplicationShutdown&quot;" />
+    <Exec Condition="'$(MsixAllowLocalNetworkLoopback)' == 'true'"
+          Command="powershell -NoProfile -Command &quot;$xml = [xml](Get-Content -LiteralPath '$(MsixLayoutDir)\AppxManifest.xml'); $n = $xml.Package.Identity.Name; $p = Get-AppxPackage -Name $n | Select-Object -First 1; if ($p) { CheckNetIsolation.exe LoopbackExempt -a -n=$($p.PackageFamilyName) }&quot;"
+          IgnoreExitCode="true" />
     <Message Text="  Layout registered — apps are ready to launch" Importance="high" />
   </Target>
 
@@ -1567,6 +1690,9 @@
           Command="powershell -NoProfile -Command &quot;Add-AppxPackage -Path '%(_MsixResolvedOptionalPackage.PackagePath)' -ForceApplicationShutdown&quot;" />
     <Exec Condition="'$(MsixDeployOptionalPackages)' == 'true' AND '@(_MsixResolvedModificationPackage)' != '' AND '%(_MsixResolvedModificationPackage.PackagePath)' != ''"
           Command="powershell -NoProfile -Command &quot;Add-AppxPackage -Path '%(_MsixResolvedModificationPackage.PackagePath)' -ForceApplicationShutdown&quot;" />
+    <Exec Condition="'$(MsixAllowLocalNetworkLoopback)' == 'true' AND Exists('$(MsixLayoutDir)\AppxManifest.xml')"
+          Command="powershell -NoProfile -Command &quot;$xml = [xml](Get-Content -LiteralPath '$(MsixLayoutDir)\AppxManifest.xml'); $n = $xml.Package.Identity.Name; $p = Get-AppxPackage -Name $n | Select-Object -First 1; if ($p) { CheckNetIsolation.exe LoopbackExempt -a -n=$($p.PackageFamilyName) }&quot;"
+          IgnoreExitCode="true" />
     <Message Text="  Installed $(MsixFileName)$(MsixPackageExtension)" Importance="high" />
   </Target>
 
@@ -1640,6 +1766,85 @@
   <Target Name="UninstallMsix">
     <Exec Command="powershell -NoProfile -Command &quot;Get-AppxPackage -Name '$(MsixFileName)' | Remove-AppxPackage&quot;" />
     <Message Text="Uninstalled $(MsixFileName)" Importance="high" />
+  </Target>
+
+  <!-- ============================================================
+       Target: GenerateMsixVisualAssets (opt-in CLI / IDE asset generator)
+       Invoke with: dotnet msbuild -t:GenerateMsixVisualAssets -p:MsixVisualAssetSourceImage=logo.png
+       ============================================================ -->
+  <Target Name="GenerateMsixVisualAssets">
+    <Error Text="MsixVisualAssetSourceImage must be set to an existing source image path."
+           Condition="'$(MsixVisualAssetSourceImage)' == '' OR !Exists('$(MsixVisualAssetSourceImage)')" />
+    <GenerateMsixVisualAssets
+        SourceImagePath="$(MsixVisualAssetSourceImage)"
+        OutputDirectory="$(MsixVisualAssetOutputDir)"
+        AssetPrefix="$(MsixVisualAssetPrefix)"
+        AssetProfile="$(MsixVisualAssetProfile)"
+        PaddingPercent="$(MsixVisualAssetPaddingPercent)"
+        BackgroundColor="$(MsixVisualAssetBackgroundColor)" />
+  </Target>
+
+  <!-- ============================================================
+       Target: RunMsixWack (opt-in Windows App Certification Kit runner)
+       Invoke with: dotnet msbuild -t:RunMsixWack
+       ============================================================ -->
+  <Target Name="RunMsixWack">
+    <Error Text="Packaged output not found: $(_MsixPrimaryPackage). Build the package before running WACK."
+           Condition="!Exists('$(_MsixPrimaryPackage)')" />
+    <PropertyGroup>
+      <_MsixResolvedWackExe>$(MsixWackExePath)</_MsixResolvedWackExe>
+      <_MsixResolvedWackExe Condition="'$(_MsixResolvedWackExe)' == '' AND Exists('$(MSBuildProgramFiles32)\Windows Kits\10\App Certification Kit\appcert.exe')">$(MSBuildProgramFiles32)\Windows Kits\10\App Certification Kit\appcert.exe</_MsixResolvedWackExe>
+      <_MsixResolvedWackReport>$(MsixWackReportPath)</_MsixResolvedWackReport>
+      <_MsixResolvedWackReport Condition="'$(_MsixResolvedWackReport)' == ''">$(MsixOutputDir)\$(MsixFileName).wack.xml</_MsixResolvedWackReport>
+    </PropertyGroup>
+    <Error Text="Windows App Certification Kit (appcert.exe) was not found. Install the Windows App Certification Kit or set MsixWackExePath."
+           Condition="'$(_MsixResolvedWackExe)' == '' OR !Exists('$(_MsixResolvedWackExe)')" />
+    <Message Text="Running Windows App Certification Kit against $(_MsixPrimaryPackage)..." Importance="high" />
+    <Exec Command="&quot;$(_MsixResolvedWackExe)&quot; reset" IgnoreExitCode="true" />
+    <Exec Command="&quot;$(_MsixResolvedWackExe)&quot; test -appxpackagepath &quot;$(_MsixPrimaryPackage)&quot; -reportoutputpath &quot;$(_MsixResolvedWackReport)&quot;" />
+    <Message Text="  WACK report written to $(_MsixResolvedWackReport)" Importance="high" />
+  </Target>
+
+  <!-- ============================================================
+       Target: GenerateMsixLaunchProfile (opt-in VS/IDE launchSettings.json generator)
+       Invoke with: dotnet msbuild -t:GenerateMsixLaunchProfile
+       ============================================================ -->
+  <Target Name="GenerateMsixLaunchProfile">
+    <PropertyGroup>
+      <_MsixLaunchSettingsDir>$(MSBuildProjectDirectory)\Properties</_MsixLaunchSettingsDir>
+      <_MsixLaunchSettingsPath>$(_MsixLaunchSettingsDir)\launchSettings.json</_MsixLaunchSettingsPath>
+      <_MsixNativeDebug>false</_MsixNativeDebug>
+      <_MsixNativeDebug Condition="'$(MsixDebuggerType)' == 'Mixed' OR '$(MsixDebuggerType)' == 'Native'">true</_MsixNativeDebug>
+    </PropertyGroup>
+    <MakeDir Directories="$(_MsixLaunchSettingsDir)" />
+    <ItemGroup>
+      <_MsixLaunchJson Include="{" />
+      <_MsixLaunchJson Include="  &quot;profiles&quot;: {" />
+      <_MsixLaunchJson Include="    &quot;$(MsixFileName) (Package)&quot;: {" />
+      <_MsixLaunchJson Include="      &quot;commandName&quot;: &quot;MsixPackage&quot;," />
+      <_MsixLaunchJson Include="      &quot;doNotLaunchApp&quot;: $(MsixDoNotLaunchApp)," />
+      <_MsixLaunchJson Include="      &quot;nativeDebugging&quot;: $(_MsixNativeDebug)," />
+      <_MsixLaunchJson Include="      &quot;allowLocalNetworkLoopback&quot;: $(MsixAllowLocalNetworkLoopback)" />
+      <_MsixLaunchJson Include="    }" />
+      <_MsixLaunchJson Include="  }" />
+      <_MsixLaunchJson Include="}" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(_MsixLaunchSettingsPath)" Lines="@(_MsixLaunchJson)" Overwrite="true" />
+    <Message Text="Generated MSIX launch profile: $(_MsixLaunchSettingsPath)" Importance="high" />
+  </Target>
+
+  <!-- ============================================================
+       Target: DeployMsixRemote (opt-in remote WinRM deployment)
+       Invoke with: dotnet msbuild -t:DeployMsixRemote -p:MsixRemoteDeployMachine=my-test-vm
+       ============================================================ -->
+  <Target Name="DeployMsixRemote">
+    <Error Text="MsixRemoteDeployMachine must be set to the target computer name or IP address."
+           Condition="'$(MsixRemoteDeployMachine)' == ''" />
+    <Error Text="Packaged output not found: $(_MsixPrimaryPackage). Build the package first."
+           Condition="!Exists('$(_MsixPrimaryPackage)')" />
+    <Message Text="Deploying $(_MsixPrimaryPackage) to remote machine $(MsixRemoteDeployMachine)..." Importance="high" />
+    <Exec Command="powershell -NoProfile -Command &quot;$s = New-PSSession -ComputerName '$(MsixRemoteDeployMachine)'; try { $remoteDir = Invoke-Command -Session $s -ScriptBlock { $d = Join-Path $env:TEMP 'MsixRemoteDeploy'; New-Item -ItemType Directory -Force -Path $d | Out-Null; $d }; Copy-Item -LiteralPath '$(_MsixPrimaryPackage)' -Destination $remoteDir -ToSession $s -Force; $pkgName = Split-Path -Leaf '$(_MsixPrimaryPackage)'; Invoke-Command -Session $s -ArgumentList (Join-Path $remoteDir $pkgName) -ScriptBlock { param($p) Add-AppxPackage -Path $p -ForceApplicationShutdown } } finally { if ($s) { Remove-PSSession $s } }&quot;" />
+    <Message Text="  Deployed to $(MsixRemoteDeployMachine)" Importance="high" />
   </Target>
 
 </Project>

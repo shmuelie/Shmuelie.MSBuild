@@ -71,7 +71,25 @@ Complete MSBuild reference for `Shmuelie.MSBuild.MsixPackaging`. For the compile
 | `MsixSparsePackageEnabled` | `false` | Enables sparse (external-location) MSIX packaging (`-ExternalLocation`, `/nv`, `<uap10:AllowExternalContent>` validation, skips `PublishToLayout`). |
 | `MsixExternalLocation` | `$(MsixOutputDir)` | External binary directory passed to `Add-AppxPackage -ExternalLocation` and executable validation in sparse mode. |
 | `MsixCopyContentItems` | `true` | Automatically stages `<Content CopyToOutputDirectory="Always\|PreserveNewest" />` items into `MsixLayoutDir`. |
-| `MsixEntryPointProject` | *(auto)* | Optional entry-point `ProjectReference` for Visual Studio Deploy/F5 workflows. |
+| `MsixEntryPointProject` | *(auto)* | Optional entry-point `ProjectReference` for Visual Studio Deploy/F5 workflows and default `<Application>` fragment synthesis. |
+| `MsixSynthesizeEntryPointFragment` | `true` | Automatically synthesizes a default `<Application>` fragment for `MsixEntryPointProject` when no `AppxFragment.xml` is present. |
+| `MsixEntryPointTrustLevel` | `fullTrust` | Trust level (`fullTrust` or `mediumIL`) used when synthesizing an entry-point `<Application>` fragment. |
+| `MsixUseHardlinksIfPossible` | `false` | Enables hardlink copying on staged assets and project outputs for faster builds. |
+| `MsixHarvestWinmdRegistration` | `true` | Automatically harvests WinRT activatable classes from `.winmd` files in `MsixLayoutDir` into `<InProcessServer>` extensions. |
+| `MsixAutoDiscoverExtensionSdks` | `true` | Auto-discovers Windows Extension SDK / VCLibs framework packages for native `.vcxproj` and `<SDKReference>` projects. |
+| `MsixExtensionSdkRoots` | *(auto)* | Optional semicolon-separated Extension SDK directories overriding the default Windows Kits ExtensionSDKs path. |
+| `MsixVisualAssetSourceImage` | *(empty)* | Optional high-resolution source image used by `GenerateMsixVisualAssets` (via `StbImageSharp` / `StbImageWriteSharp`) to generate scaled MSIX PNG assets. |
+| `MsixVisualAssetOutputDir` | `$(MsixPackageImagesDir)` | Destination directory for generated scaled PNG visual assets. |
+| `MsixVisualAssetPrefix` | *(empty)* | Optional filename prefix prepended to generated visual assets. |
+| `MsixVisualAssetProfile` | `standard` | Visual asset generation profile: `standard` (32 assets) or `minimal` (10 core 100%/200% assets). |
+| `MsixVisualAssetPaddingPercent` | `0` | Optional padding percentage (`0`–`40`) around the fitted source image. |
+| `MsixVisualAssetBackgroundColor` | `transparent` | Canvas background color (`transparent` or hex such as `#0078D4`). |
+| `MsixWackExePath` | *(auto)* | Optional path to `appcert.exe` for `RunMsixWack`. |
+| `MsixWackReportPath` | `$(MsixOutputDir)\$(MsixFileName).wack.xml` | Output XML report path for `RunMsixWack`. |
+| `MsixAllowLocalNetworkLoopback` | `false` | Grants local network loopback exemption via `CheckNetIsolation.exe` during dev-loop deployment. |
+| `MsixDoNotLaunchApp` | `false` | Sets `doNotLaunchApp` in generated `launchSettings.json` profiles (`GenerateMsixLaunchProfile`). |
+| `MsixDebuggerType` | `Managed` | Debugger engine mode (`Managed`, `Native`, or `Mixed`) for `GenerateMsixLaunchProfile`. |
+| `MsixRemoteDeployMachine` | *(empty)* | Target computer name or IP address for `DeployMsixRemote`. |
 | `MsixLaunchApplicationId` | *(first App Id)* | Application `Id` launched by `dotnet msbuild -t:LaunchMsix`. |
 
 ### Signing
@@ -187,4 +205,8 @@ Complete MSBuild reference for `Shmuelie.MSBuild.MsixPackaging`. For the compile
 | `InstallMsix` | Opt-in CLI | Installs the built `.msix` (`dotnet msbuild -t:InstallMsix`). |
 | `RegisterMsixLayout` | Opt-in CLI | Registers the layout directory (`dotnet msbuild -t:RegisterMsixLayout`). |
 | `UninstallMsix` | Opt-in CLI | Removes the installed package (`dotnet msbuild -t:UninstallMsix`). |
+| `GenerateMsixVisualAssets` | Opt-in CLI | Generates scaled MSIX PNG visual assets from `MsixVisualAssetSourceImage` via `StbImageSharp` / `StbImageWriteSharp`. |
+| `RunMsixWack` | Opt-in CLI | Runs Windows App Certification Kit (`appcert.exe`) against the built package or bundle. |
+| `GenerateMsixLaunchProfile` | Opt-in CLI | Writes `Properties\launchSettings.json` with an `MsixPackage` profile honoring `MsixDoNotLaunchApp`, `MsixDebuggerType`, and `MsixAllowLocalNetworkLoopback`. |
+| `DeployMsixRemote` | Opt-in CLI | Copies and installs the built package on `MsixRemoteDeployMachine` via PowerShell remoting. |
 | `CleanMsixLayout` | Clean | Runs after `Clean` to remove layout, `.msix`, and unregister deployed layout. |

@@ -89,8 +89,31 @@
 
     <!-- Framework package dependency auto-discovery and staging -->
     <MsixAutoDiscoverFrameworkDependencies Condition="'$(MsixAutoDiscoverFrameworkDependencies)' == ''">true</MsixAutoDiscoverFrameworkDependencies>
+    <MsixAutoDiscoverExtensionSdks Condition="'$(MsixAutoDiscoverExtensionSdks)' == ''">true</MsixAutoDiscoverExtensionSdks>
+    <MsixExtensionSdkRoots Condition="'$(MsixExtensionSdkRoots)' == ''"></MsixExtensionSdkRoots>
     <MsixStageFrameworkDependencies Condition="'$(MsixStageFrameworkDependencies)' == ''">true</MsixStageFrameworkDependencies>
     <MsixAppInstallerIncludeDependencies Condition="'$(MsixAppInstallerIncludeDependencies)' == ''">true</MsixAppInstallerIncludeDependencies>
+
+    <!-- Automatic .winmd WinRT activatable class harvesting -->
+    <MsixHarvestWinmdRegistration Condition="'$(MsixHarvestWinmdRegistration)' == ''">true</MsixHarvestWinmdRegistration>
+
+    <!-- Hardlink staging and optional entry-point fragment synthesis -->
+    <MsixUseHardlinksIfPossible Condition="'$(MsixUseHardlinksIfPossible)' == ''">false</MsixUseHardlinksIfPossible>
+    <MsixSynthesizeEntryPointFragment Condition="'$(MsixSynthesizeEntryPointFragment)' == ''">true</MsixSynthesizeEntryPointFragment>
+    <MsixEntryPointTrustLevel Condition="'$(MsixEntryPointTrustLevel)' == ''">fullTrust</MsixEntryPointTrustLevel>
+
+    <!-- Visual asset generator (StbImageSharp / StbImageWriteSharp) -->
+    <MsixVisualAssetSourceImage Condition="'$(MsixVisualAssetSourceImage)' == ''"></MsixVisualAssetSourceImage>
+    <MsixVisualAssetOutputDir Condition="'$(MsixVisualAssetOutputDir)' == ''">$(MsixPackageImagesDir)</MsixVisualAssetOutputDir>
+    <MsixVisualAssetPrefix Condition="'$(MsixVisualAssetPrefix)' == ''"></MsixVisualAssetPrefix>
+    <MsixVisualAssetProfile Condition="'$(MsixVisualAssetProfile)' == ''">standard</MsixVisualAssetProfile>
+    <MsixVisualAssetPaddingPercent Condition="'$(MsixVisualAssetPaddingPercent)' == ''">0</MsixVisualAssetPaddingPercent>
+    <MsixVisualAssetBackgroundColor Condition="'$(MsixVisualAssetBackgroundColor)' == ''">transparent</MsixVisualAssetBackgroundColor>
+
+    <!-- Windows App Certification Kit (WACK) -->
+    <MsixWackExePath Condition="'$(MsixWackExePath)' == ''"></MsixWackExePath>
+    <MsixWackReportPath Condition="'$(MsixWackReportPath)' == ''"></MsixWackReportPath>
+    <MsixWackTestMode Condition="'$(MsixWackTestMode)' == ''">Desktop</MsixWackTestMode>
 
     <!-- Resource indexing (MakePri.exe) -->
     <MsixResourceIndexEnabled Condition="'$(MsixResourceIndexEnabled)' == ''">auto</MsixResourceIndexEnabled>
@@ -176,9 +199,14 @@
     <!-- Copy standard <Content CopyToOutputDirectory="Always|PreserveNewest" /> items into the layout -->
     <MsixCopyContentItems Condition="'$(MsixCopyContentItems)' == ''">true</MsixCopyContentItems>
 
-    <!-- Visual Studio entry-point & launch settings -->
+    <!-- Visual Studio entry-point, debugging, loopback, & remote deployment settings -->
     <MsixEntryPointProject Condition="'$(MsixEntryPointProject)' == ''"></MsixEntryPointProject>
     <MsixLaunchApplicationId Condition="'$(MsixLaunchApplicationId)' == ''"></MsixLaunchApplicationId>
+    <MsixAllowLocalNetworkLoopback Condition="'$(MsixAllowLocalNetworkLoopback)' == ''">false</MsixAllowLocalNetworkLoopback>
+    <MsixDoNotLaunchApp Condition="'$(MsixDoNotLaunchApp)' == ''">false</MsixDoNotLaunchApp>
+    <MsixDebuggerType Condition="'$(MsixDebuggerType)' == ''">Managed</MsixDebuggerType>
+    <MsixBackgroundTaskDebugEngines Condition="'$(MsixBackgroundTaskDebugEngines)' == ''"></MsixBackgroundTaskDebugEngines>
+    <MsixRemoteDeployMachine Condition="'$(MsixRemoteDeployMachine)' == ''"></MsixRemoteDeployMachine>
   </PropertyGroup>
 
   <ItemGroup>
