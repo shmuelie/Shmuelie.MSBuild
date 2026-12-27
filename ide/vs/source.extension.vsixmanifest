@@ -4,9 +4,9 @@
     <Identity Id="Shmuelie.MSBuild.MsixPackaging.VisualStudio" Version="1.2.0" Language="en-US" Publisher="Shmueli Englard" />
     <DisplayName>Shmuelie.MSBuild MSIX Packaging</DisplayName>
     <Description xml:space="preserve">XML schema IntelliSense, MSBuild property/item schemas, and project/item templates for Shmuelie.MSBuild.MsixPackaging projects and AppxFragment.xml manifests.</Description>
+    <MoreInfo>https://github.com/shmuelie/Shmuelie.MSBuild</MoreInfo>
     <License>LICENSE</License>
     <Icon>icon.png</Icon>
-    <MoreInfo>https://github.com/shmuelie/Shmuelie.MSBuild</MoreInfo>
     <Tags>MSIX;MSBuild;AppxManifest;AppxFragment;Packaging;Windows;Templates</Tags>
   </Metadata>
   <Installation>
