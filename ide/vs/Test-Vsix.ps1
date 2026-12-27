@@ -121,6 +121,10 @@ try {
         @($publishManifest.categories).Count -gt 3) {
         throw "Invalid publishManifest.json metadata in '$publishManifestPath'."
     }
+    $internalName = $publishManifest.identity.internalName
+    if ([string]::IsNullOrWhiteSpace($internalName) -or $internalName -cnotmatch '^[A-Za-z0-9][A-Za-z0-9-]{0,61}$') {
+        throw "Invalid identity.internalName '$internalName' in '$publishManifestPath' (VsixPub0033)."
+    }
     $overviewPath = Join-Path $PSScriptRoot $publishManifest.overview
     if (-not (Test-Path -LiteralPath $overviewPath)) {
         throw "publishManifest.json references missing overview file '$overviewPath'."
