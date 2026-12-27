@@ -398,10 +398,45 @@ jobs:
               throw "VsixPublisher.exe not found at '$vsixPublisher'."
           }
 
+          # Exchange GitHub OIDC token for a short-lived Marketplace session credential directly:
+          # VsixPublisher 18.12.1606 omits ?api-version=7.2-preview.1 on native -oidc, while 18.13.1091 fails uploads with VS30063.
+          $manifestPath = (Resolve-Path -LiteralPath 'ide/vs/publishManifest.json').Path
+          $publisher = (Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json).publisher
+          if ([string]::IsNullOrWhiteSpace($publisher)) {
+              throw "Trusted publishing requires a publisher identifier in '$manifestPath'."
+          }
+
+          $oidcUri = [System.UriBuilder]::new($env:ACTIONS_ID_TOKEN_REQUEST_URL)
+          $query = @($oidcUri.Query.TrimStart('?') -split '&' | Where-Object { $_ -and $_ -notmatch '^audience=' })
+          $oidcUri.Query = ($query + 'audience=marketplace.visualstudio.com') -join '&'
+          $oidc = Invoke-RestMethod -Method Get -Uri $oidcUri.Uri.AbsoluteUri -Headers @{
+              Authorization = "Bearer $env:ACTIONS_ID_TOKEN_REQUEST_TOKEN"
+              Accept = 'application/json'
+          }
+          if ([string]::IsNullOrWhiteSpace($oidc.value)) {
+              throw 'GitHub OIDC token request returned no valid token.'
+          }
+          Write-Host "::add-mask::$($oidc.value)"
+
+          $exchange = Invoke-RestMethod `
+              -Method Post `
+              -Uri 'https://marketplace.visualstudio.com/_apis/gallery/token?api-version=7.2-preview.1' `
+              -Headers @{
+                  Authorization = "FederatedToken $($oidc.value)"
+                  Accept = 'application/json'
+                  'X-Market-CI-Provider' = 'github-actions'
+              } `
+              -ContentType 'application/json' `
+              -Body (@{ publisherName = $publisher } | ConvertTo-Json -Compress)
+          if ([string]::IsNullOrWhiteSpace($exchange.credential)) {
+              throw 'Marketplace OIDC token exchange returned no valid credential.'
+          }
+          Write-Host "::add-mask::$($exchange.credential)"
+
           & $vsixPublisher publish `
               -payload $vsix.FullName `
-              -publishManifest 'ide/vs/publishManifest.json' `
-              -oidc
+              -publishManifest $manifestPath `
+              -personalAccessToken $exchange.credential
           if ($LASTEXITCODE -ne 0) {
               exit $LASTEXITCODE
           }
