@@ -60,6 +60,19 @@ try {
         throw 'Missing Microsoft.VisualStudio.TemplateEngine asset in extension.vsixmanifest.'
     }
 
+    # Verify <Tags> uses semicolon delimiters and obeys Marketplace length limits (VsixPub0023)
+    $tagsNode = $manifestDoc.SelectSingleNode('//v:Metadata/v:Tags', $nsMgr)
+    if ($null -ne $tagsNode -and -not [string]::IsNullOrWhiteSpace($tagsNode.InnerText)) {
+        if ($tagsNode.InnerText.Length -gt 100) {
+            throw "VSIX <Tags> exceeds 100 characters: '$($tagsNode.InnerText)'."
+        }
+        foreach ($tag in ($tagsNode.InnerText -split ';')) {
+            if ($tag.Trim().Length -gt 50) {
+                throw "VSIX tag '$tag' exceeds the 50-character Marketplace limit (VsixPub0023)."
+            }
+        }
+    }
+
     # Verify pkgdef references Catalog.xml
     $pkgdefReader = [IO.StreamReader]::new($zip.GetEntry('MsixPackaging.pkgdef').Open())
     try {
