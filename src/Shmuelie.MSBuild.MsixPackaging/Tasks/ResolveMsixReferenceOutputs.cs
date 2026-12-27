@@ -272,7 +272,10 @@ public sealed class ResolveMsixReferenceOutputs : MSBuildTask
 
         string preferredName = string.IsNullOrWhiteSpace(entryPointProjectPath)
             ? string.Empty
-            : Path.GetFileNameWithoutExtension(entryPointProjectPath!);
+            : Path.GetFileNameWithoutExtension(
+                entryPointProjectPath!
+                    .Replace('\\', Path.DirectorySeparatorChar)
+                    .Replace('/', Path.DirectorySeparatorChar));
 
         string? exePath = null;
         if (preferredName.Length > 0)
