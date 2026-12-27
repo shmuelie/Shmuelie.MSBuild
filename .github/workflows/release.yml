@@ -381,8 +381,9 @@ jobs:
               throw 'Visual Studio VSIX artifact not found in artifacts/vs.'
           }
 
-          # Download Microsoft.VSSDK.BuildTools 18.13.1091 so VsixPublisher.exe is guaranteed to support -oidc.
-          $vssdkVersion = '18.13.1091'
+          # Download Microsoft.VSSDK.BuildTools 18.12.1606 so VsixPublisher.exe supports -oidc
+          # (18.13.1091 has an upstream regression returning VS30063 on upload; see madskristensen/publish-marketplace#4).
+          $vssdkVersion = '18.12.1606'
           $toolsDir = Join-Path $env:RUNNER_TEMP "vssdk-$vssdkVersion"
           $nupkgPath = Join-Path $env:RUNNER_TEMP "microsoft.vssdk.buildtools.$vssdkVersion.nupkg"
           Invoke-WebRequest `
