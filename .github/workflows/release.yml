@@ -398,6 +398,36 @@ jobs:
               throw "VsixPublisher.exe not found at '$vsixPublisher'."
           }
 
+          # Microsoft.VSSDK.BuildTools 18.12.1606 bundles a newer Microsoft.Identity.Client than VsixPublisher.exe references.
+          $msalPath = Join-Path (Split-Path $vsixPublisher -Parent) 'lib' 'Microsoft.Identity.Client.dll'
+          if (Test-Path -LiteralPath $msalPath) {
+              $msalVersion = [System.Reflection.AssemblyName]::GetAssemblyName($msalPath).Version.ToString()
+              $configPath = "$vsixPublisher.config"
+              $config = [xml](Get-Content -LiteralPath $configPath -Raw)
+              $asmNs = 'urn:schemas-microsoft-com:asm.v1'
+              $nsMgr = [System.Xml.XmlNamespaceManager]::new($config.NameTable)
+              $nsMgr.AddNamespace('asm', $asmNs)
+              $binding = $config.SelectSingleNode('/configuration/runtime/asm:assemblyBinding', $nsMgr)
+              $dep = $config.SelectSingleNode("/configuration/runtime/asm:assemblyBinding/asm:dependentAssembly[asm:assemblyIdentity/@name='Microsoft.Identity.Client']", $nsMgr)
+              if (-not $dep) {
+                  $dep = $config.CreateElement('dependentAssembly', $asmNs)
+                  $idEl = $config.CreateElement('assemblyIdentity', $asmNs)
+                  $idEl.SetAttribute('name', 'Microsoft.Identity.Client')
+                  $idEl.SetAttribute('publicKeyToken', '0a613f4dd989e8ae')
+                  $idEl.SetAttribute('culture', 'neutral')
+                  [void]$dep.AppendChild($idEl)
+                  [void]$binding.AppendChild($dep)
+              }
+              $redirect = $dep.SelectSingleNode('asm:bindingRedirect', $nsMgr)
+              if (-not $redirect) {
+                  $redirect = $config.CreateElement('bindingRedirect', $asmNs)
+                  [void]$dep.AppendChild($redirect)
+              }
+              $redirect.SetAttribute('oldVersion', "0.0.0.0-$msalVersion")
+              $redirect.SetAttribute('newVersion', $msalVersion)
+              $config.Save($configPath)
+          }
+
           # Exchange GitHub OIDC token for a short-lived Marketplace session credential directly:
           # VsixPublisher 18.12.1606 omits ?api-version=7.2-preview.1 on native -oidc, while 18.13.1091 fails uploads with VS30063.
           $manifestPath = (Resolve-Path -LiteralPath 'ide/vs/publishManifest.json').Path
