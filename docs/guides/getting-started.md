@@ -13,8 +13,8 @@ Reference task packages with `PrivateAssets="all"` so they do not flow to downst
 
 ```xml
 <ItemGroup>
-  <PackageReference Include="Shmuelie.MSBuild.Compression" Version="1.0.0" PrivateAssets="all" />
-  <PackageReference Include="Shmuelie.MSBuild.Publish" Version="1.0.0" PrivateAssets="all" />
+  <PackageReference Include="Shmuelie.MSBuild.Compression" Version="1.2.0" PrivateAssets="all" />
+  <PackageReference Include="Shmuelie.MSBuild.Publish" Version="1.2.0" PrivateAssets="all" />
 </ItemGroup>
 ```
 
@@ -25,7 +25,7 @@ Each task package ships both `build/` and `buildTransitive/` targets along with 
 For multi-app MSIX packaging, declare `Shmuelie.MSBuild.MsixPackaging` as the project SDK:
 
 ```xml
-<Project Sdk="Shmuelie.MSBuild.MsixPackaging/1.0.0">
+<Project Sdk="Shmuelie.MSBuild.MsixPackaging/1.2.0">
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <MsixFileName>MyAppBundle</MsixFileName>
@@ -37,8 +37,9 @@ For multi-app MSIX packaging, declare `Shmuelie.MSBuild.MsixPackaging` as the pr
 </Project>
 ```
 
-See the individual package guides for complete task parameters and target pipelines:
+See the individual package guides for complete task parameters, IDE extensions, and target pipelines:
 
 - [Compression Tasks](compression.md)
 - [NuGet Publish Task](publish.md)
 - [MSIX Packaging SDK](msix-packaging.md)
+- [IDE Support, Visual Studio & VS Code Extensions](msix-packaging/ide-support.md)
