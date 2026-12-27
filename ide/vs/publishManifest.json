@@ -6,7 +6,7 @@
     "other"
   ],
   "identity": {
-    "internalName": "Shmuelie.MSBuild.MsixPackaging.VisualStudio"
+    "internalName": "Shmuelie-MSBuild-MsixPackaging-VisualStudio"
   },
   "overview": "overview.md",
   "priceCategory": "free",
