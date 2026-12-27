@@ -101,8 +101,14 @@ Complete MSBuild reference for `Shmuelie.MSBuild.MsixPackaging`. For the compile
 | Property | Default | Description |
 | --- | --- | --- |
 | `MsixBundleEnabled` | `false` | Builds per-architecture `.msix` packages and combines them into an `.msixbundle` via `WinAppSdkMakeAppxBundle`. |
-| `MsixBundlePlatforms` | `x64` | Pipe-separated architectures to build and bundle (for example `x64\|x86\|arm64`). |
+| `MsixBundlePlatforms` | `x64` | Pipe-separated architectures to build and bundle (for example `x64\|x86\|arm64` or `neutral`). |
 | `MsixBundleMappingFile` | *(empty)* | Optional explicit MakeAppx bundle mapping file passed to `WinAppSdkMakeAppxBundle`. |
+| `MsixFlatBundleEnabled` | `false` | Passes `/fb` to `WinAppSdkMakeAppxBundle` to emit a flat bundle. |
+| `MsixPackagingLayoutPath` | `PackagingLayout.xml` *(if present)* | Optional `PackagingLayout.xml` hydrated into a bundle mapping file via `HydrateMsixPackagingLayout`. |
+| `MsixSourceContentGroupMap` | `SourceAppxContentGroupMap.xml` *(if present)* | Optional streaming-install source map compiled into `AppxContentGroupMap.xml` via `WinAppSdkMakeAppxContentGroupMap`. |
+| `MsixPackageBuildMode` | `Default` | Build mode: `Default`, `SideloadOnly`, `StoreOnly` (unsigned upload only), or `StoreAndSideload` (single-pass unsigned `.msixupload` plus signed sideload bundle). |
+| `MsixStoreManifestPath` | `StoreManifest.xml` *(if present)* | Optional `StoreManifest.xml` validated (`SHMX1021`) and staged into the layout. |
+| `MsixDeployOptionalPackages` | `true` | Automatically deploys resolved `MsixOptionalPackage` and `MsixModificationPackage` archives alongside the main package. |
 | `MsixBundleOutput` | `$(MsixOutputDir)\$(MsixFileName).msixbundle` | Output path for the `.msixbundle`. |
 | `MsixSymbolPackageEnabled` | `false` | Packages layout `.pdb` files into `.msixsym` symbol archive(s) (per architecture in bundle mode). |
 | `MsixIncludePrivateSymbols` | `true` | When `false`, excludes `.pdb` files from the packed `.msix` payload while keeping them in `.msixsym`. |
@@ -110,10 +116,16 @@ Complete MSBuild reference for `Shmuelie.MSBuild.MsixPackaging`. For the compile
 | `MsixPdbCmfExePath` | *(empty)* | Optional path to `mspdbcmf.exe` forwarded to `WinAppSdkGenerateAppxSymbolPackage`. |
 | `MsixIsDebugFastLink` | `false` | Indicates whether PDBs were linked with `/DEBUG:FASTLINK` (forwarded to `WinAppSdkGenerateAppxSymbolPackage`). |
 | `MsixSymbolPackageOutput` | `$(MsixOutputDir)\$(MsixFileName).msixsym` | Output path for `.msixsym` in single-package mode (bundle mode writes `$(MsixFileName)-<arch>.msixsym`). |
-| `MsixAppInstallerEnabled` | `false` | Generates an `.appinstaller` file for sideload auto-updates. |
+| `MsixAppInstallerEnabled` | `false` | Generates an `.appinstaller` file for sideload auto-updates via `GenerateMsixAppInstaller`. |
 | `MsixAppInstallerUri` | *(empty)* | Public URL where the `.appinstaller` file is hosted (required when enabled). |
 | `MsixAppInstallerPackageUri` | *(derived)* | Public URL of the `.msix`/`.msixbundle`; derived as a sibling of `MsixAppInstallerUri` when empty. |
+| `MsixAppInstallerSchemaVersion` | `auto` | App Installer schema namespace: `auto` (`2018`, or `2021` when 2021 features are used), `2018`, or `2021`. |
+| `MsixAppInstallerOnLaunchEnabled` | `true` | Emits `<OnLaunch>` inside `<UpdateSettings>`. |
 | `MsixAppInstallerUpdateCheckHours` | `0` | Hours between update checks on launch (`0` checks every launch). |
+| `MsixAppInstallerShowPrompt` | `false` | Sets `ShowPrompt="true"` on `<OnLaunch>` (auto-upgrades schema to `2021`). |
+| `MsixAppInstallerUpdateBlocksActivation` | `false` | Sets `UpdateBlocksActivation="true"` on `<OnLaunch>` (requires `MsixAppInstallerShowPrompt=true`). |
+| `MsixAppInstallerAutomaticBackgroundTask` | `false` | Emits `<AutomaticBackgroundTask />` inside `<UpdateSettings>`. |
+| `MsixAppInstallerForceUpdateFromAnyVersion` | `false` | Emits `<ForceUpdateFromAnyVersion>true</ForceUpdateFromAnyVersion>` to allow downgrades/rollbacks. |
 | `MsixAppInstallerOutput` | `$(MsixOutputDir)\$(MsixFileName).appinstaller` | Output path for `.appinstaller`. |
 | `MsixExportPublicCertificate` | `true` | Exports the public `.cer` certificate to `MsixPublicCertificateOutput` when signing (including with `MsixGenerateTestCertificate=true`). |
 | `MsixPublicCertificateOutput` | `$(MsixOutputDir)\$(MsixFileName).cer` | Output path for the exported public `.cer` certificate. |
@@ -145,6 +157,10 @@ Complete MSBuild reference for `Shmuelie.MSBuild.MsixPackaging`. For the compile
 | `MsixFrameworkPackage` | `Uri` *(optional)* | Explicit framework `.msix`/`.appx` package file to read identity from, inject into `<Dependencies>`, stage into `Dependencies\<arch>\`, and reference in `.appinstaller`. |
 | `MsixFrameworkDependency` | `MinVersion`, `Publisher` | Explicit metadata-only `<PackageDependency>` entry to inject and deduplicate in `AppxManifest.xml`. |
 | `MsixWinRtServer` | `ServerType`, `Path`, `ActivatableClasses`, `ThreadingModel`, `Instancing` | Injects deduplicated WinRT `InProcessServer` / `OutOfProcessServer` `<Extension>` entries into `AppxManifest.xml`. |
+| `MsixOptionalPackage` | `Uri` *(optional)* | Optional MSIX/APPX package, bundle, or packaging project built, validated, staged, deployed, and listed under `<OptionalPackages>` in `.appinstaller`. |
+| `MsixRelatedPackage` | `Uri` *(optional)* | Related MSIX/APPX package or bundle listed under `<RelatedPackages>` in `.appinstaller`. |
+| `MsixModificationPackage` | `Uri` *(optional)* | MSIX modification package validated, staged, and deployed alongside the main package. |
+| `MsixAppInstallerRepairUri` | — | Repair URI emitted under `<RepairUris>` in App Installer `2021` schema. |
 
 ## Targets
 

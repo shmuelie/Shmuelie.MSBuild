@@ -48,10 +48,14 @@
     <MsixSigningEnabled Condition="'$(MsixSigningEnabled)' == ''">false</MsixSigningEnabled>
     <MsixExportPublicCertificate Condition="'$(MsixExportPublicCertificate)' == ''">true</MsixExportPublicCertificate>
 
-    <!-- Store association metadata (Package.StoreAssociation.xml) -->
+    <!-- Store association metadata (Package.StoreAssociation.xml) and optional StoreManifest.xml -->
     <MsixStoreAssociationPath Condition="'$(MsixStoreAssociationPath)' == '' AND Exists('$(MSBuildProjectDirectory)\Package.StoreAssociation.xml')">$(MSBuildProjectDirectory)\Package.StoreAssociation.xml</MsixStoreAssociationPath>
+    <MsixStoreManifestPath Condition="'$(MsixStoreManifestPath)' == '' AND Exists('$(MSBuildProjectDirectory)\StoreManifest.xml')">$(MSBuildProjectDirectory)\StoreManifest.xml</MsixStoreManifestPath>
+    <!-- Build mode: Default, SideloadOnly, StoreOnly, or StoreAndSideload (single-pass unsigned upload + signed sideload) -->
+    <MsixPackageBuildMode Condition="'$(MsixPackageBuildMode)' == ''">Default</MsixPackageBuildMode>
 
     <!-- Sideload distribution folder (opt-in) -->
+    <MsixSideloadBundleEnabled Condition="'$(MsixSideloadBundleEnabled)' == '' AND '$(MsixPackageBuildMode)' == 'StoreAndSideload'">true</MsixSideloadBundleEnabled>
     <MsixSideloadBundleEnabled Condition="'$(MsixSideloadBundleEnabled)' == ''">false</MsixSideloadBundleEnabled>
     <MsixSideloadGenerateInstallScript Condition="'$(MsixSideloadGenerateInstallScript)' == ''">true</MsixSideloadGenerateInstallScript>
     <MsixSideloadGenerateIndexHtml Condition="'$(MsixSideloadGenerateIndexHtml)' == ''">true</MsixSideloadGenerateIndexHtml>
@@ -110,19 +114,36 @@
     <MsixAppInstallerEnabled Condition="'$(MsixAppInstallerEnabled)' == ''">false</MsixAppInstallerEnabled>
     <!-- MsixAppInstallerUri — full URL where the .appinstaller file will be hosted (required when enabled). -->
     <!-- MsixAppInstallerPackageUri — full URL of the hosted .msix/.msixbundle; derived from MsixAppInstallerUri when empty. -->
+    <!-- App Installer XML schema version: auto (2018 or 2021 as needed), 2018, or 2021. -->
+    <MsixAppInstallerSchemaVersion Condition="'$(MsixAppInstallerSchemaVersion)' == ''">auto</MsixAppInstallerSchemaVersion>
+    <!-- Emit <OnLaunch> update check settings (default true). -->
+    <MsixAppInstallerOnLaunchEnabled Condition="'$(MsixAppInstallerOnLaunchEnabled)' == ''">true</MsixAppInstallerOnLaunchEnabled>
     <!-- Hours between update checks on launch. 0 checks on every launch. -->
     <MsixAppInstallerUpdateCheckHours Condition="'$(MsixAppInstallerUpdateCheckHours)' == ''">0</MsixAppInstallerUpdateCheckHours>
+    <MsixAppInstallerShowPrompt Condition="'$(MsixAppInstallerShowPrompt)' == ''">false</MsixAppInstallerShowPrompt>
+    <MsixAppInstallerUpdateBlocksActivation Condition="'$(MsixAppInstallerUpdateBlocksActivation)' == ''">false</MsixAppInstallerUpdateBlocksActivation>
+    <MsixAppInstallerAutomaticBackgroundTask Condition="'$(MsixAppInstallerAutomaticBackgroundTask)' == ''">false</MsixAppInstallerAutomaticBackgroundTask>
+    <MsixAppInstallerForceUpdateFromAnyVersion Condition="'$(MsixAppInstallerForceUpdateFromAnyVersion)' == ''">false</MsixAppInstallerForceUpdateFromAnyVersion>
     <!-- MsixAppInstallerOutput defaults to the .msix output path with an .appinstaller extension. -->
 
     <!-- App bundle (.msixbundle) — packs each architecture and bundles them together. -->
     <MsixBundleEnabled Condition="'$(MsixBundleEnabled)' == ''">false</MsixBundleEnabled>
-    <!-- Pipe-separated architectures to build and bundle, e.g. x64|x86|arm64. -->
+    <!-- Pipe-separated architectures to build and bundle, e.g. x64|x86|arm64 or neutral. -->
     <MsixBundlePlatforms Condition="'$(MsixBundlePlatforms)' == ''">x64</MsixBundlePlatforms>
     <!-- Optional explicit MakeAppx bundle mapping file passed to WinAppSdkMakeAppxBundle. -->
     <MsixBundleMappingFile Condition="'$(MsixBundleMappingFile)' == ''"></MsixBundleMappingFile>
+    <!-- Flat bundle (/fb) and PackagingLayout.xml hydration. -->
+    <MsixFlatBundleEnabled Condition="'$(MsixFlatBundleEnabled)' == ''">false</MsixFlatBundleEnabled>
+    <MsixPackagingLayoutPath Condition="'$(MsixPackagingLayoutPath)' == '' AND Exists('$(MSBuildProjectDirectory)\PackagingLayout.xml')">$(MSBuildProjectDirectory)\PackagingLayout.xml</MsixPackagingLayoutPath>
+    <!-- Streaming install Content Group Map (SourceAppxContentGroupMap.xml). -->
+    <MsixSourceContentGroupMap Condition="'$(MsixSourceContentGroupMap)' == '' AND Exists('$(MSBuildProjectDirectory)\SourceAppxContentGroupMap.xml')">$(MSBuildProjectDirectory)\SourceAppxContentGroupMap.xml</MsixSourceContentGroupMap>
+    <MsixStreamableMainPackage Condition="'$(MsixStreamableMainPackage)' == ''">false</MsixStreamableMainPackage>
+    <!-- Optional/Related/Modification packages deployment. -->
+    <MsixDeployOptionalPackages Condition="'$(MsixDeployOptionalPackages)' == ''">true</MsixDeployOptionalPackages>
     <!-- MsixBundleOutput defaults to the output path with a .msixbundle extension. -->
 
     <!-- Store upload package (.msixupload) — wraps the bundle (and symbol) for Partner Center. Requires a bundle. -->
+    <MsixStoreUploadEnabled Condition="'$(MsixStoreUploadEnabled)' == '' AND ('$(MsixPackageBuildMode)' == 'StoreOnly' OR '$(MsixPackageBuildMode)' == 'StoreAndSideload')">true</MsixStoreUploadEnabled>
     <MsixStoreUploadEnabled Condition="'$(MsixStoreUploadEnabled)' == ''">false</MsixStoreUploadEnabled>
     <!-- MsixStoreUploadOutput defaults to the output path with a .msixupload extension. -->
 
