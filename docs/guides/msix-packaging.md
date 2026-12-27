@@ -30,7 +30,7 @@ Create a `.msbuildproj` file using `Shmuelie.MSBuild.MsixPackaging` as the proje
 
 ```xml
 <!-- MyAppPackage.msbuildproj -->
-<Project Sdk="Shmuelie.MSBuild.MsixPackaging/1.0.0">
+<Project Sdk="Shmuelie.MSBuild.MsixPackaging/1.2.0">
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <MsixFileName>MyAppBundle</MsixFileName>
@@ -50,7 +50,7 @@ Create a `.msbuildproj` file using `Shmuelie.MSBuild.MsixPackaging` as the proje
 > ```json
 > {
 >   "msbuild-sdks": {
->     "Shmuelie.MSBuild.MsixPackaging": "1.0.0"
+>     "Shmuelie.MSBuild.MsixPackaging": "1.2.0"
 >   }
 > }
 > ```

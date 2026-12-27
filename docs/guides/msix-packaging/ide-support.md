@@ -22,7 +22,7 @@ Every IDE integration consumes the same canonical files packaged inside `Shmueli
 
 ### Fragment Diagnostic Source-Line Mapping
 
-During `MergeAppxManifest`, `MergeAppxFragments` writes an intermediate source map (`$(IntermediateOutputPath)$(MsixFileName).manifest.sourcemap.txt`). `ValidateAppxManifest` consumes this map so `SHMX1001` through `SHMX1020` errors and warnings report the originating `AppxFragment.xml` or `Package.base.appxmanifest` file and line number in every IDE Error List, Problems panel, or quickfix window.
+During `MergeAppxManifest`, `MergeAppxFragments` writes an intermediate source map (`$(IntermediateOutputPath)$(MsixFileName).manifest.sourcemap.txt`). `ValidateAppxManifest` consumes this map so `SHMX1001` through `SHMX1022` errors and warnings report the originating `AppxFragment.xml`, `Package.base.appxmanifest`, or `StoreManifest.xml` file and line number in every IDE Error List, Problems panel, or quickfix window.
 
 ## Project & Item Templates (`dotnet new`)
 
@@ -44,6 +44,8 @@ dotnet new appxfragment --app-id MyApp --executable "MyApp\MyApp.exe" --structur
 
 ## Visual Studio
 
+Install **[Shmuelie.MSBuild MSIX Packaging](https://marketplace.visualstudio.com/items?itemName=shmuelie.Shmuelie-MSBuild-MsixPackaging-VisualStudio)** from the Visual Studio Marketplace (or search for **Shmuelie.MSBuild MSIX Packaging** under **Extensions -> Manage Extensions** in Visual Studio 2022+).
+
 Built-in SDK support plus the Visual Studio VSIX under [`ide/vs`](https://github.com/shmuelie/Shmuelie.MSBuild/tree/main/ide/vs) provides:
 
 - **Project Property Page**: All seven categories (**Package Identity**, **Publishing**, **Deployment**, **Signing**, **Bundle**, **Distribution**, **Resources**) registered automatically by `Sdk.props`, with per-user settings persisted in `<Project>.msbuildproj.user`.
@@ -51,6 +53,12 @@ Built-in SDK support plus the Visual Studio VSIX under [`ide/vs`](https://github
 - **XML Schema Catalog & Templates VSIX**: Registers `AppxFragment.xsd`, `PackageBaseAppxManifest.xsd`, `MsixPackaging.Project.xsd`, and `MsixPackaging.MSBuild.xsd`, embeds `Shmuelie.MSBuild.MsixPackaging.Templates`, and contributes Solution Explorer lifecycle actions and multi-app F5 launch profile helpers.
 
 ## Visual Studio Code
+
+Install **[Shmuelie.MSBuild MSIX Packaging](https://marketplace.visualstudio.com/items?itemName=shmuelie.shmuelie-msix-packaging)** from the Visual Studio Marketplace or from the command line:
+
+```powershell
+code --install-extension shmuelie.shmuelie-msix-packaging
+```
 
 The VS Code extension under [`ide/vscode`](https://github.com/shmuelie/Shmuelie.MSBuild/tree/main/ide/vscode) provides:
 
