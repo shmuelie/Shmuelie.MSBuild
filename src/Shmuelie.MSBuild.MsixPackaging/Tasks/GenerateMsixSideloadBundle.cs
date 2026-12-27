@@ -74,6 +74,54 @@ public sealed class GenerateMsixSideloadBundle : MSBuildTask
     [Output]
     public ITaskItem[] GeneratedFiles { get; private set; } = [];
 
+    /// <summary>
+    /// Gets the display name read from the manifest.
+    /// </summary>
+    [Output]
+    public string DisplayName { get; private set; } = string.Empty;
+
+    /// <summary>
+    /// Gets the publisher display name read from the manifest.
+    /// </summary>
+    [Output]
+    public string PublisherDisplayName { get; private set; } = string.Empty;
+
+    /// <summary>
+    /// Gets the package version read from the manifest.
+    /// </summary>
+    [Output]
+    public string Version { get; private set; } = string.Empty;
+
+    /// <summary>
+    /// Gets the package architecture read from the manifest.
+    /// </summary>
+    [Output]
+    public string Architecture { get; private set; } = string.Empty;
+
+    /// <summary>
+    /// Gets the minimum required Windows version read from <c>TargetDeviceFamily/@MinVersion</c>.
+    /// </summary>
+    [Output]
+    public string RequiredOsVersion { get; private set; } = string.Empty;
+
+    /// <summary>
+    /// Gets the relative logo path read from <c>Properties/Logo</c>.
+    /// </summary>
+    [Output]
+    public string LogoPath { get; private set; } = string.Empty;
+
+    /// <summary>
+    /// Gets the filename of the copied package, if present.
+    /// </summary>
+    [Output]
+    public string CopiedPackageFileName { get; private set; } = string.Empty;
+
+    /// <summary>
+    /// Gets the filename of the copied public certificate, if present.
+    /// </summary>
+    [Output]
+    public string CopiedCertificateFileName { get; private set; } = string.Empty;
+
     /// <inheritdoc />
     public override bool Execute()
     {
@@ -83,7 +131,23 @@ public sealed class GenerateMsixSideloadBundle : MSBuildTask
             return false;
         }
 
-        ReadManifestSummary(ManifestPath, out string identityName, out string version, out string displayName, out string publisherDisplayName);
+        ReadManifestSummary(
+            ManifestPath,
+            out string identityName,
+            out string version,
+            out string displayName,
+            out string publisherDisplayName,
+            out string architecture,
+            out string requiredOs,
+            out string logoPath);
+
+        DisplayName = displayName;
+        PublisherDisplayName = publisherDisplayName;
+        Version = version;
+        Architecture = architecture;
+        RequiredOsVersion = requiredOs;
+        LogoPath = logoPath;
+
         Directory.CreateDirectory(OutputDirectory);
 
         List<ITaskItem> written = new List<ITaskItem>();
@@ -93,6 +157,7 @@ public sealed class GenerateMsixSideloadBundle : MSBuildTask
         if (!string.IsNullOrWhiteSpace(PackagePath) && File.Exists(PackagePath))
         {
             copiedPackageName = Path.GetFileName(PackagePath)!;
+            CopiedPackageFileName = copiedPackageName;
             string destPkg = Path.Combine(OutputDirectory, copiedPackageName);
             File.Copy(PackagePath!, destPkg, overwrite: true);
             written.Add(new TaskItem(destPkg));
@@ -101,6 +166,7 @@ public sealed class GenerateMsixSideloadBundle : MSBuildTask
         if (!string.IsNullOrWhiteSpace(CertificatePath) && File.Exists(CertificatePath))
         {
             copiedCertName = Path.GetFileName(CertificatePath)!;
+            CopiedCertificateFileName = copiedCertName;
             string destCer = Path.Combine(OutputDirectory, copiedCertName);
             File.Copy(CertificatePath!, destCer, overwrite: true);
             written.Add(new TaskItem(destCer));
@@ -255,7 +321,15 @@ public sealed class GenerateMsixSideloadBundle : MSBuildTask
             """;
     }
 
-    private static void ReadManifestSummary(string manifestPath, out string name, out string version, out string displayName, out string publisherDisplayName)
+    private static void ReadManifestSummary(
+        string manifestPath,
+        out string name,
+        out string version,
+        out string displayName,
+        out string publisherDisplayName,
+        out string architecture,
+        out string requiredOs,
+        out string logoPath)
     {
         XmlReaderSettings settings = new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit };
         using XmlReader reader = XmlReader.Create(manifestPath, settings);
@@ -264,10 +338,14 @@ public sealed class GenerateMsixSideloadBundle : MSBuildTask
 
         XElement? identity = doc.Descendants(appx + "Identity").FirstOrDefault();
         XElement? props = doc.Descendants(appx + "Properties").FirstOrDefault();
+        XElement? tdf = doc.Descendants(appx + "TargetDeviceFamily").FirstOrDefault();
 
         name = identity?.Attribute("Name")?.Value?.Trim() ?? "Package";
         version = identity?.Attribute("Version")?.Value?.Trim() ?? "1.0.0.0";
+        architecture = identity?.Attribute("ProcessorArchitecture")?.Value?.Trim() ?? "x64";
         displayName = props?.Element(appx + "DisplayName")?.Value?.Trim() ?? name;
         publisherDisplayName = props?.Element(appx + "PublisherDisplayName")?.Value?.Trim() ?? string.Empty;
+        logoPath = props?.Element(appx + "Logo")?.Value?.Trim() ?? string.Empty;
+        requiredOs = tdf?.Attribute("MinVersion")?.Value?.Trim() ?? "10.0.17763.0";
     }
 }

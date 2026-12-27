@@ -47,11 +47,24 @@
 
   <UsingTask TaskName="Microsoft.Build.Msix.WindowsTools.WinAppSdkGetSdkFileFullPath" AssemblyFile="$(_MsixBuildToolsAssembly)" />
   <UsingTask TaskName="Microsoft.Build.Msix.MakeAppx.WinAppSdkMakeAppxPack" AssemblyFile="$(_MsixBuildToolsAssembly)" />
+  <UsingTask TaskName="Microsoft.Build.Msix.BundleTasks.WinAppSdkMakeAppxBundle" AssemblyFile="$(_MsixBuildToolsAssembly)" />
+  <UsingTask TaskName="Microsoft.Build.Msix.BundleTasks.WinAppSdkGenerateMappingFile" AssemblyFile="$(_MsixBuildToolsAssembly)" />
   <UsingTask TaskName="Microsoft.Build.Msix.Crypto.WinAppSdkSignAppxPackage" AssemblyFile="$(_MsixBuildToolsAssembly)" />
+  <UsingTask TaskName="Microsoft.Build.Msix.BundleTasks.WinAppSdkGenerateDisposableSigningCertificate" AssemblyFile="$(_MsixBuildToolsAssembly)" />
+  <UsingTask TaskName="Microsoft.Build.Msix.BundleTasks.WinAppSdkRemoveDisposableSigningCertificate" AssemblyFile="$(_MsixBuildToolsAssembly)" />
+  <UsingTask TaskName="Microsoft.Build.Msix.BundleTasks.WinAppSdkValidateAzureCodeSigningVersion" AssemblyFile="$(_MsixBuildToolsAssembly)" />
+  <UsingTask TaskName="Microsoft.Build.Msix.BundleTasks.WinAppSdkValidateAzureKeyVaultVersion" AssemblyFile="$(_MsixBuildToolsAssembly)" />
   <UsingTask TaskName="Microsoft.Build.Msix.BundleTasks.WinAppSdkValidatePublisherName" AssemblyFile="$(_MsixBuildToolsAssembly)" />
   <UsingTask TaskName="Microsoft.Build.Msix.BundleTasks.WinAppSdkValidateSigningCertificate" AssemblyFile="$(_MsixBuildToolsAssembly)" />
   <UsingTask TaskName="Microsoft.Build.Msix.Symbols.WinAppSdkGenerateAppxSymbolPackage" AssemblyFile="$(_MsixBuildToolsAssembly)" />
   <UsingTask TaskName="Microsoft.Build.Msix.BundleTasks.WinAppSdkCreateAppStoreContainer" AssemblyFile="$(_MsixBuildToolsAssembly)" />
+  <UsingTask TaskName="Microsoft.Build.Msix.Pri.WinAppSdkGeneratePriConfigurationFiles" AssemblyFile="$(_MsixBuildToolsAssembly)" />
+  <UsingTask TaskName="Microsoft.Build.Msix.Pri.WinAppSdkCreatePriConfigXmlForFullIndex" AssemblyFile="$(_MsixBuildToolsAssembly)" />
+  <UsingTask TaskName="Microsoft.Build.Msix.Pri.WinAppSdkCreatePriConfigXmlForSplitting" AssemblyFile="$(_MsixBuildToolsAssembly)" />
+  <UsingTask TaskName="Microsoft.Build.Msix.Pri.WinAppSdkGenerateProjectPriFile" AssemblyFile="$(_MsixBuildToolsAssembly)" />
+  <UsingTask TaskName="Microsoft.Build.Msix.Pri.WinAppSdkRemoveDuplicatePriFiles" AssemblyFile="$(_MsixBuildToolsAssembly)" />
+  <UsingTask TaskName="Microsoft.Build.Msix.BundleTasks.WinAppSdkFilterOutUnusedLanguagesResourceFileMaps" AssemblyFile="$(_MsixBuildToolsAssembly)" />
+  <UsingTask TaskName="Microsoft.Build.Msix.AppInstaller.WinAppSdkGenerateLandingPage" AssemblyFile="$(_MsixBuildToolsAssembly)" />
 
   <!-- Inline task: resolve the latest installed Windows 10/11 SDK version that contains MakeAppx.exe. -->
   <UsingTask TaskName="_MsixGetLatestWindowsSdkVersion"
@@ -526,29 +539,128 @@
       <Output TaskParameter="ActualFullFilePath" PropertyName="_MakePriPath" />
     </WinAppSdkGetSdkFileFullPath>
 
-    <!-- Auto-generate a PRI config if the consumer didn't provide one -->
-    <MakeDir Directories="$(IntermediateOutputPath)" />
-    <Exec Command="&quot;$(_MakePriPath)&quot; createconfig /cf &quot;$(_PriConfigPath)&quot; /dq &quot;$(MsixPriDefaultLanguage)&quot; /o"
-          Condition="'$(_GeneratePriConfig)' == 'true'" />
+    <PropertyGroup>
+      <_MsixPriNs>&lt;Namespace Prefix='appx' Uri='http://schemas.microsoft.com/appx/manifest/foundation/windows10' /&gt;</_MsixPriNs>
+      <_MsixPriPlatform Condition="'$(MsixTargetArchitecture)' != ''">$(MsixTargetArchitecture)</_MsixPriPlatform>
+      <_MsixPriPlatform Condition="'$(_MsixPriPlatform)' == ''">x64</_MsixPriPlatform>
+      <_MsixPriIntermediateFull>$([System.IO.Path]::GetFullPath('$(IntermediateOutputPath)'))</_MsixPriIntermediateFull>
+      <_MsixPriConfigFull>$([System.IO.Path]::GetFullPath('$(_PriConfigPath)'))</_MsixPriConfigFull>
+      <_MsixPriUnfilteredLayoutResfiles>$(_MsixPriIntermediateFull)layout.resfiles</_MsixPriUnfilteredLayoutResfiles>
+      <_MsixPriFilteredLayoutResfiles>$(_MsixPriIntermediateFull)filtered.layout.resfiles</_MsixPriFilteredLayoutResfiles>
+      <_MsixPriExcludedLayoutResfiles>$(_MsixPriIntermediateFull)excluded.layout.resfiles</_MsixPriExcludedLayoutResfiles>
+      <_MsixPriResourcesResfiles>$(_MsixPriIntermediateFull)resources.resfiles</_MsixPriResourcesResfiles>
+      <_MsixPriPriResfiles>$(_MsixPriIntermediateFull)pri.resfiles</_MsixPriPriResfiles>
+      <_MsixPriQualifiersPath>$(_MsixPriIntermediateFull)qualifiers.txt</_MsixPriQualifiersPath>
+      <_MsixEffectiveSplitQualifiers Condition="'$(_MsixSplitResourceQualifiers)' != ''">$(_MsixSplitResourceQualifiers)</_MsixEffectiveSplitQualifiers>
+      <_MsixEffectiveSplitQualifiers Condition="'$(_MsixEffectiveSplitQualifiers)' == ''">Language|Scale|DXFeatureLevel</_MsixEffectiveSplitQualifiers>
+    </PropertyGroup>
 
-    <!-- Patch priconfig.xml for referenced .pri merging and optional split resource packages -->
-    <ExpandAppxResources
-      ManifestPath="$(MsixLayoutDir)\AppxManifest.xml"
-      LayoutDir="$(MsixLayoutDir)"
-      DefaultLanguage="$(MsixPriDefaultLanguage)"
-      PriConfigPath="$(_PriConfigPath)"
-      MergeReferencedPriFiles="$(MsixMergeReferencedPriFiles)"
-      AutoResourcePackageQualifiers="$(_MsixSplitResourceQualifiers)"
-      Condition="'$(_GeneratePriConfig)' == 'true'" />
+    <XmlPeek XmlInputPath="$(MsixLayoutDir)\AppxManifest.xml"
+             Query="/appx:Package/appx:Identity/@Name"
+             Namespaces="$(_MsixPriNs)"
+             Condition="Exists('$(MsixLayoutDir)\AppxManifest.xml')">
+      <Output TaskParameter="Result" PropertyName="_MsixPriIndexName" />
+    </XmlPeek>
+    <PropertyGroup>
+      <_MsixPriIndexName Condition="'$(_MsixPriIndexName)' == ''">$(MsixFileName)</_MsixPriIndexName>
+    </PropertyGroup>
 
-    <!-- Generate resources.pri -->
-    <Message Text="Generating resources.pri from layout..." Importance="high" />
-
-    <Exec Command="&quot;$(_MakePriPath)&quot; new /pr &quot;$(MsixLayoutDir)&quot; /cf &quot;$(_PriConfigPath)&quot; /of &quot;$(MsixLayoutDir)\resources.pri&quot; /mn &quot;$(MsixLayoutDir)\AppxManifest.xml&quot; /o" />
+    <!-- Deduplicate referenced .pri files when merging is enabled -->
+    <WinAppSdkRemoveDuplicatePriFiles
+      Condition="'$(MsixMergeReferencedPriFiles)' == 'true' AND '@(_MsixExistingPriFiles)' != ''"
+      Inputs="@(_MsixExistingPriFiles)"
+      Platform="$(_MsixPriPlatform)">
+      <Output TaskParameter="Filtered" ItemName="_MsixDeduplicatedPriFiles" />
+    </WinAppSdkRemoveDuplicatePriFiles>
 
     <ItemGroup>
-      <FileWrites Include="$(MsixLayoutDir)\resources.pri" />
-      <FileWrites Include="$(_PriConfigPath)" Condition="'$(_GeneratePriConfig)' == 'true'" />
+      <_MsixPriLayoutFile Include="$(MsixLayoutDir)\**\*"
+                          Exclude="$(MsixLayoutDir)\**\*.resw;$(MsixLayoutDir)\**\*.pri;$(MsixLayoutDir)\AppxManifest.xml">
+        <TargetPath>%(RecursiveDir)%(Filename)%(Extension)</TargetPath>
+      </_MsixPriLayoutFile>
+      <_MsixPriReswFile Include="@(_ReswFile)">
+        <TargetPath>%(RecursiveDir)%(Filename)%(Extension)</TargetPath>
+      </_MsixPriReswFile>
+    </ItemGroup>
+
+    <!-- Auto-generate resfiles and priconfig.xml using upstream WinAppSdk PRI tasks when no custom config is supplied -->
+    <MakeDir Directories="$(IntermediateOutputPath)" />
+
+    <WinAppSdkGeneratePriConfigurationFiles
+      Condition="'$(_GeneratePriConfig)' == 'true'"
+      UnfilteredLayoutResfilesPath="$(_MsixPriUnfilteredLayoutResfiles)"
+      FilteredLayoutResfilesPath="$(_MsixPriFilteredLayoutResfiles)"
+      ExcludedLayoutResfilesPath="$(_MsixPriExcludedLayoutResfiles)"
+      ResourcesResfilesPath="$(_MsixPriResourcesResfiles)"
+      PriResfilesPath="$(_MsixPriPriResfiles)"
+      LayoutFiles="@(_MsixPriLayoutFile)"
+      PRIResourceFiles="@(_MsixPriReswFile)"
+      PriFiles="@(_MsixDeduplicatedPriFiles)"
+      IntermediateExtension=".intermediate">
+      <Output TaskParameter="AdditionalResourceResFiles" ItemName="_MsixAdditionalResourceResFiles" />
+    </WinAppSdkGeneratePriConfigurationFiles>
+
+    <WinAppSdkCreatePriConfigXmlForFullIndex
+      Condition="'$(_GeneratePriConfig)' == 'true'"
+      PriConfigXmlPath="$(_MsixPriConfigFull)"
+      LayoutResfilesPath="$(_MsixPriFilteredLayoutResfiles)"
+      ResourcesResfilesPath="$(_MsixPriResourcesResfiles)"
+      PriResfilesPath="$(_MsixPriPriResfiles)"
+      DefaultResourceLanguage="$(MsixPriDefaultLanguage)"
+      DefaultResourceQualifiers="Language=$(MsixPriDefaultLanguage)"
+      IntermediateExtension=".intermediate"
+      TargetPlatformIdentifier="UAP"
+      TargetPlatformVersion="10.0.0"
+      AdditionalResourceResFiles="@(_MsixAdditionalResourceResFiles)" />
+
+    <!-- Generate resources.pri via WinAppSdkGenerateProjectPriFile -->
+    <Message Text="Generating resources.pri from layout..." Importance="high" />
+
+    <WinAppSdkGenerateProjectPriFile
+      MakePriExeFullPath="$(_MakePriPath)"
+      PriConfigXmlPath="$(_MsixPriConfigFull)"
+      IndexFilesForQualifiersCollection="$(_MsixPriFilteredLayoutResfiles);$(_MsixPriResourcesResfiles)"
+      ProjectPriIndexName="$(_MsixPriIndexName)"
+      ProjectDirectory="$(MsixLayoutDir)"
+      OutputFileName="$(MsixLayoutDir)\resources.pri"
+      QualifiersPath="$(_MsixPriQualifiersPath)"
+      IntermediateExtension=".intermediate"
+      AppxBundleAutoResourcePackageQualifiers="$(_MsixEffectiveSplitQualifiers)" />
+
+    <!-- Generate split resource package maps when MsixBundleAutoResourcePackageQualifiers is set -->
+    <PropertyGroup Condition="'$(_MsixSplitResourceQualifiers)' != ''">
+      <_MsixSplitPriConfigPath>$(_MsixPriIntermediateFull)split.priconfig.xml</_MsixSplitPriConfigPath>
+      <_MsixSplitPriOutputPath>$(MsixLayoutDir)\resources.split.pri</_MsixSplitPriOutputPath>
+      <_MsixSplitGeneratedFilesList>$(_MsixPriIntermediateFull)split.generatedfiles.txt</_MsixSplitGeneratedFilesList>
+    </PropertyGroup>
+
+    <WinAppSdkCreatePriConfigXmlForSplitting
+      Condition="'$(_MsixSplitResourceQualifiers)' != ''"
+      PriConfigXmlPath="$(_MsixSplitPriConfigPath)"
+      ResourcesPriFilePath="$(MsixLayoutDir)\resources.pri"
+      DefaultResourceLanguage="$(MsixPriDefaultLanguage)"
+      DefaultResourceQualifiers="Language=$(MsixPriDefaultLanguage)"
+      AppxBundleAutoResourcePackageQualifiers="$(_MsixSplitResourceQualifiers)"
+      IntermediateExtension=".intermediate"
+      TargetPlatformIdentifier="UAP"
+      TargetPlatformVersion="10.0.0" />
+
+    <WinAppSdkGenerateProjectPriFile
+      Condition="'$(_MsixSplitResourceQualifiers)' != ''"
+      MakePriExeFullPath="$(_MakePriPath)"
+      PriConfigXmlPath="$(_MsixSplitPriConfigPath)"
+      ProjectPriIndexName="$(_MsixPriIndexName)"
+      MappingFileFormat="AppX"
+      ProjectDirectory="$(MsixLayoutDir)"
+      OutputFileName="$(_MsixSplitPriOutputPath)"
+      GeneratedFilesListPath="$(_MsixSplitGeneratedFilesList)"
+      IntermediateExtension=".intermediate"
+      AppxBundleAutoResourcePackageQualifiers="$(_MsixSplitResourceQualifiers)" />
+
+    <ItemGroup>
+      <FileWrites Include="$(MsixLayoutDir)\resources.pri;$(_MsixPriQualifiersPath)" />
+      <FileWrites Include="$(_PriConfigPath);$(_MsixPriUnfilteredLayoutResfiles);$(_MsixPriFilteredLayoutResfiles);$(_MsixPriExcludedLayoutResfiles);$(_MsixPriResourcesResfiles);$(_MsixPriPriResfiles)" Condition="'$(_GeneratePriConfig)' == 'true'" />
+      <FileWrites Include="$(_MsixSplitPriConfigPath);$(_MsixSplitPriOutputPath);$(_MsixSplitGeneratedFilesList)" Condition="'$(_MsixSplitResourceQualifiers)' != ''" />
     </ItemGroup>
 
     <Message Text="  Generated resources.pri" Importance="high" />
@@ -573,8 +685,11 @@
 
     <ItemGroup>
       <_MsixLayoutFile Include="$(MsixLayoutDir)\**\*" />
+      <_MsixLayoutFile Remove="$(MsixLayoutDir)\**\*.pdb" Condition="'$(MsixIncludePrivateSymbols)' != 'true'" />
+      <_MsixLayoutFile Remove="$(MsixLayoutDir)\resources.split*.pri;$(MsixLayoutDir)\resources.split*.map.txt" />
       <_MsixPackHashInput Include="Hash=$(MsixHashAlgorithmId)" />
       <_MsixPackHashInput Include="Encrypt=$(MsixEncryptPackage)" />
+      <_MsixPackHashInput Include="IncludePdbs=$(MsixIncludePrivateSymbols)" />
       <_MsixPackHashInput Include="Params=$(_MsixMakeAppxParams)" />
       <_MsixPackHashInput Include="Out=$(_MsixPackOutput)" />
       <_MsixPackHashInput Include="File=%(_MsixLayoutFile.RecursiveDir)%(_MsixLayoutFile.Filename)%(_MsixLayoutFile.Extension)" />
@@ -697,7 +812,18 @@
 
     <!-- Pack any split resource packages emitted by MakePri when MsixBundleAutoResourcePackageQualifiers is set -->
     <ItemGroup Condition="'$(MsixBundleAutoResourcePackageQualifiers)' != ''">
-      <_MsixSplitResourceMap Include="$(_MsixBundleRoot)\$(_MsixFirstArch)\MsixLayout\resources.*.map.txt" />
+      <_MsixSplitResourceMapRaw Include="$(_MsixBundleRoot)\$(_MsixFirstArch)\MsixLayout\resources.*.map.txt" />
+    </ItemGroup>
+    <WinAppSdkFilterOutUnusedLanguagesResourceFileMaps
+      Condition="'$(MsixBundleAutoResourcePackageQualifiers)' != '' AND '@(_MsixSplitResourceMapRaw)' != '' AND '@(_MsixDiscoveredLanguages)' != ''"
+      FileMaps="@(_MsixSplitResourceMapRaw)"
+      FileNamePrefix="resources.split."
+      MapSuffix=".map.txt"
+      Languages="@(_MsixDiscoveredLanguages)">
+      <Output TaskParameter="FilteredFileMaps" ItemName="_MsixSplitResourceMap" />
+    </WinAppSdkFilterOutUnusedLanguagesResourceFileMaps>
+    <ItemGroup Condition="'$(MsixBundleAutoResourcePackageQualifiers)' != '' AND '@(_MsixSplitResourceMap)' == '' AND '@(_MsixSplitResourceMapRaw)' != ''">
+      <_MsixSplitResourceMap Include="@(_MsixSplitResourceMapRaw)" />
     </ItemGroup>
     <WinAppSdkMakeAppxPack
         Condition="'@(_MsixSplitResourceMap)' != ''"
@@ -712,23 +838,35 @@
       <_MsixBundleExtraArgs Condition="'$(MsixUncompressed)' == 'true'">$(_MsixBundleExtraArgs) /nc</_MsixBundleExtraArgs>
       <_MsixBundleExtraArgs Condition="'$(MsixSkipSemanticValidation)' == 'true'">$(_MsixBundleExtraArgs) /nv</_MsixBundleExtraArgs>
       <_MsixBundleExtraArgs Condition="'$(MsixMakeAppxAdditionalParameters)' != ''">$(_MsixBundleExtraArgs) $(MsixMakeAppxAdditionalParameters)</_MsixBundleExtraArgs>
+      <_MsixBundleExtraArgs>$(_MsixBundleExtraArgs.Trim())</_MsixBundleExtraArgs>
     </PropertyGroup>
 
     <Message Text="Bundling MSIX: $(MsixBundleOutput)" Importance="high" />
-    <Exec Command="&quot;$(_MakeAppxPath)&quot; bundle /d &quot;$(_MsixBundlePackagesDir)&quot; /p &quot;$(MsixBundleOutput)&quot; /o$(_MsixBundleExtraArgs)" />
+    <WinAppSdkMakeAppxBundle
+        MakeAppxExeFullPath="$(_MakeAppxPath)"
+        BundleDir="$(_MsixBundlePackagesDir)"
+        BundleMappingFile="$(MsixBundleMappingFile)"
+        Output="$(MsixBundleOutput)"
+        EncryptAppxPackage="$(MsixEncryptPackage)"
+        Parameters="$(_MsixBundleExtraArgs)" />
+    <ItemGroup>
+      <FileWrites Include="$(MsixBundleOutput)" />
+    </ItemGroup>
     <Message Text="MSIX bundle created: $(MsixBundleOutput)" Importance="high" />
   </Target>
 
   <!-- ============================================================
        Target: CreateMsixUpload (opt-in, bundle mode)
-       Wraps the .msixbundle (and the .msixsym symbol package when present)
+       Wraps the .msixbundle (and the .msixsym symbol package(s) when present)
        into a .msixupload container for Partner Center submission.
        ============================================================ -->
   <Target Name="_PrepareCreateMsixUpload" Condition="'$(MsixStoreUploadEnabled)' == 'true'">
     <ItemGroup>
       <_MsixUploadItem Include="$(MsixBundleOutput)" Condition="Exists('$(MsixBundleOutput)')" />
+      <_MsixUploadItem Include="@(_MsixBundleSymbolOutput)"
+                       Condition="'$(MsixSymbolPackageEnabled)' == 'true' AND '@(_MsixBundleSymbolOutput)' != '' AND Exists('%(Identity)')" />
       <_MsixUploadItem Include="$(MsixSymbolPackageOutput)"
-                       Condition="'$(MsixSymbolPackageEnabled)' == 'true' AND '$(MsixSymbolPackageOutput)' != '' AND Exists('$(MsixSymbolPackageOutput)')" />
+                       Condition="'$(MsixSymbolPackageEnabled)' == 'true' AND '@(_MsixBundleSymbolOutput)' == '' AND '$(MsixSymbolPackageOutput)' != '' AND Exists('$(MsixSymbolPackageOutput)')" />
     </ItemGroup>
   </Target>
 
@@ -767,18 +905,23 @@
 
   <!-- ============================================================
        Target: GenerateMsixSymbolPackage (opt-in)
-       Bundles the PDBs from the layout into a .msixsym symbol package for
-       Partner Center crash analysis. Enabled with MsixSymbolPackageEnabled.
+       Bundles layout PDBs into .msixsym symbol package(s) for Partner Center
+       crash analysis. In bundle mode, generates one .msixsym per bundled
+       architecture so every architecture's PDBs are packaged without name
+       collisions; in single-package mode, generates MsixSymbolPackageOutput.
        ============================================================ -->
   <Target Name="_PrepareMsixSymbolPackage" Condition="'$(MsixSymbolPackageEnabled)' == 'true'">
-    <ItemGroup>
+    <ItemGroup Condition="'$(MsixBundleEnabled)' != 'true'">
       <_MsixPdbPayload Include="$(MsixLayoutDir)\**\*.pdb" />
+    </ItemGroup>
+    <ItemGroup Condition="'$(MsixBundleEnabled)' == 'true'">
+      <_MsixBundleSymbolOutput Include="$(MsixOutputDir)\$(MsixFileName)-%(_MsixBundleArch.Identity).msixsym" />
     </ItemGroup>
   </Target>
 
-  <Target Name="GenerateMsixSymbolPackage"
+  <Target Name="_GenerateMsixSingleSymbolPackage"
           DependsOnTargets="_PrepareMsixSymbolPackage"
-          Condition="'$(MsixSymbolPackageEnabled)' == 'true'"
+          Condition="'$(MsixSymbolPackageEnabled)' == 'true' AND '$(MsixBundleEnabled)' != 'true'"
           Inputs="@(_MsixPdbPayload);$(MsixLayoutDir)\AppxManifest.xml"
           Outputs="$(MsixSymbolPackageOutput)">
     <Warning Text="No .pdb files were found in the layout; the symbol package will be empty."
@@ -790,6 +933,9 @@
     <WinAppSdkGenerateAppxSymbolPackage
         InputPdbs="@(_MsixPdbPayload)"
         ProjectName="$(MsixFileName)"
+        StripPrivateSymbols="$(MsixStripPrivateSymbols)"
+        MsPdbCmfExeFullpath="$(MsixPdbCmfExePath)"
+        IsDebugFastLink="$(MsixIsDebugFastLink)"
         IntermediateSymbolRoot="$(IntermediateOutputPath)symbols"
         AppxSymbolPackageOutput="$(MsixSymbolPackageOutput)" />
 
@@ -799,6 +945,47 @@
 
     <Message Text="  Symbol package created: $(MsixSymbolPackageOutput)" Importance="high" />
   </Target>
+
+  <Target Name="_GenerateMsixBundleArchSymbolPackage"
+          DependsOnTargets="_PrepareMsixSymbolPackage"
+          Condition="'$(MsixSymbolPackageEnabled)' == 'true' AND '$(MsixBundleEnabled)' == 'true'"
+          Outputs="%(_MsixBundleArch.Identity)">
+    <PropertyGroup>
+      <_MsixSymArch>%(_MsixBundleArch.Identity)</_MsixSymArch>
+      <_MsixSymArchLayout>$(_MsixBundleRoot)\$(_MsixSymArch)\MsixLayout</_MsixSymArchLayout>
+      <_MsixSymArchOut>$(MsixOutputDir)\$(MsixFileName)-$(_MsixSymArch).msixsym</_MsixSymArchOut>
+    </PropertyGroup>
+
+    <ItemGroup>
+      <_MsixArchPdbPayload Remove="@(_MsixArchPdbPayload)" />
+      <_MsixArchPdbPayload Include="$(_MsixSymArchLayout)\**\*.pdb" />
+    </ItemGroup>
+
+    <Warning Text="No .pdb files were found in the $(_MsixSymArch) layout; the $(_MsixSymArch) symbol package will be empty."
+             Condition="'@(_MsixArchPdbPayload)' == ''" />
+
+    <MakeDir Directories="$(MsixOutputDir)" />
+    <Message Text="Generating symbol package ($(_MsixSymArch)): $(_MsixSymArchOut)" Importance="high" />
+
+    <WinAppSdkGenerateAppxSymbolPackage
+        InputPdbs="@(_MsixArchPdbPayload)"
+        ProjectName="$(MsixFileName)-$(_MsixSymArch)"
+        StripPrivateSymbols="$(MsixStripPrivateSymbols)"
+        MsPdbCmfExeFullpath="$(MsixPdbCmfExePath)"
+        IsDebugFastLink="$(MsixIsDebugFastLink)"
+        IntermediateSymbolRoot="$(IntermediateOutputPath)symbols\$(_MsixSymArch)"
+        AppxSymbolPackageOutput="$(_MsixSymArchOut)" />
+
+    <ItemGroup>
+      <FileWrites Include="$(_MsixSymArchOut)" />
+    </ItemGroup>
+
+    <Message Text="  Symbol package created ($(_MsixSymArch)): $(_MsixSymArchOut)" Importance="high" />
+  </Target>
+
+  <Target Name="GenerateMsixSymbolPackage"
+          DependsOnTargets="_GenerateMsixSingleSymbolPackage;_GenerateMsixBundleArchSymbolPackage"
+          Condition="'$(MsixSymbolPackageEnabled)' == 'true'" />
 
   <!-- ============================================================
        Target: _WriteMsixAppInstallerInputsHash / GenerateMsixAppInstaller (opt-in)
@@ -919,9 +1106,9 @@
   <!-- ============================================================
        Target: GenerateMsixTestCertificate
        Creates a throwaway self-signed code-signing certificate whose subject
-       matches the merged manifest Publisher, exports it to a temporary .pfx,
-       and removes it from the certificate store. Used only for local/dev
-       signing when MsixGenerateTestCertificate=true and no certificate is set.
+       matches the merged manifest Publisher using the upstream
+       WinAppSdkGenerateDisposableSigningCertificate task (in-process, no
+       PowerShell). Removed from CurrentUser\My after SignMsix completes.
        ============================================================ -->
   <Target Name="GenerateMsixTestCertificate"
           DependsOnTargets="_WriteMsixSignInputsHash"
@@ -940,27 +1127,59 @@
     <Error Text="Could not read Identity/@Publisher from the merged manifest." Condition="'$(_MsixTestCertSubject)' == ''" />
 
     <PropertyGroup>
-      <_MsixTestCertPath>$([System.IO.Path]::GetFullPath('$(IntermediateOutputPath)$(MsixFileName).testcert.pfx'))</_MsixTestCertPath>
-      <_MsixTestCertPassword>$([System.Guid]::NewGuid().ToString())</_MsixTestCertPassword>
+      <_MsixTestStoreAssocPath Condition="'$(MsixStoreAssociationPath)' != '' AND Exists('$(MsixStoreAssociationPath)')">$(MsixStoreAssociationPath)</_MsixTestStoreAssocPath>
+      <_MsixTestStoreAssocPath Condition="'$(_MsixTestStoreAssocPath)' == ''">$([System.IO.Path]::GetFullPath('$(IntermediateOutputPath)$(MsixFileName).testcert.storeassoc.xml'))</_MsixTestStoreAssocPath>
     </PropertyGroup>
 
     <MakeDir Directories="$(IntermediateOutputPath)" />
-    <Message Text="Generating test signing certificate for Publisher: $(_MsixTestCertSubject)" Importance="high" />
+    <Message Text="Generating disposable test signing certificate for Publisher: $(_MsixTestCertSubject)" Importance="high" />
 
-    <PropertyGroup>
-      <_MsixTestCertPublicArg Condition="'$(MsixExportPublicCertificate)' == 'true'"> -PublicCertOutputPath &quot;$(MsixPublicCertificateOutput)&quot;</_MsixTestCertPublicArg>
-    </PropertyGroup>
-    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildThisFileDirectory)New-MsixTestCertificate.ps1&quot; -Subject &quot;$(_MsixTestCertSubject)&quot; -OutputPath &quot;$(_MsixTestCertPath)&quot; -Password &quot;$(_MsixTestCertPassword)&quot;$(_MsixTestCertPublicArg)" />
+    <!-- WinAppSdkGenerateDisposableSigningCertificate requires a StoreAssociation XML carrying the Publisher subject. -->
+    <ItemGroup Condition="'$(MsixStoreAssociationPath)' == '' OR !Exists('$(MsixStoreAssociationPath)')">
+      <_MsixTestStoreAssocLines Include="&lt;?xml version=&quot;1.0&quot; encoding=&quot;utf-8&quot;?&gt;" />
+      <_MsixTestStoreAssocLines Include="&lt;StoreAssociation xmlns=&quot;http://schemas.microsoft.com/appx/2010/storeassociation&quot;&gt;" />
+      <_MsixTestStoreAssocLines Include="  &lt;Publisher&gt;$(_MsixTestCertSubject)&lt;/Publisher&gt;" />
+      <_MsixTestStoreAssocLines Include="&lt;/StoreAssociation&gt;" />
+    </ItemGroup>
+    <WriteLinesToFile
+      Condition="'$(MsixStoreAssociationPath)' == '' OR !Exists('$(MsixStoreAssociationPath)')"
+      File="$(_MsixTestStoreAssocPath)"
+      Lines="@(_MsixTestStoreAssocLines)"
+      Overwrite="true"
+      WriteOnlyWhenDifferent="true" />
 
-    <Message Text="  Test certificate written to $(_MsixTestCertPath)" Importance="normal" />
+    <ItemGroup>
+      <_MsixTestCertManifestItem Include="$(MsixLayoutDir)\AppxManifest.xml" />
+      <_MsixTestCertStoreAssocItem Include="$(_MsixTestStoreAssocPath)" />
+    </ItemGroup>
+
+    <WinAppSdkGenerateDisposableSigningCertificate
+        AppxManifest="@(_MsixTestCertManifestItem)"
+        StoreAssociationFile="@(_MsixTestCertStoreAssocItem)">
+      <Output TaskParameter="DisposableSigningCertificateThumbprint" PropertyName="_MsixTestCertThumbprint" />
+    </WinAppSdkGenerateDisposableSigningCertificate>
+
+    <Error Text="WinAppSdkGenerateDisposableSigningCertificate did not return a certificate thumbprint."
+           Condition="'$(_MsixTestCertThumbprint)' == ''" />
+
+    <ItemGroup>
+      <FileWrites Include="$(_MsixTestStoreAssocPath)" Condition="'$(MsixStoreAssociationPath)' == '' OR !Exists('$(MsixStoreAssociationPath)')" />
+    </ItemGroup>
+
+    <Message Text="  Generated disposable test certificate thumbprint: $(_MsixTestCertThumbprint)" Importance="normal" />
+  </Target>
+
+  <Target Name="_CleanupMsixTestCertificate"
+          Condition="'$(_MsixUseTestCert)' == 'true' AND '$(_MsixTestCertThumbprint)' != ''">
+    <WinAppSdkRemoveDisposableSigningCertificate CertificateThumbprint="$(_MsixTestCertThumbprint)" />
   </Target>
 
   <!-- ============================================================
        Target: SignMsix (optional)
        Signs the MSIX when MsixSigningEnabled=true using the SignTool build task.
-       Supports a certificate file, an auto-generated test certificate, RFC 3161
-       timestamping, Azure Code Signing, and Azure Key Vault. When an Azure
-       signing mode is enabled a certificate file is not required.
+       Supports a certificate file, certificate store thumbprint, disposable
+       test certificate, RFC 3161 timestamping, Azure Code Signing, and Azure
+       Key Vault.
        ============================================================ -->
   <Target Name="_WriteMsixSignInputsHash" Condition="'$(_MsixSignReady)' == 'true'">
     <ItemGroup>
@@ -999,31 +1218,42 @@
       <Output TaskParameter="ActualFullFilePath" PropertyName="_SignToolPath" />
     </WinAppSdkGetSdkFileFullPath>
 
-    <!-- Effective certificate: an explicit certificate file, or the generated test certificate. -->
+    <!-- Pre-flight SDK/tooling version validation for Azure signing modes. -->
+    <WinAppSdkValidateAzureCodeSigningVersion
+        Condition="'$(MsixAzureCodeSigningEnabled)' == 'true'"
+        UseSdkBuildToolsPackage="true"
+        WindowsSDKBuildToolsVersion="$(MsixSdkBuildToolsVersion)"
+        TargetPlatformVersion="$(_MsixResolvedSdkVersion)" />
+    <WinAppSdkValidateAzureKeyVaultVersion
+        Condition="'$(MsixAzureKeyVaultEnabled)' == 'true'"
+        TargetPlatformVersion="$(_MsixResolvedSdkVersion)" />
+
+    <!-- Effective certificate: explicit file, explicit thumbprint, or generated disposable thumbprint. -->
     <PropertyGroup>
       <_MsixSignCertFile>$(MsixCertificatePath)</_MsixSignCertFile>
       <_MsixSignCertPassword>$(MsixCertificatePassword)</_MsixSignCertPassword>
-      <_MsixSignCertFile Condition="'$(_MsixUseTestCert)' == 'true'">$(_MsixTestCertPath)</_MsixSignCertFile>
-      <_MsixSignCertPassword Condition="'$(_MsixUseTestCert)' == 'true'">$(_MsixTestCertPassword)</_MsixSignCertPassword>
+      <_MsixSignCertThumbprint>$(MsixCertificateThumbprint)</_MsixSignCertThumbprint>
+      <_MsixSignCertThumbprint Condition="'$(_MsixUseTestCert)' == 'true'">$(_MsixTestCertThumbprint)</_MsixSignCertThumbprint>
     </PropertyGroup>
 
     <Message Text="Signing MSIX: $(_MsixPrimaryPackage)" Importance="high" />
 
     <!-- Validate the manifest Publisher matches the signing certificate (skipped for Azure modes). -->
-    <ItemGroup Condition="'$(MsixValidateSigningCertificate)' == 'true' AND ('$(_MsixSignCertFile)' != '' OR '$(MsixCertificateThumbprint)' != '') AND '$(MsixAzureCodeSigningEnabled)' != 'true' AND '$(MsixAzureKeyVaultEnabled)' != 'true'">
+    <ItemGroup Condition="'$(MsixValidateSigningCertificate)' == 'true' AND ('$(_MsixSignCertFile)' != '' OR '$(_MsixSignCertThumbprint)' != '') AND '$(MsixAzureCodeSigningEnabled)' != 'true' AND '$(MsixAzureKeyVaultEnabled)' != 'true'">
       <_MsixMergedManifest Include="$(MsixLayoutDir)\AppxManifest.xml" />
     </ItemGroup>
     <WinAppSdkValidateSigningCertificate
-        Condition="'@(_MsixMergedManifest)' != '' AND '$(_MsixSignCertFile)' != ''"
+        Condition="'@(_MsixMergedManifest)' != '' AND ('$(_MsixSignCertFile)' != '' OR '$(_MsixSignCertThumbprint)' != '')"
         CertificateFile="$(_MsixSignCertFile)"
-        CertificatePassword="$(_MsixSignCertPassword)" />
+        CertificatePassword="$(_MsixSignCertPassword)"
+        CertificateThumbprint="$(_MsixSignCertThumbprint)" />
     <WinAppSdkValidatePublisherName
         Condition="'@(_MsixMergedManifest)' != ''"
         IsPackageSigningEnabled="true"
         EnableSigningChecks="true"
         CertificateFile="$(_MsixSignCertFile)"
         CertificatePassword="$(_MsixSignCertPassword)"
-        CertificateThumbprint="$(MsixCertificateThumbprint)"
+        CertificateThumbprint="$(_MsixSignCertThumbprint)"
         StoreAssociationFile="$(MsixStoreAssociationPath)"
         AppxManifest="@(_MsixMergedManifest)" />
 
@@ -1032,7 +1262,7 @@
         SignAppxPackageExeFullPath="$(_SignToolPath)"
         CertificateFile="$(_MsixSignCertFile)"
         CertificatePassword="$(_MsixSignCertPassword)"
-        CertificateThumbprint="$(MsixCertificateThumbprint)"
+        CertificateThumbprint="$(_MsixSignCertThumbprint)"
         ExportCertificate="$(MsixExportPublicCertificate)"
         AppxPackagePublicKeyFile="$(MsixPublicCertificateOutput)"
         TempCertificateFilePath="$(IntermediateOutputPath)$(MsixFileName).signing.cer"
@@ -1049,8 +1279,10 @@
         AzureKeyVaultUrl="$(MsixAzureKeyVaultUrl)"
         AzureKeyVaultCertificateId="$(MsixAzureKeyVaultCertificateId)" />
 
-    <!-- The generated test certificate is throwaway; remove it once signing is done. -->
-    <Delete Files="$(_MsixTestCertPath)" Condition="'$(_MsixUseTestCert)' == 'true' AND Exists('$(_MsixTestCertPath)')" />
+    <!-- Remove the disposable test certificate from CurrentUser\My once signing is done. -->
+    <WinAppSdkRemoveDisposableSigningCertificate
+        Condition="'$(_MsixUseTestCert)' == 'true' AND '$(_MsixTestCertThumbprint)' != ''"
+        CertificateThumbprint="$(_MsixTestCertThumbprint)" />
 
     <Touch Files="$(_MsixSignStamp)" AlwaysCreate="true" />
     <ItemGroup>
@@ -1058,18 +1290,24 @@
     </ItemGroup>
 
     <Message Text="MSIX signed successfully" Importance="high" />
+
+    <OnError ExecuteTargets="_CleanupMsixTestCertificate" />
   </Target>
 
   <!-- ============================================================
        Target: CreateMsixSideloadBundle (opt-in)
        Emits a self-contained sideload distribution directory containing
        the package/bundle, public .cer, Dependencies\, Install.ps1, and
-       optional index.html for App Installer web hosting.
+       optional index.html generated via WinAppSdkGenerateLandingPage.
        ============================================================ -->
   <Target Name="CreateMsixSideloadBundle" Condition="'$(MsixSideloadBundleEnabled)' == 'true'">
     <PropertyGroup>
       <_MsixSideloadDepsDir Condition="'$(MsixDependenciesOutputDir)' != ''">$(MsixDependenciesOutputDir)</_MsixSideloadDepsDir>
       <_MsixSideloadDepsDir Condition="'$(_MsixSideloadDepsDir)' == ''">$(MsixOutputDir)\Dependencies</_MsixSideloadDepsDir>
+      <_MsixLandingResourceRoot Condition="'$(PkgMicrosoft_Windows_SDK_BuildTools_MSIX)' != ''">$(PkgMicrosoft_Windows_SDK_BuildTools_MSIX)\build\Landing</_MsixLandingResourceRoot>
+      <_MsixUseUpstreamLanding Condition="'$(MsixSideloadGenerateIndexHtml)' == 'true' AND '$(MsixAppInstallerUri)' != '' AND '$(_MsixLandingResourceRoot)' != '' AND Exists('$(_MsixLandingResourceRoot)\index.template.html')">true</_MsixUseUpstreamLanding>
+      <_MsixFallbackIndexHtml Condition="'$(_MsixUseUpstreamLanding)' == 'true'">false</_MsixFallbackIndexHtml>
+      <_MsixFallbackIndexHtml Condition="'$(_MsixFallbackIndexHtml)' == ''">$(MsixSideloadGenerateIndexHtml)</_MsixFallbackIndexHtml>
     </PropertyGroup>
 
     <GenerateMsixSideloadBundle
@@ -1081,12 +1319,50 @@
       AppInstallerPath="$(MsixAppInstallerOutput)"
       AppInstallerUri="$(MsixAppInstallerUri)"
       GenerateInstallScript="$(MsixSideloadGenerateInstallScript)"
-      GenerateIndexHtml="$(MsixSideloadGenerateIndexHtml)">
+      GenerateIndexHtml="$(_MsixFallbackIndexHtml)">
       <Output TaskParameter="GeneratedFiles" ItemName="_MsixSideloadGeneratedFile" />
+      <Output TaskParameter="DisplayName" PropertyName="_MsixLandingAppName" />
+      <Output TaskParameter="PublisherDisplayName" PropertyName="_MsixLandingPublisher" />
+      <Output TaskParameter="Version" PropertyName="_MsixLandingVersion" />
+      <Output TaskParameter="Architecture" PropertyName="_MsixLandingArch" />
+      <Output TaskParameter="RequiredOsVersion" PropertyName="_MsixLandingRequiredOs" />
+      <Output TaskParameter="LogoPath" PropertyName="_MsixLandingLogoRel" />
+      <Output TaskParameter="CopiedPackageFileName" PropertyName="_MsixLandingPkgFile" />
+      <Output TaskParameter="CopiedCertificateFileName" PropertyName="_MsixLandingCerFile" />
     </GenerateMsixSideloadBundle>
 
-    <ItemGroup Condition="'@(_MsixSideloadGeneratedFile)' != ''">
-      <FileWrites Include="@(_MsixSideloadGeneratedFile)" />
+    <!-- Delegate index.html generation to upstream WinAppSdkGenerateLandingPage when templates are present -->
+    <PropertyGroup Condition="'$(_MsixUseUpstreamLanding)' == 'true'">
+      <_MsixLandingBaseUri>$(MsixAppInstallerUri.Substring(0, $(MsixAppInstallerUri.LastIndexOf('/'))))</_MsixLandingBaseUri>
+      <_MsixLandingSupportedArch Condition="'$(MsixBundleEnabled)' == 'true'">$(MsixBundlePlatforms.Replace('|', ', '))</_MsixLandingSupportedArch>
+      <_MsixLandingSupportedArch Condition="'$(_MsixLandingSupportedArch)' == ''">$(_MsixLandingArch)</_MsixLandingSupportedArch>
+      <_MsixLandingButtonMap>Install-&gt;ms-appinstaller:?source=$(MsixAppInstallerUri)</_MsixLandingButtonMap>
+      <_MsixLandingLinks></_MsixLandingLinks>
+      <_MsixLandingLinks Condition="'$(_MsixLandingCerFile)' != ''">Publisher Certificate-&gt;$(_MsixLandingBaseUri)/$(_MsixLandingCerFile)</_MsixLandingLinks>
+      <_MsixLandingLinks Condition="'$(_MsixLandingPkgFile)' != '' AND '$(_MsixLandingLinks)' != ''">$(_MsixLandingLinks) | Direct Package Download-&gt;$(_MsixLandingBaseUri)/$(_MsixLandingPkgFile)</_MsixLandingLinks>
+      <_MsixLandingLinks Condition="'$(_MsixLandingPkgFile)' != '' AND '$(_MsixLandingLinks)' == ''">Direct Package Download-&gt;$(_MsixLandingBaseUri)/$(_MsixLandingPkgFile)</_MsixLandingLinks>
+      <_MsixLandingLogoFull Condition="'$(_MsixLandingLogoRel)' != '' AND Exists('$(MsixLayoutDir)\$(_MsixLandingLogoRel)')">$(MsixLayoutDir)\$(_MsixLandingLogoRel)</_MsixLandingLogoFull>
+    </PropertyGroup>
+
+    <WinAppSdkGenerateLandingPage
+        Condition="'$(_MsixUseUpstreamLanding)' == 'true'"
+        OutputFolder="$(MsixSideloadBundleDir)"
+        AppName="$(_MsixLandingAppName)"
+        AppDescription="$(_MsixLandingAppName)"
+        Version="$(_MsixLandingVersion)"
+        RequiredOS="Windows 10 ($(_MsixLandingRequiredOs))"
+        PublisherName="$(_MsixLandingPublisher)"
+        SupportedArchitectures="$(_MsixLandingSupportedArch)"
+        ButtonMap="$(_MsixLandingButtonMap)"
+        AdditionalLinksMap="$(_MsixLandingLinks)"
+        ImageFile="$(_MsixLandingLogoFull)"
+        ResourceRoot="$(_MsixLandingResourceRoot)">
+      <Output TaskParameter="LandingPagePath" PropertyName="_MsixLandingPagePath" />
+    </WinAppSdkGenerateLandingPage>
+
+    <ItemGroup>
+      <FileWrites Include="@(_MsixSideloadGeneratedFile)" Condition="'@(_MsixSideloadGeneratedFile)' != ''" />
+      <FileWrites Include="$(_MsixLandingPagePath)" Condition="'$(_MsixLandingPagePath)' != ''" />
     </ItemGroup>
   </Target>
 
@@ -1104,13 +1380,19 @@
       <_MsixCleanFiles Include="$(MsixOutputDir)\$(MsixFileName)$(MsixPackageExtension)" />
       <_MsixCleanFiles Include="$(MsixBundleOutput)" />
       <_MsixCleanFiles Include="$(MsixSymbolPackageOutput)" />
+      <_MsixCleanFiles Include="$(MsixOutputDir)\$(MsixFileName)-*.msixsym" />
       <_MsixCleanFiles Include="$(MsixAppInstallerOutput)" />
       <_MsixCleanFiles Include="$(MsixStoreUploadOutput)" />
       <_MsixCleanFiles Include="$(MsixPublicCertificateOutput)" />
       <_MsixCleanFiles Include="$(IntermediateOutputPath)priconfig.xml" />
+      <_MsixCleanFiles Include="$(IntermediateOutputPath)split.priconfig.xml" />
+      <_MsixCleanFiles Include="$(IntermediateOutputPath)split.generatedfiles.txt" />
+      <_MsixCleanFiles Include="$(IntermediateOutputPath)qualifiers.txt" />
+      <_MsixCleanFiles Include="$(IntermediateOutputPath)*.resfiles" />
       <_MsixCleanFiles Include="$(IntermediateOutputPath)$(MsixFileName).map.txt" />
       <_MsixCleanFiles Include="$(IntermediateOutputPath)$(MsixFileName).signing.cer" />
       <_MsixCleanFiles Include="$(IntermediateOutputPath)$(MsixFileName).testcert.pfx" />
+      <_MsixCleanFiles Include="$(IntermediateOutputPath)$(MsixFileName).testcert.storeassoc.xml" />
       <_MsixCleanFiles Include="$(_MsixManifestInputsCache);$(_MsixManifestSourceMap);$(_MsixValidateStamp);$(_MsixPackInputsCache);$(_MsixSignInputsCache);$(_MsixSignStamp);$(_MsixAppInstallerInputsCache)" />
       <_MsixCleanFiles Include="$(MsixRevisionFilePath)" />
     </ItemGroup>

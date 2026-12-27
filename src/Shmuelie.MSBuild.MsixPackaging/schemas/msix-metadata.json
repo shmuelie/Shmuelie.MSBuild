@@ -288,11 +288,59 @@
       "name": "MsixSymbolPackageEnabled",
       "category": "Distribution",
       "displayName": "Generate Symbol Package",
-      "description": "Produce a .msixsym symbol package (the PDBs from the layout) for Partner Center crash analysis.",
+      "description": "Produce .msixsym symbol package(s) (the PDBs from the layout) for Partner Center crash analysis.",
       "type": "bool",
       "defaultValue": false,
       "persistence": "ProjectFile",
       "inPropertyPage": true
+    },
+    {
+      "name": "MsixIncludePrivateSymbols",
+      "category": "Distribution",
+      "displayName": "Include Private Symbols in Package",
+      "description": "Include .pdb files inside the packed .msix payload. Set to false to keep PDBs only in .msixsym.",
+      "type": "bool",
+      "defaultValue": true,
+      "persistence": "ProjectFile",
+      "inPropertyPage": true
+    },
+    {
+      "name": "MsixStripPrivateSymbols",
+      "category": "Distribution",
+      "displayName": "Strip Private Symbols (.msixsym)",
+      "description": "Strip private symbols from PDBs inside the .msixsym symbol package.",
+      "type": "bool",
+      "defaultValue": false,
+      "persistence": "ProjectFile",
+      "inPropertyPage": true
+    },
+    {
+      "name": "MsixBundleMappingFile",
+      "category": "Bundle",
+      "displayName": "Bundle Mapping File",
+      "description": "Optional explicit MakeAppx bundle mapping file passed to WinAppSdkMakeAppxBundle.",
+      "type": "string",
+      "persistence": "ProjectFile",
+      "inPropertyPage": false
+    },
+    {
+      "name": "MsixPdbCmfExePath",
+      "category": "Distribution",
+      "displayName": "mspdbcmf.exe Path",
+      "description": "Optional path to mspdbcmf.exe forwarded to WinAppSdkGenerateAppxSymbolPackage.",
+      "type": "string",
+      "persistence": "ProjectFile",
+      "inPropertyPage": false
+    },
+    {
+      "name": "MsixIsDebugFastLink",
+      "category": "Distribution",
+      "displayName": "Debug FastLink",
+      "description": "Indicates whether PDBs were linked with /DEBUG:FASTLINK (forwarded to WinAppSdkGenerateAppxSymbolPackage).",
+      "type": "bool",
+      "defaultValue": false,
+      "persistence": "ProjectFile",
+      "inPropertyPage": false
     },
     {
       "name": "MsixAppInstallerEnabled",

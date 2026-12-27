@@ -51,15 +51,15 @@ For local testing and CI smoke builds without managing a `.pfx` file, enable `Ms
 </PropertyGroup>
 ```
 
-When `MsixSigningEnabled=true`, `MsixGenerateTestCertificate=true`, and no certificate path or Azure signing mode is configured:
+When `MsixSigningEnabled=true`, `MsixGenerateTestCertificate=true`, and no certificate path, thumbprint, or Azure signing mode is configured:
 
 1. `GenerateMsixTestCertificate` reads `Identity/@Publisher` from the merged `AppxManifest.xml`.
-2. `Sdk/New-MsixTestCertificate.ps1` creates an in-memory 2048-bit RSA self-signed certificate with the Code Signing EKU (`1.3.6.1.5.5.7.3.3`) and exports it to an intermediate `.pfx` protected with a random GUID password (nothing is written to the Windows certificate store).
-3. `SignMsix` signs the package and immediately deletes the temporary `.pfx`.
+2. `WinAppSdkGenerateDisposableSigningCertificate` generates a disposable self-signed code-signing certificate in-process matching that publisher (no PowerShell invocation required).
+3. `SignMsix` signs the package by thumbprint, optionally exports the public `.cer` certificate, and removes the disposable certificate via `WinAppSdkRemoveDisposableSigningCertificate` (even if signing fails).
 
-## 3. Azure Code Signing (Trusted Signing)
+## 4. Azure Code Signing (Trusted Signing)
 
-Sign packages in CI without storing certificate files by enabling `MsixAzureCodeSigningEnabled`:
+Sign packages in CI without storing certificate files by enabling `MsixAzureCodeSigningEnabled` (`SignMsix` runs `WinAppSdkValidateAzureCodeSigningVersion` before signing):
 
 ```xml
 <PropertyGroup>
@@ -73,9 +73,9 @@ Sign packages in CI without storing certificate files by enabling `MsixAzureCode
 </PropertyGroup>
 ```
 
-## 4. Azure Key Vault Signing
+## 5. Azure Key Vault Signing
 
-Alternatively, sign using a certificate stored in Azure Key Vault:
+Alternatively, sign using a certificate stored in Azure Key Vault (`SignMsix` runs `WinAppSdkValidateAzureKeyVaultVersion` before signing):
 
 ```xml
 <PropertyGroup>

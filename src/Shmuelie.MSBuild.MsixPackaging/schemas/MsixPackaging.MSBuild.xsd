@@ -126,11 +126,16 @@
   <!-- Bundle & Distribution -->
   <xs:element name="MsixBundleEnabled" type="msb:MsixBoolPropertyType" />
   <xs:element name="MsixBundlePlatforms" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />
+  <xs:element name="MsixBundleMappingFile" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />
   <xs:element name="MsixBundleOutput" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />
   <xs:element name="MsixStoreUploadEnabled" type="msb:MsixBoolPropertyType" />
   <xs:element name="MsixStoreUploadOutput" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />
   <xs:element name="MsixStoreAssociationPath" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />
   <xs:element name="MsixSymbolPackageEnabled" type="msb:MsixBoolPropertyType" />
+  <xs:element name="MsixIncludePrivateSymbols" type="msb:MsixBoolPropertyType" />
+  <xs:element name="MsixStripPrivateSymbols" type="msb:MsixBoolPropertyType" />
+  <xs:element name="MsixPdbCmfExePath" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />
+  <xs:element name="MsixIsDebugFastLink" type="msb:MsixBoolPropertyType" />
   <xs:element name="MsixSymbolPackageOutput" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />
   <xs:element name="MsixAppInstallerEnabled" type="msb:MsixBoolPropertyType" />
   <xs:element name="MsixAppInstallerUri" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />

@@ -39,7 +39,6 @@
       "Sdk/Shmuelie.MSBuild.MsixPackaging.PropertyPage.xaml",
       "Sdk/Shmuelie.MSBuild.MsixPackaging.ContentItem.xaml",
       "Sdk/Shmuelie.MSBuild.MsixPackaging.ProjectReferenceItem.xaml",
-      "Sdk/New-MsixTestCertificate.ps1",
       "schemas/AppxFragment.xsd",
       "schemas/PackageBaseAppxManifest.xsd",
       "schemas/MsixPackaging.Project.xsd",
