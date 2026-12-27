@@ -352,8 +352,30 @@
         Name="MsixSymbolPackageEnabled"
         Category="Distribution"
         Default="false"
-        Description="Produce a .msixsym symbol package (the PDBs from the layout) for Partner Center crash analysis."
+        Description="Produce .msixsym symbol package(s) (the PDBs from the layout) for Partner Center crash analysis."
         DisplayName="Generate Symbol Package">
+        <BoolProperty.DataSource>
+            <DataSource HasConfigurationCondition="False" Persistence="ProjectFile" SourceOfDefaultValue="AfterContext" />
+        </BoolProperty.DataSource>
+    </BoolProperty>
+
+    <BoolProperty
+        Name="MsixIncludePrivateSymbols"
+        Category="Distribution"
+        Default="true"
+        Description="Include .pdb files inside the packed .msix payload. Set to false to keep PDBs only in .msixsym."
+        DisplayName="Include Private Symbols in Package">
+        <BoolProperty.DataSource>
+            <DataSource HasConfigurationCondition="False" Persistence="ProjectFile" SourceOfDefaultValue="AfterContext" />
+        </BoolProperty.DataSource>
+    </BoolProperty>
+
+    <BoolProperty
+        Name="MsixStripPrivateSymbols"
+        Category="Distribution"
+        Default="false"
+        Description="Strip private symbols from PDBs inside the .msixsym symbol package."
+        DisplayName="Strip Private Symbols (.msixsym)">
         <BoolProperty.DataSource>
             <DataSource HasConfigurationCondition="False" Persistence="ProjectFile" SourceOfDefaultValue="AfterContext" />
         </BoolProperty.DataSource>

@@ -35,17 +35,23 @@ Each referenced app project must declare the matching Windows Runtime Identifier
    - `_MsixPublishRid=win-<arch>`
    - Isolated `MsixLayoutDir` per architecture
    - Unsigned per-architecture `.msix` written to `bundle\packages\<MsixFileName>-<arch>.msix`
-3. `BundleMsix` copies the first architecture's layout to `$(MsixLayoutDir)` (so downstream symbol, signing, and App Installer targets can inspect identity and PDBs) and runs `MakeAppx.exe bundle` to produce `$(MsixBundleOutput)` (default `$(MsixOutputDir)\$(MsixFileName).msixbundle`).
-4. Downstream targets (`GenerateMsixSymbolPackage`, `SignMsix`, `GenerateMsixAppInstaller`, `CreateMsixUpload`) operate on the bundle.
+3. `BundleMsix` copies the first architecture's layout to `$(MsixLayoutDir)` (so downstream signing and App Installer targets can inspect identity) and runs `WinAppSdkMakeAppxBundle` to produce `$(MsixBundleOutput)` (default `$(MsixOutputDir)\$(MsixFileName).msixbundle`).
+4. Downstream targets (`GenerateMsixSymbolPackage`, `SignMsix`, `GenerateMsixAppInstaller`, `CreateMsixUpload`, `CreateMsixSideloadBundle`) operate on the bundle.
 
 ## Symbol Package (`.msixsym`)
 
-Set `MsixSymbolPackageEnabled=true` to package all `.pdb` files from the staged layout into a `.msixsym` archive for Partner Center crash dump analysis:
+Set `MsixSymbolPackageEnabled=true` to package `.pdb` files into `.msixsym` archive(s) for Partner Center crash dump analysis:
+
+- In single-package mode, produces `$(MsixSymbolPackageOutput)` (default `$(MsixOutputDir)\$(MsixFileName).msixsym`).
+- In bundle mode, produces one `.msixsym` per bundled architecture (`$(MsixOutputDir)\$(MsixFileName)-<arch>.msixsym`) from each architecture's staged layout and includes all of them in `.msixupload`.
+- Set `<MsixIncludePrivateSymbols>false</MsixIncludePrivateSymbols>` to exclude `.pdb` files from the packed `.msix` payload while retaining them in `.msixsym`, and `<MsixStripPrivateSymbols>true</MsixStripPrivateSymbols>` to strip private symbols during `.msixsym` creation.
 
 ```xml
 <PropertyGroup>
   <MsixSymbolPackageEnabled>true</MsixSymbolPackageEnabled>
-  <!-- Optional override; defaults to $(MsixOutputDir)\$(MsixFileName).msixsym -->
+  <MsixIncludePrivateSymbols>false</MsixIncludePrivateSymbols>
+  <MsixStripPrivateSymbols>true</MsixStripPrivateSymbols>
+  <!-- Optional override for single-package mode; defaults to $(MsixOutputDir)\$(MsixFileName).msixsym -->
   <MsixSymbolPackageOutput>$(MsixOutputDir)\$(MsixFileName).msixsym</MsixSymbolPackageOutput>
 </PropertyGroup>
 ```

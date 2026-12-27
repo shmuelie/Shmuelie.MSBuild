@@ -348,6 +348,9 @@
       <xs:element name="MsixBundlePlatforms" type="StringPropertyType">
         <xs:annotation><xs:documentation>Pipe-separated architectures to build and bundle, e.g. x64|x86|arm64 (default x64).</xs:documentation></xs:annotation>
       </xs:element>
+      <xs:element name="MsixBundleMappingFile" type="StringPropertyType">
+        <xs:annotation><xs:documentation>Optional explicit MakeAppx bundle mapping file passed to WinAppSdkMakeAppxBundle.</xs:documentation></xs:annotation>
+      </xs:element>
       <xs:element name="MsixBundleOutput" type="StringPropertyType" />
       <xs:element name="MsixStoreUploadEnabled" type="BoolPropertyType">
         <xs:annotation><xs:documentation>Wrap the bundle (and symbol package) into a .msixupload for Partner Center. Requires MsixBundleEnabled=true.</xs:documentation></xs:annotation>
@@ -357,7 +360,19 @@
         <xs:annotation><xs:documentation>Optional Partner Center Package.StoreAssociation.xml path used to stamp Store identity metadata.</xs:documentation></xs:annotation>
       </xs:element>
       <xs:element name="MsixSymbolPackageEnabled" type="BoolPropertyType">
-        <xs:annotation><xs:documentation>Produce a .msixsym symbol package from layout PDBs for Partner Center crash analysis.</xs:documentation></xs:annotation>
+        <xs:annotation><xs:documentation>Produce .msixsym symbol package(s) from layout PDBs for Partner Center crash analysis.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="MsixIncludePrivateSymbols" type="BoolPropertyType">
+        <xs:annotation><xs:documentation>Include .pdb files inside the packed .msix payload (default true; set false to keep PDBs only in .msixsym).</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="MsixStripPrivateSymbols" type="BoolPropertyType">
+        <xs:annotation><xs:documentation>Strip private symbols from PDBs inside the .msixsym symbol package (default false).</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="MsixPdbCmfExePath" type="StringPropertyType">
+        <xs:annotation><xs:documentation>Optional path to mspdbcmf.exe forwarded to WinAppSdkGenerateAppxSymbolPackage.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="MsixIsDebugFastLink" type="BoolPropertyType">
+        <xs:annotation><xs:documentation>Indicates whether PDBs were linked with /DEBUG:FASTLINK (forwarded to WinAppSdkGenerateAppxSymbolPackage).</xs:documentation></xs:annotation>
       </xs:element>
       <xs:element name="MsixSymbolPackageOutput" type="StringPropertyType" />
       <xs:element name="MsixAppInstallerEnabled" type="BoolPropertyType">

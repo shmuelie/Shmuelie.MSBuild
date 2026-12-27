@@ -100,11 +100,16 @@ Complete MSBuild reference for `Shmuelie.MSBuild.MsixPackaging`. For the compile
 
 | Property | Default | Description |
 | --- | --- | --- |
-| `MsixBundleEnabled` | `false` | Builds per-architecture `.msix` packages and combines them into an `.msixbundle`. |
+| `MsixBundleEnabled` | `false` | Builds per-architecture `.msix` packages and combines them into an `.msixbundle` via `WinAppSdkMakeAppxBundle`. |
 | `MsixBundlePlatforms` | `x64` | Pipe-separated architectures to build and bundle (for example `x64\|x86\|arm64`). |
+| `MsixBundleMappingFile` | *(empty)* | Optional explicit MakeAppx bundle mapping file passed to `WinAppSdkMakeAppxBundle`. |
 | `MsixBundleOutput` | `$(MsixOutputDir)\$(MsixFileName).msixbundle` | Output path for the `.msixbundle`. |
-| `MsixSymbolPackageEnabled` | `false` | Packages layout `.pdb` files into a `.msixsym` symbol archive. |
-| `MsixSymbolPackageOutput` | `$(MsixOutputDir)\$(MsixFileName).msixsym` | Output path for `.msixsym`. |
+| `MsixSymbolPackageEnabled` | `false` | Packages layout `.pdb` files into `.msixsym` symbol archive(s) (per architecture in bundle mode). |
+| `MsixIncludePrivateSymbols` | `true` | When `false`, excludes `.pdb` files from the packed `.msix` payload while keeping them in `.msixsym`. |
+| `MsixStripPrivateSymbols` | `false` | When `true`, strips private symbols from PDBs packaged into `.msixsym`. |
+| `MsixPdbCmfExePath` | *(empty)* | Optional path to `mspdbcmf.exe` forwarded to `WinAppSdkGenerateAppxSymbolPackage`. |
+| `MsixIsDebugFastLink` | `false` | Indicates whether PDBs were linked with `/DEBUG:FASTLINK` (forwarded to `WinAppSdkGenerateAppxSymbolPackage`). |
+| `MsixSymbolPackageOutput` | `$(MsixOutputDir)\$(MsixFileName).msixsym` | Output path for `.msixsym` in single-package mode (bundle mode writes `$(MsixFileName)-<arch>.msixsym`). |
 | `MsixAppInstallerEnabled` | `false` | Generates an `.appinstaller` file for sideload auto-updates. |
 | `MsixAppInstallerUri` | *(empty)* | Public URL where the `.appinstaller` file is hosted (required when enabled). |
 | `MsixAppInstallerPackageUri` | *(derived)* | Public URL of the `.msix`/`.msixbundle`; derived as a sibling of `MsixAppInstallerUri` when empty. |
@@ -151,12 +156,12 @@ Complete MSBuild reference for `Shmuelie.MSBuild.MsixPackaging`. For the compile
 | `MergeAppxManifest` | Pipeline | Runs `MergeAppxFragments` to generate `$(MsixLayoutDir)\AppxManifest.xml`. |
 | `ValidateAppxManifest` | Pipeline | Runs `ValidateAppxManifest` against the merged manifest. |
 | `CopyMsixAssets` | Pipeline | Copies package images, per-project `MsixImages\*.png`, and `MsixContent` items. |
-| `GenerateResourceIndex` | Pipeline | Runs `MakePri.exe` to generate `resources.pri` when enabled/detected. |
+| `GenerateResourceIndex` | Pipeline | Runs upstream `WinAppSdk*Pri*` tasks to generate `resources.pri` (and optional split resource maps) when enabled/detected. |
 | `PackMsix` | Pipeline | Generates the MakeAppx file map and runs `WinAppSdkMakeAppxPack`. |
-| `BundleMsix` | Pipeline (bundle) | Packs each architecture in `MsixBundlePlatforms` and runs `MakeAppx.exe bundle`. |
-| `GenerateMsixSymbolPackage` | Pipeline (opt-in) | Runs `WinAppSdkGenerateAppxSymbolPackage` over layout `.pdb` files. |
-| `GenerateMsixTestCertificate` | Pipeline (opt-in) | Runs `New-MsixTestCertificate.ps1` to generate a throwaway `.pfx` matching `Identity/@Publisher`. |
-| `SignMsix` | Pipeline (opt-in) | Validates publisher/certificate and signs the `.msix`/`.msixbundle` via `WinAppSdkSignAppxPackage`. |
+| `BundleMsix` | Pipeline (bundle) | Packs each architecture in `MsixBundlePlatforms` and runs `WinAppSdkMakeAppxBundle`. |
+| `GenerateMsixSymbolPackage` | Pipeline (opt-in) | Runs `WinAppSdkGenerateAppxSymbolPackage` over layout `.pdb` files (per architecture in bundle mode). |
+| `GenerateMsixTestCertificate` | Pipeline (opt-in) | Runs `WinAppSdkGenerateDisposableSigningCertificate` in-process to generate a throwaway test certificate matching `Identity/@Publisher`. |
+| `SignMsix` | Pipeline (opt-in) | Validates publisher/certificate (and Azure signing versions) and signs the `.msix`/`.msixbundle` via `WinAppSdkSignAppxPackage`. |
 | `GenerateMsixAppInstaller` | Pipeline (opt-in) | Reads manifest identity via `XmlPeek` and writes the `.appinstaller` XML. |
 | `CreateMsixUpload` | Pipeline (opt-in) | Wraps `.msixbundle` (and `.msixsym`) into `.msixupload` via `WinAppSdkCreateAppStoreContainer`. |
 | `DeployMsixLayout` | Pipeline (dev) | Registers `$(MsixLayoutDir)\AppxManifest.xml` via `Add-AppxPackage -Register`. |

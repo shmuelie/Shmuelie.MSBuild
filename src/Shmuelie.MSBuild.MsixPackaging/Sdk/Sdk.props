@@ -97,6 +97,13 @@
 
     <!-- Symbol package (.msixsym) — bundles the PDBs from the layout for Partner Center crash analysis. -->
     <MsixSymbolPackageEnabled Condition="'$(MsixSymbolPackageEnabled)' == ''">false</MsixSymbolPackageEnabled>
+    <!-- When false, excludes .pdb files from the packed .msix payload (keeping them only in .msixsym). -->
+    <MsixIncludePrivateSymbols Condition="'$(MsixIncludePrivateSymbols)' == ''">true</MsixIncludePrivateSymbols>
+    <!-- When true, strips private symbols from PDBs inside the .msixsym symbol package. -->
+    <MsixStripPrivateSymbols Condition="'$(MsixStripPrivateSymbols)' == ''">false</MsixStripPrivateSymbols>
+    <!-- Optional mspdbcmf.exe path and DebugFastLink flag forwarded to WinAppSdkGenerateAppxSymbolPackage. -->
+    <MsixPdbCmfExePath Condition="'$(MsixPdbCmfExePath)' == ''"></MsixPdbCmfExePath>
+    <MsixIsDebugFastLink Condition="'$(MsixIsDebugFastLink)' == ''">false</MsixIsDebugFastLink>
     <!-- MsixSymbolPackageOutput defaults to the .msix output path with a .msixsym extension. -->
 
     <!-- App Installer (.appinstaller) — generates a sideload auto-update file. -->
@@ -111,6 +118,8 @@
     <MsixBundleEnabled Condition="'$(MsixBundleEnabled)' == ''">false</MsixBundleEnabled>
     <!-- Pipe-separated architectures to build and bundle, e.g. x64|x86|arm64. -->
     <MsixBundlePlatforms Condition="'$(MsixBundlePlatforms)' == ''">x64</MsixBundlePlatforms>
+    <!-- Optional explicit MakeAppx bundle mapping file passed to WinAppSdkMakeAppxBundle. -->
+    <MsixBundleMappingFile Condition="'$(MsixBundleMappingFile)' == ''"></MsixBundleMappingFile>
     <!-- MsixBundleOutput defaults to the output path with a .msixbundle extension. -->
 
     <!-- Store upload package (.msixupload) — wraps the bundle (and symbol) for Partner Center. Requires a bundle. -->
