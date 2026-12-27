@@ -112,6 +112,11 @@ public sealed class ValidateAppxManifest : MSBuildTask
     public string? SourceMapPath { get; set; }
 
     /// <summary>
+    /// Gets or sets an optional <c>StoreManifest.xml</c> file path to validate alongside <c>AppxManifest.xml</c>.
+    /// </summary>
+    public string? StoreManifestPath { get; set; }
+
+    /// <summary>
     /// Gets or sets a value indicating whether validation warnings are treated as errors.
     /// </summary>
     public bool TreatWarningsAsErrors { get; set; }
@@ -295,12 +300,116 @@ public sealed class ValidateAppxManifest : MSBuildTask
 
         valid &= ValidateAgainstWindowsSdkSchemas();
 
+        if (!string.IsNullOrWhiteSpace(StoreManifestPath) && File.Exists(StoreManifestPath))
+        {
+            valid &= ValidateStoreManifest(StoreManifestPath!);
+        }
+
         if (valid)
         {
             Log.LogMessage(MessageImportance.High, "  Manifest validation passed: {0} application(s)", applications.Count);
         }
 
         return !Log.HasLoggedErrors;
+    }
+
+    private bool ValidateStoreManifest(string storeManifestPath)
+    {
+        XDocument storeDoc;
+        try
+        {
+            XmlReaderSettings settings = new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit };
+            using XmlReader reader = XmlReader.Create(storeManifestPath, settings);
+            storeDoc = XDocument.Load(reader, LoadOptions.SetLineInfo);
+        }
+        catch (XmlException ex)
+        {
+            Log.LogError(null, "SHMX1021", null, storeManifestPath, ex.LineNumber, ex.LinePosition, 0, 0, "StoreManifest.xml is not well-formed XML: {0}", ex.Message);
+            return false;
+        }
+
+        XElement? root = storeDoc.Root;
+        if (root is null || !string.Equals(root.Name.LocalName, "StoreManifest", StringComparison.Ordinal))
+        {
+            LogStoreManifestDiagnostic(storeManifestPath, root, "StoreManifest.xml must have a root <StoreManifest> element.");
+            return false;
+        }
+
+        string ns = root.Name.NamespaceName;
+        if (ns.Length > 0
+            && !string.Equals(ns, "http://schemas.microsoft.com/appx/2015/StoreManifest", StringComparison.Ordinal)
+            && !string.Equals(ns, "http://schemas.microsoft.com/appx/2010/StoreManifest", StringComparison.Ordinal))
+        {
+            LogStoreManifestDiagnostic(storeManifestPath, root, "StoreManifest.xml uses unrecognized namespace '{0}'. Expected 'http://schemas.microsoft.com/appx/2015/StoreManifest'.", ns);
+            return false;
+        }
+
+        bool valid = true;
+        HashSet<string> validArchs = new HashSet<string>(["x86", "x64", "arm", "arm64", "neutral"], StringComparer.OrdinalIgnoreCase);
+        HashSet<string> validDxfl = new HashSet<string>(["DX9", "DX10", "DX11", "DX12"], StringComparer.OrdinalIgnoreCase);
+
+        foreach (XElement archEl in root.Descendants().Where(e => string.Equals(e.Name.LocalName, "DeviceArchitecture", StringComparison.Ordinal)))
+        {
+            string val = archEl.Value.Trim();
+            if (!validArchs.Contains(val))
+            {
+                LogStoreManifestDiagnostic(storeManifestPath, archEl, "StoreManifest.xml DeviceArchitecture '{0}' is invalid (expected x86, x64, arm, arm64, or neutral).", val);
+                valid = false;
+            }
+        }
+
+        foreach (XElement dxEl in root.Descendants().Where(e => string.Equals(e.Name.LocalName, "DirectXFeatureLevel", StringComparison.Ordinal)))
+        {
+            string val = dxEl.Value.Trim();
+            if (!validDxfl.Contains(val))
+            {
+                LogStoreManifestDiagnostic(storeManifestPath, dxEl, "StoreManifest.xml DirectXFeatureLevel '{0}' is invalid (expected DX9, DX10, DX11, or DX12).", val);
+                valid = false;
+            }
+        }
+
+        foreach (XElement memEl in root.Descendants().Where(e =>
+            string.Equals(e.Name.LocalName, "MinimumSystemMemory", StringComparison.Ordinal)
+            || string.Equals(e.Name.LocalName, "MinimumVideoMemory", StringComparison.Ordinal)))
+        {
+            string val = memEl.Value.Trim();
+            if (!long.TryParse(val, out long parsedMem) || parsedMem <= 0)
+            {
+                LogStoreManifestDiagnostic(storeManifestPath, memEl, "StoreManifest.xml {0} '{1}' must be a positive integer.", memEl.Name.LocalName, val);
+                valid = false;
+            }
+        }
+
+        foreach (XElement optEl in root.Descendants().Where(e => string.Equals(e.Name.LocalName, "OptionalPackage", StringComparison.Ordinal)))
+        {
+            if (string.IsNullOrWhiteSpace(optEl.Attribute("Name")?.Value))
+            {
+                LogStoreManifestDiagnostic(storeManifestPath, optEl, "StoreManifest.xml <OptionalPackage> is missing a required 'Name' attribute.");
+                valid = false;
+            }
+        }
+
+        return valid;
+    }
+
+    private void LogStoreManifestDiagnostic(string filePath, XObject? node, string format, params object[] args)
+    {
+        int line = 0;
+        int col = 0;
+        if (node is IXmlLineInfo info && info.HasLineInfo())
+        {
+            line = info.LineNumber;
+            col = info.LinePosition;
+        }
+
+        if (TreatWarningsAsErrors)
+        {
+            Log.LogError(null, "SHMX1021", null, filePath, line, col, 0, 0, format, args);
+        }
+        else
+        {
+            Log.LogWarning(null, "SHMX1021", null, filePath, line, col, 0, 0, format, args);
+        }
     }
 
     internal static bool IsValidPackageName(string name)

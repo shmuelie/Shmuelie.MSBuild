@@ -195,4 +195,26 @@ public sealed class ResolveMsixPublishItemsTests
         Assert.False(task.Execute());
         Assert.NotEmpty(engine.Errors);
     }
+
+    [Fact]
+    public void Execute_SuppressesNeutralAndAnyCpuRuntimeIdentifiers()
+    {
+        string layoutDir = Path.Combine(Path.GetTempPath(), "msix-neutral");
+        TaskItem appRef = new TaskItem(@"..\App\App.csproj");
+        appRef.SetMetadata("LayoutDir", "App");
+
+        ResolveMsixPublishItems task = new ResolveMsixPublishItems
+        {
+            BuildEngine = new MockBuildEngine(),
+            LayoutDir = layoutDir,
+            Configuration = "Release",
+            DefaultRuntimeIdentifier = "win-neutral",
+            ForceRuntimeIdentifier = true,
+            ProjectReferences = [appRef],
+        };
+
+        Assert.True(task.Execute());
+        Assert.Single(task.PublishItems);
+        Assert.DoesNotContain("RuntimeIdentifier=", task.PublishItems[0].GetMetadata("EffectiveProperties"), StringComparison.Ordinal);
+    }
 }

@@ -319,6 +319,62 @@ public sealed class ValidateAppxManifestTests : IDisposable
     }
 
     [Fact]
+    public void StoreManifestValidation_AcceptsValidAndRejectsInvalidStoreManifest()
+    {
+        string manifestPath = CreateTempManifest(ValidManifest);
+
+        string validStorePath = Path.Combine(tempDir, "StoreManifest.valid.xml");
+        File.WriteAllText(validStorePath, """
+            <?xml version="1.0" encoding="utf-8"?>
+            <StoreManifest xmlns="http://schemas.microsoft.com/appx/2015/StoreManifest">
+              <ProductFeatures>
+                <DeviceCompanionApplication />
+              </ProductFeatures>
+              <Dependencies>
+                <DeviceArchitecture>x64</DeviceArchitecture>
+                <DirectXFeatureLevel>DX11</DirectXFeatureLevel>
+                <MinimumSystemMemory>4096</MinimumSystemMemory>
+              </Dependencies>
+            </StoreManifest>
+            """);
+
+        MockBuildEngine okEngine = new MockBuildEngine();
+        ValidateAppxManifest okTask = new ValidateAppxManifest
+        {
+            ManifestPath = manifestPath,
+            StoreManifestPath = validStorePath,
+            TreatWarningsAsErrors = true,
+            ValidateSchema = "false",
+            BuildEngine = okEngine,
+        };
+        Assert.True(okTask.Execute());
+        Assert.Empty(okEngine.Errors);
+
+        string badStorePath = Path.Combine(tempDir, "StoreManifest.invalid.xml");
+        File.WriteAllText(badStorePath, """
+            <?xml version="1.0" encoding="utf-8"?>
+            <StoreManifest xmlns="http://schemas.microsoft.com/appx/2015/StoreManifest">
+              <Dependencies>
+                <DeviceArchitecture>mips64</DeviceArchitecture>
+                <MinimumSystemMemory>-1</MinimumSystemMemory>
+              </Dependencies>
+            </StoreManifest>
+            """);
+
+        MockBuildEngine badEngine = new MockBuildEngine();
+        ValidateAppxManifest badTask = new ValidateAppxManifest
+        {
+            ManifestPath = manifestPath,
+            StoreManifestPath = badStorePath,
+            TreatWarningsAsErrors = true,
+            ValidateSchema = "false",
+            BuildEngine = badEngine,
+        };
+        Assert.False(badTask.Execute());
+        Assert.Contains(badEngine.Errors, e => e.Code == "SHMX1021");
+    }
+
+    [Fact]
     public void SparsePackage_RequiresAllowExternalContent_AndResolvesExecutableInExternalLocation()
     {
         string layout = Path.Combine(tempDir, "sparse-layout");

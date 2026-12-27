@@ -351,13 +351,31 @@
       <xs:element name="MsixBundleMappingFile" type="StringPropertyType">
         <xs:annotation><xs:documentation>Optional explicit MakeAppx bundle mapping file passed to WinAppSdkMakeAppxBundle.</xs:documentation></xs:annotation>
       </xs:element>
+      <xs:element name="MsixFlatBundleEnabled" type="BoolPropertyType">
+        <xs:annotation><xs:documentation>Pass /fb to MakeAppx bundle to produce a flat bundle.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="MsixPackagingLayoutPath" type="StringPropertyType">
+        <xs:annotation><xs:documentation>Optional PackagingLayout.xml hydrated into a MakeAppx bundle mapping file.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="MsixSourceContentGroupMap" type="StringPropertyType">
+        <xs:annotation><xs:documentation>Optional SourceAppxContentGroupMap.xml used to generate AppxContentGroupMap.xml for streaming Store installs.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="MsixStreamableMainPackage" type="BoolPropertyType" />
+      <xs:element name="MsixDeployOptionalPackages" type="BoolPropertyType" />
+      <xs:element name="MsixOptionalPackagesOutputDir" type="StringPropertyType" />
       <xs:element name="MsixBundleOutput" type="StringPropertyType" />
+      <xs:element name="MsixPackageBuildMode" type="StringPropertyType">
+        <xs:annotation><xs:documentation>Package build mode: Default, SideloadOnly, StoreOnly, or StoreAndSideload.</xs:documentation></xs:annotation>
+      </xs:element>
       <xs:element name="MsixStoreUploadEnabled" type="BoolPropertyType">
         <xs:annotation><xs:documentation>Wrap the bundle (and symbol package) into a .msixupload for Partner Center. Requires MsixBundleEnabled=true.</xs:documentation></xs:annotation>
       </xs:element>
       <xs:element name="MsixStoreUploadOutput" type="StringPropertyType" />
       <xs:element name="MsixStoreAssociationPath" type="StringPropertyType">
         <xs:annotation><xs:documentation>Optional Partner Center Package.StoreAssociation.xml path used to stamp Store identity metadata.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="MsixStoreManifestPath" type="StringPropertyType">
+        <xs:annotation><xs:documentation>Optional StoreManifest.xml file validated during build and copied into the layout.</xs:documentation></xs:annotation>
       </xs:element>
       <xs:element name="MsixSymbolPackageEnabled" type="BoolPropertyType">
         <xs:annotation><xs:documentation>Produce .msixsym symbol package(s) from layout PDBs for Partner Center crash analysis.</xs:documentation></xs:annotation>
@@ -382,7 +400,13 @@
         <xs:annotation><xs:documentation>Public URL where the .appinstaller file is hosted (required when MsixAppInstallerEnabled=true).</xs:documentation></xs:annotation>
       </xs:element>
       <xs:element name="MsixAppInstallerPackageUri" type="StringPropertyType" />
+      <xs:element name="MsixAppInstallerSchemaVersion" type="StringPropertyType" />
+      <xs:element name="MsixAppInstallerOnLaunchEnabled" type="BoolPropertyType" />
       <xs:element name="MsixAppInstallerUpdateCheckHours" type="StringPropertyType" />
+      <xs:element name="MsixAppInstallerShowPrompt" type="BoolPropertyType" />
+      <xs:element name="MsixAppInstallerUpdateBlocksActivation" type="BoolPropertyType" />
+      <xs:element name="MsixAppInstallerAutomaticBackgroundTask" type="BoolPropertyType" />
+      <xs:element name="MsixAppInstallerForceUpdateFromAnyVersion" type="BoolPropertyType" />
       <xs:element name="MsixAppInstallerOutput" type="StringPropertyType" />
       <xs:element name="MsixAppInstallerIncludeDependencies" type="BoolPropertyType" />
       <xs:element name="MsixSideloadBundleEnabled" type="BoolPropertyType">
@@ -511,6 +535,19 @@
           <xs:attribute name="Uri" type="xs:string" use="optional" />
           <xs:anyAttribute processContents="lax" />
         </xs:complexType>
+      </xs:element>
+
+      <xs:element name="MsixOptionalPackage" type="GenericBlockType">
+        <xs:annotation><xs:documentation>Optional MSIX/APPX package, bundle, or packaging project built, validated, deployed, and listed in .appinstaller.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="MsixRelatedPackage" type="GenericBlockType">
+        <xs:annotation><xs:documentation>Related MSIX/APPX package or bundle listed under RelatedPackages in .appinstaller.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="MsixModificationPackage" type="GenericBlockType">
+        <xs:annotation><xs:documentation>MSIX modification package validated, staged, and deployed alongside the main package.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="MsixAppInstallerRepairUri" type="GenericBlockType">
+        <xs:annotation><xs:documentation>Repair URI emitted under RepairUris in App Installer 2021 schema.</xs:documentation></xs:annotation>
       </xs:element>
 
       <xs:element name="MsixFrameworkDependency">

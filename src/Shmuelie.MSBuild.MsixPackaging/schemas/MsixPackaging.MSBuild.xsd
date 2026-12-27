@@ -127,10 +127,18 @@
   <xs:element name="MsixBundleEnabled" type="msb:MsixBoolPropertyType" />
   <xs:element name="MsixBundlePlatforms" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />
   <xs:element name="MsixBundleMappingFile" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />
+  <xs:element name="MsixFlatBundleEnabled" type="msb:MsixBoolPropertyType" />
+  <xs:element name="MsixPackagingLayoutPath" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />
+  <xs:element name="MsixSourceContentGroupMap" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />
+  <xs:element name="MsixStreamableMainPackage" type="msb:MsixBoolPropertyType" />
+  <xs:element name="MsixDeployOptionalPackages" type="msb:MsixBoolPropertyType" />
+  <xs:element name="MsixOptionalPackagesOutputDir" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />
   <xs:element name="MsixBundleOutput" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />
+  <xs:element name="MsixPackageBuildMode" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />
   <xs:element name="MsixStoreUploadEnabled" type="msb:MsixBoolPropertyType" />
   <xs:element name="MsixStoreUploadOutput" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />
   <xs:element name="MsixStoreAssociationPath" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />
+  <xs:element name="MsixStoreManifestPath" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />
   <xs:element name="MsixSymbolPackageEnabled" type="msb:MsixBoolPropertyType" />
   <xs:element name="MsixIncludePrivateSymbols" type="msb:MsixBoolPropertyType" />
   <xs:element name="MsixStripPrivateSymbols" type="msb:MsixBoolPropertyType" />
@@ -140,7 +148,13 @@
   <xs:element name="MsixAppInstallerEnabled" type="msb:MsixBoolPropertyType" />
   <xs:element name="MsixAppInstallerUri" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />
   <xs:element name="MsixAppInstallerPackageUri" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />
+  <xs:element name="MsixAppInstallerSchemaVersion" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />
+  <xs:element name="MsixAppInstallerOnLaunchEnabled" type="msb:MsixBoolPropertyType" />
   <xs:element name="MsixAppInstallerUpdateCheckHours" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />
+  <xs:element name="MsixAppInstallerShowPrompt" type="msb:MsixBoolPropertyType" />
+  <xs:element name="MsixAppInstallerUpdateBlocksActivation" type="msb:MsixBoolPropertyType" />
+  <xs:element name="MsixAppInstallerAutomaticBackgroundTask" type="msb:MsixBoolPropertyType" />
+  <xs:element name="MsixAppInstallerForceUpdateFromAnyVersion" type="msb:MsixBoolPropertyType" />
   <xs:element name="MsixAppInstallerOutput" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />
   <xs:element name="MsixAppInstallerIncludeDependencies" type="msb:MsixBoolPropertyType" />
   <xs:element name="MsixSideloadBundleEnabled" type="msb:MsixBoolPropertyType" />

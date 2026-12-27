@@ -187,7 +187,7 @@ public sealed class ResolveMsixPublishItems : MSBuildTask
         props.Add($"PublishDir={effectivePublishDir}");
 
         string? rid = ResolveRuntimeIdentifier(reference);
-        if (!string.IsNullOrWhiteSpace(rid))
+        if (!string.IsNullOrWhiteSpace(rid) && !IsNeutralRuntimeIdentifier(rid))
         {
             props.Add($"RuntimeIdentifier={rid}");
         }
@@ -253,6 +253,7 @@ public sealed class ResolveMsixPublishItems : MSBuildTask
 
         string? rid = ResolveRuntimeIdentifier(reference);
         if (!string.IsNullOrWhiteSpace(rid)
+            && !IsNeutralRuntimeIdentifier(rid)
             && !string.Equals(Path.GetExtension(reference.ItemSpec), ".vcxproj", StringComparison.OrdinalIgnoreCase))
         {
             props.Add($"RuntimeIdentifier={rid}");
@@ -273,10 +274,25 @@ public sealed class ResolveMsixPublishItems : MSBuildTask
 
         if (ForceRuntimeIdentifier && !ignoreBundleRid && !string.IsNullOrWhiteSpace(defaultRid))
         {
-            return defaultRid;
+            return IsNeutralRuntimeIdentifier(defaultRid) ? null : defaultRid;
         }
 
-        return itemRid ?? defaultRid;
+        return IsNeutralRuntimeIdentifier(itemRid) ? null : itemRid ?? (IsNeutralRuntimeIdentifier(defaultRid) ? null : defaultRid);
+    }
+
+    internal static bool IsNeutralRuntimeIdentifier(string? rid)
+    {
+        if (string.IsNullOrWhiteSpace(rid))
+        {
+            return false;
+        }
+
+        string normalized = rid!.Trim();
+        return string.Equals(normalized, "neutral", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(normalized, "win-neutral", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(normalized, "AnyCPU", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(normalized, "Any CPU", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(normalized, "win-AnyCPU", StringComparison.OrdinalIgnoreCase);
     }
 
     private static string? ResolveMetadataOrDefault(ITaskItem item, string metadataName, string? defaultValue)
