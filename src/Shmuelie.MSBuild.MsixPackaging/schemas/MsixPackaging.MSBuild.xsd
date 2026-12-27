@@ -164,6 +164,26 @@
 
   <!-- Framework Dependencies, Resources & Tooling -->
   <xs:element name="MsixAutoDiscoverFrameworkDependencies" type="msb:MsixBoolPropertyType" />
+  <xs:element name="MsixAutoDiscoverExtensionSdks" type="msb:MsixBoolPropertyType" />
+  <xs:element name="MsixExtensionSdkRoots" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />
+  <xs:element name="MsixHarvestWinmdRegistration" type="msb:MsixBoolPropertyType" />
+  <xs:element name="MsixUseHardlinksIfPossible" type="msb:MsixBoolPropertyType" />
+  <xs:element name="MsixSynthesizeEntryPointFragment" type="msb:MsixBoolPropertyType" />
+  <xs:element name="MsixEntryPointTrustLevel" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />
+  <xs:element name="MsixVisualAssetSourceImage" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />
+  <xs:element name="MsixVisualAssetOutputDir" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />
+  <xs:element name="MsixVisualAssetPrefix" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />
+  <xs:element name="MsixVisualAssetProfile" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />
+  <xs:element name="MsixVisualAssetPaddingPercent" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />
+  <xs:element name="MsixVisualAssetBackgroundColor" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />
+  <xs:element name="MsixWackExePath" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />
+  <xs:element name="MsixWackReportPath" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />
+  <xs:element name="MsixWackTestMode" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />
+  <xs:element name="MsixAllowLocalNetworkLoopback" type="msb:MsixBoolPropertyType" />
+  <xs:element name="MsixDoNotLaunchApp" type="msb:MsixBoolPropertyType" />
+  <xs:element name="MsixDebuggerType" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />
+  <xs:element name="MsixBackgroundTaskDebugEngines" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />
+  <xs:element name="MsixRemoteDeployMachine" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />
   <xs:element name="MsixStageFrameworkDependencies" type="msb:MsixBoolPropertyType" />
   <xs:element name="MsixDependenciesOutputDir" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />
   <xs:element name="MsixResourceIndexEnabled" type="msb:MsixStringPropertyType" substitutionGroup="msb:MsixProperty" />

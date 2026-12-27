@@ -418,6 +418,26 @@
 
       <!-- Framework Dependencies & Resources -->
       <xs:element name="MsixAutoDiscoverFrameworkDependencies" type="BoolPropertyType" />
+      <xs:element name="MsixAutoDiscoverExtensionSdks" type="BoolPropertyType" />
+      <xs:element name="MsixExtensionSdkRoots" type="StringPropertyType" />
+      <xs:element name="MsixHarvestWinmdRegistration" type="BoolPropertyType" />
+      <xs:element name="MsixUseHardlinksIfPossible" type="BoolPropertyType" />
+      <xs:element name="MsixSynthesizeEntryPointFragment" type="BoolPropertyType" />
+      <xs:element name="MsixEntryPointTrustLevel" type="StringPropertyType" />
+      <xs:element name="MsixVisualAssetSourceImage" type="StringPropertyType" />
+      <xs:element name="MsixVisualAssetOutputDir" type="StringPropertyType" />
+      <xs:element name="MsixVisualAssetPrefix" type="StringPropertyType" />
+      <xs:element name="MsixVisualAssetProfile" type="StringPropertyType" />
+      <xs:element name="MsixVisualAssetPaddingPercent" type="StringPropertyType" />
+      <xs:element name="MsixVisualAssetBackgroundColor" type="StringPropertyType" />
+      <xs:element name="MsixWackExePath" type="StringPropertyType" />
+      <xs:element name="MsixWackReportPath" type="StringPropertyType" />
+      <xs:element name="MsixWackTestMode" type="StringPropertyType" />
+      <xs:element name="MsixAllowLocalNetworkLoopback" type="BoolPropertyType" />
+      <xs:element name="MsixDoNotLaunchApp" type="BoolPropertyType" />
+      <xs:element name="MsixDebuggerType" type="StringPropertyType" />
+      <xs:element name="MsixBackgroundTaskDebugEngines" type="StringPropertyType" />
+      <xs:element name="MsixRemoteDeployMachine" type="StringPropertyType" />
       <xs:element name="MsixStageFrameworkDependencies" type="BoolPropertyType" />
       <xs:element name="MsixDependenciesOutputDir" type="StringPropertyType" />
       <xs:element name="MsixResourceIndexEnabled" type="AutoBoolPropertyType">

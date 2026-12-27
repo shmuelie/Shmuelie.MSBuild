@@ -78,6 +78,26 @@ public sealed class ResolveMsixFrameworkDependencies : MSBuildTask
     public bool AutoDiscoverFromReferences { get; set; } = true;
 
     /// <summary>
+    /// Gets or sets a value indicating whether to discover VCLibs and Windows Extension SDK framework packages for native <c>.vcxproj</c> and <c>SDKReference</c> projects (default <see langword="true"/>).
+    /// </summary>
+    public bool AutoDiscoverExtensionSdks { get; set; } = true;
+
+    /// <summary>
+    /// Gets or sets the build configuration (<c>Debug</c> or <c>Release</c>) used when selecting Retail vs. Debug Extension SDK packages.
+    /// </summary>
+    public string? Configuration { get; set; }
+
+    /// <summary>
+    /// Gets or sets optional semicolon-separated Extension SDK root directories (defaults to <c>ProgramFiles(x86)\Microsoft SDKs\Windows Kits\10\ExtensionSDKs</c> on Windows).
+    /// </summary>
+    public string? ExtensionSdkRoots { get; set; }
+
+    /// <summary>
+    /// Gets or sets additional framework package files resolved upstream (for example via <c>WinAppSdkGetFrameworkSdkPackages</c>).
+    /// </summary>
+    public ITaskItem[]? AdditionalFrameworkPackages { get; set; }
+
+    /// <summary>
     /// Gets the deduplicated resolved framework dependency items.
     /// </summary>
     [Output]
@@ -100,6 +120,26 @@ public sealed class ResolveMsixFrameworkDependencies : MSBuildTask
             foreach (string pkgPath in DiscoverFrameworkPackagesFromReferences(ProjectReferences))
             {
                 TryAddPackageFile(byName, pkgPath, explicitUri: null, targetArch);
+            }
+        }
+
+        if (AutoDiscoverExtensionSdks && ProjectReferences is { Length: > 0 })
+        {
+            foreach (string pkgPath in DiscoverExtensionSdkFrameworkPackages(ProjectReferences, targetArch))
+            {
+                TryAddPackageFile(byName, pkgPath, explicitUri: null, targetArch);
+            }
+        }
+
+        if (AdditionalFrameworkPackages is { Length: > 0 })
+        {
+            foreach (ITaskItem item in AdditionalFrameworkPackages)
+            {
+                string pkgPath = item.ItemSpec;
+                if (File.Exists(pkgPath))
+                {
+                    TryAddPackageFile(byName, pkgPath, explicitUri: null, targetArch);
+                }
             }
         }
 
@@ -285,6 +325,144 @@ public sealed class ResolveMsixFrameworkDependencies : MSBuildTask
         }
 
         return discovered;
+    }
+
+    private IEnumerable<string> DiscoverExtensionSdkFrameworkPackages(ITaskItem[] references, string targetArch)
+    {
+        List<string> roots = ResolveExtensionSdkRoots();
+        if (roots.Count == 0)
+        {
+            yield break;
+        }
+
+        string flavor = string.Equals(Configuration?.Trim(), "Debug", StringComparison.OrdinalIgnoreCase) ? "Debug" : "Retail";
+        HashSet<(string SdkName, string SdkVersion)> requestedSdks = [];
+
+        foreach (ITaskItem reference in references)
+        {
+            string projPath = reference.GetMetadata("FullPath");
+            if (string.IsNullOrWhiteSpace(projPath) || !File.Exists(projPath))
+            {
+                projPath = reference.ItemSpec;
+            }
+
+            if (string.IsNullOrWhiteSpace(projPath) || !File.Exists(projPath))
+            {
+                continue;
+            }
+
+            bool isVcxproj = string.Equals(Path.GetExtension(projPath), ".vcxproj", StringComparison.OrdinalIgnoreCase);
+            string text;
+            try
+            {
+                text = File.ReadAllText(projPath);
+            }
+            catch (Exception)
+            {
+                continue;
+            }
+
+            // Explicit <SDKReference Include="Name, Version=X.Y" />
+            foreach (Match m in Regex.Matches(text, @"<SDKReference\b[^>]*\bInclude\s*=\s*""([^""]+)""", RegexOptions.IgnoreCase))
+            {
+                string raw = m.Groups[1].Value;
+                string[] parts = raw.Split(',');
+                string sdkName = parts[0].Trim();
+                string sdkVer = "14.0";
+                foreach (string part in parts.Skip(1))
+                {
+                    int eq = part.IndexOf('=');
+                    if (eq > 0 && part.Substring(0, eq).Trim().Equals("Version", StringComparison.OrdinalIgnoreCase))
+                    {
+                        sdkVer = part.Substring(eq + 1).Trim();
+                    }
+                }
+
+                if (sdkName.Length > 0)
+                {
+                    requestedSdks.Add((sdkName, sdkVer));
+                }
+            }
+
+            // Native .vcxproj projects with modern v14x toolsets require Microsoft.VCLibs.Desktop 14.0
+            if (isVcxproj && Regex.IsMatch(text, @"<PlatformToolset>\s*v14[0-9]\s*</PlatformToolset>", RegexOptions.IgnoreCase))
+            {
+                requestedSdks.Add(("Microsoft.VCLibs.Desktop", "14.0"));
+                requestedSdks.Add(("Microsoft.VCLibs", "14.0"));
+            }
+        }
+
+        if (requestedSdks.Count == 0)
+        {
+            yield break;
+        }
+
+        HashSet<string> yielded = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach ((string sdkName, string sdkVer) in requestedSdks)
+        {
+            foreach (string root in roots)
+            {
+                string appxBase = Path.Combine(root, sdkName, sdkVer, "AppX");
+                if (!Directory.Exists(appxBase))
+                {
+                    continue;
+                }
+
+                string flavorDir = Path.Combine(appxBase, flavor);
+                if (!Directory.Exists(flavorDir))
+                {
+                    flavorDir = Path.Combine(appxBase, "Retail");
+                }
+
+                if (!Directory.Exists(flavorDir))
+                {
+                    continue;
+                }
+
+                string searchDir = !string.IsNullOrEmpty(targetArch) && Directory.Exists(Path.Combine(flavorDir, targetArch))
+                    ? Path.Combine(flavorDir, targetArch)
+                    : flavorDir;
+
+                foreach (string file in Directory.EnumerateFiles(searchDir, "*.appx", SearchOption.AllDirectories)
+                    .Concat(Directory.EnumerateFiles(searchDir, "*.msix", SearchOption.AllDirectories)))
+                {
+                    if (yielded.Add(file))
+                    {
+                        yield return file;
+                    }
+                }
+            }
+        }
+    }
+
+    private List<string> ResolveExtensionSdkRoots()
+    {
+        List<string> roots = [];
+        if (!string.IsNullOrWhiteSpace(ExtensionSdkRoots))
+        {
+            foreach (string r in ExtensionSdkRoots!.Split([';'], StringSplitOptions.RemoveEmptyEntries))
+            {
+                string trimmed = r.Trim();
+                if (trimmed.Length > 0 && Directory.Exists(trimmed))
+                {
+                    roots.Add(trimmed);
+                }
+            }
+
+            return roots;
+        }
+
+        string programFilesX86 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
+        if (!string.IsNullOrEmpty(programFilesX86))
+        {
+            string defaultRoot = Path.Combine(programFilesX86, "Microsoft SDKs", "Windows Kits", "10", "ExtensionSDKs");
+            if (Directory.Exists(defaultRoot))
+            {
+                roots.Add(defaultRoot);
+            }
+        }
+
+        return roots;
     }
 
     private static List<string> ExtractPackageFolders(string assetsJson)

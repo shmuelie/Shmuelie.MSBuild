@@ -33,6 +33,11 @@
     "license": { "type": "expression", "value": "MIT" },
     "icon": "icon.png",
     "tfm": "netstandard2.0",
+    "requiredTaskAssets": [
+      "StbImageSharp.dll",
+      "StbImageWriteSharp.dll",
+      "System.Reflection.Metadata.dll"
+    ],
     "requiredSdkAssets": [
       "Sdk/Sdk.props",
       "Sdk/Sdk.targets",

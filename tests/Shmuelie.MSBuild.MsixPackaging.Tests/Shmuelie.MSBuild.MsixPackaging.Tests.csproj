@@ -4,6 +4,8 @@
     <ProjectReference Include="..\..\src\Shmuelie.MSBuild.MsixPackaging\Shmuelie.MSBuild.MsixPackaging.csproj" />
     <PackageReference Include="Microsoft.Build.Framework" />
     <PackageReference Include="Microsoft.Build.Utilities.Core" />
+    <PackageReference Include="StbImageSharp" />
+    <PackageReference Include="StbImageWriteSharp" />
   </ItemGroup>
 
 </Project>
