@@ -7,7 +7,7 @@
     <License>LICENSE</License>
     <Icon>icon.png</Icon>
     <MoreInfo>https://github.com/shmuelie/Shmuelie.MSBuild</MoreInfo>
-    <Tags>MSIX, MSBuild, AppxManifest, AppxFragment, Packaging, Windows, Templates</Tags>
+    <Tags>MSIX;MSBuild;AppxManifest;AppxFragment;Packaging;Windows;Templates</Tags>
   </Metadata>
   <Installation>
     <InstallationTarget Id="Microsoft.VisualStudio.Community" Version="[17.0,19.0)">
