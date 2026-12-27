@@ -4,4 +4,6 @@ dist-test/
 schemas/
 snippets/
 LICENSE
+icon.png
+CHANGELOG.md
 *.vsix

@@ -96,6 +96,22 @@ try {
     }
 
     Write-Host "Visual Studio VSIX verification passed: $VsixPath"
+
+    $publishManifestPath = Join-Path $PSScriptRoot 'publishManifest.json'
+    if (-not (Test-Path -LiteralPath $publishManifestPath)) {
+        throw "Missing publishManifest.json at '$publishManifestPath'."
+    }
+    $publishManifest = Get-Content -LiteralPath $publishManifestPath -Raw | ConvertFrom-Json
+    if ([string]::IsNullOrWhiteSpace($publishManifest.publisher) -or
+        [string]::IsNullOrWhiteSpace($publishManifest.overview) -or
+        @($publishManifest.categories).Count -lt 1 -or
+        @($publishManifest.categories).Count -gt 3) {
+        throw "Invalid publishManifest.json metadata in '$publishManifestPath'."
+    }
+    $overviewPath = Join-Path $PSScriptRoot $publishManifest.overview
+    if (-not (Test-Path -LiteralPath $overviewPath)) {
+        throw "publishManifest.json references missing overview file '$overviewPath'."
+    }
 } finally {
     $zip.Dispose()
 }

@@ -37,4 +37,14 @@ if (fs.existsSync(repoLicense)) {
   fs.copyFileSync(repoLicense, path.join(extensionRoot, 'LICENSE'));
 }
 
-console.log('Synced canonical schemas, snippets, and LICENSE from repository root.');
+const packageIcon = path.resolve(extensionRoot, '..', '..', 'assets', 'packages', 'Shmuelie.MSBuild.MsixPackaging.png');
+if (fs.existsSync(packageIcon)) {
+  fs.copyFileSync(packageIcon, path.join(extensionRoot, 'icon.png'));
+}
+
+const packageChangelog = path.resolve(extensionRoot, '..', '..', 'src', 'Shmuelie.MSBuild.MsixPackaging', 'CHANGELOG.md');
+if (fs.existsSync(packageChangelog)) {
+  fs.copyFileSync(packageChangelog, path.join(extensionRoot, 'CHANGELOG.md'));
+}
+
+console.log('Synced canonical schemas, snippets, LICENSE, icon.png, and CHANGELOG.md from repository root.');

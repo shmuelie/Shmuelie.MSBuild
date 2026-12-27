@@ -1,0 +1,17 @@
+{
+  "$schema": "http://json.schemastore.org/vsix-publish",
+  "categories": [
+    "build",
+    "coding",
+    "other"
+  ],
+  "identity": {
+    "internalName": "Shmuelie.MSBuild.MsixPackaging.VisualStudio"
+  },
+  "overview": "overview.md",
+  "priceCategory": "free",
+  "publisher": "shmuelie",
+  "private": false,
+  "qna": true,
+  "repo": "https://github.com/shmuelie/Shmuelie.MSBuild"
+}

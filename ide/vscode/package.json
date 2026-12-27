@@ -4,10 +4,19 @@
   "description": "IntelliSense, XSD schemas, snippets, and tooling for Shmuelie.MSBuild.MsixPackaging projects and AppxFragment.xml manifests.",
   "version": "1.2.0",
   "publisher": "shmuelie",
+  "icon": "icon.png",
   "license": "MIT",
+  "homepage": "https://shmuelie.github.io/Shmuelie.MSBuild/guides/msix-packaging/ide-support.html",
+  "bugs": {
+    "url": "https://github.com/shmuelie/Shmuelie.MSBuild/issues"
+  },
   "repository": {
     "type": "git",
     "url": "https://github.com/shmuelie/Shmuelie.MSBuild.git"
+  },
+  "galleryBanner": {
+    "color": "#0F4C81",
+    "theme": "dark"
   },
   "engines": {
     "vscode": "^1.90.0"
@@ -264,7 +273,7 @@
   "devDependencies": {
     "@types/node": "^22.10.0",
     "@types/vscode": "^1.90.0",
-    "@vscode/vsce": "^3.3.2",
+    "@vscode/vsce": "^4.1.1",
     "esbuild": "^0.25.0",
     "typescript": "^5.8.2"
   }

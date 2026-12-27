@@ -257,3 +257,150 @@ jobs:
             --source https://api.nuget.org/v3/index.json \
             --api-key "${{ steps.login.outputs.NUGET_API_KEY }}" \
             --skip-duplicate
+
+  # Publishing the VS Code extension to Visual Studio Marketplace is disabled by default.
+  # To enable:
+  #   1. Configure a Trusted Publishing policy on https://marketplace.visualstudio.com/manage
+  #      for publisher `shmuelie` (owner: shmuelie, repo: Shmuelie.MSBuild, workflow: release.yml, environment: vs-marketplace).
+  #   2. Set repository variable ENABLE_VSCODE_PUBLISH=true.
+  publish-vscode-marketplace:
+    needs: [pack, pack-ide-extensions]
+    if: vars.ENABLE_VSCODE_PUBLISH == 'true'
+    runs-on: ubuntu-latest
+    environment: vs-marketplace
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-ide-cross-${{ needs.pack.outputs.version }}
+          path: artifacts/ide
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+
+      - name: Publish VS Code extension to Visual Studio Marketplace (OIDC)
+        shell: bash
+        env:
+          VERSION: ${{ needs.pack.outputs.version }}
+        run: |
+          set -euo pipefail
+          VSIX=(artifacts/ide/shmuelie-msix-packaging-*.vsix)
+          if [[ ! -f "${VSIX[0]}" ]]; then
+            echo "VS Code VSIX artifact not found in artifacts/ide." >&2
+            exit 1
+          fi
+          EXTRA_ARGS=()
+          if [[ "$VERSION" == *-* ]]; then
+            EXTRA_ARGS+=(--pre-release)
+          fi
+          npx --yes @vscode/vsce@4.1.1 publish \
+            --packagePath "${VSIX[0]}" \
+            --oidc \
+            --skip-duplicate \
+            "${EXTRA_ARGS[@]}"
+
+  # Publishing the VS Code extension to Open VSX is disabled by default.
+  # To enable:
+  #   1. Publish the initial version or configure a Trusted Publisher on https://open-vsx.org
+  #      for namespace `shmuelie` (owner: shmuelie, repo: Shmuelie.MSBuild, workflow: release.yml, environment: open-vsx).
+  #   2. Set repository variable ENABLE_OPENVSX_PUBLISH=true.
+  publish-vscode-openvsx:
+    needs: [pack, pack-ide-extensions]
+    if: vars.ENABLE_OPENVSX_PUBLISH == 'true'
+    runs-on: ubuntu-latest
+    environment: open-vsx
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-ide-cross-${{ needs.pack.outputs.version }}
+          path: artifacts/ide
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+
+      - name: Publish VS Code extension to Open VSX (OIDC)
+        shell: bash
+        env:
+          VERSION: ${{ needs.pack.outputs.version }}
+          OVSX_REGISTRATION_CODE: ${{ secrets.OVSX_REGISTRATION_CODE }}
+        run: |
+          set -euo pipefail
+          VSIX=(artifacts/ide/shmuelie-msix-packaging-*.vsix)
+          if [[ ! -f "${VSIX[0]}" ]]; then
+            echo "VS Code VSIX artifact not found in artifacts/ide." >&2
+            exit 1
+          fi
+          EXTRA_ARGS=()
+          if [[ "$VERSION" == *-* ]]; then
+            EXTRA_ARGS+=(--pre-release)
+          fi
+          npx --yes ovsx@1.5.0 publish \
+            --packagePath "${VSIX[0]}" \
+            --trusted-publishing \
+            --skip-duplicate \
+            "${EXTRA_ARGS[@]}"
+
+  # Publishing the Visual Studio VSIX to Visual Studio Marketplace is disabled by default.
+  # To enable:
+  #   1. Configure a Trusted Publishing policy on https://marketplace.visualstudio.com/manage
+  #      for publisher `shmuelie` (owner: shmuelie, repo: Shmuelie.MSBuild, workflow: release.yml, environment: vs-marketplace).
+  #   2. Set repository variable ENABLE_VS_MARKETPLACE_PUBLISH=true.
+  publish-vs-marketplace:
+    needs: [pack]
+    if: vars.ENABLE_VS_MARKETPLACE_PUBLISH == 'true'
+    runs-on: windows-latest
+    environment: vs-marketplace
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-ide-vs-${{ needs.pack.outputs.version }}
+          path: artifacts/vs
+
+      - name: Publish Visual Studio VSIX to Visual Studio Marketplace (OIDC)
+        shell: pwsh
+        run: |
+          Set-StrictMode -Version Latest
+          $ErrorActionPreference = 'Stop'
+
+          $vsix = Get-ChildItem -LiteralPath 'artifacts/vs' -Filter '*.vsix' | Select-Object -First 1
+          if ($null -eq $vsix) {
+              throw 'Visual Studio VSIX artifact not found in artifacts/vs.'
+          }
+
+          # Download Microsoft.VSSDK.BuildTools 18.13.1091 so VsixPublisher.exe is guaranteed to support -oidc.
+          $vssdkVersion = '18.13.1091'
+          $toolsDir = Join-Path $env:RUNNER_TEMP "vssdk-$vssdkVersion"
+          $nupkgPath = Join-Path $env:RUNNER_TEMP "microsoft.vssdk.buildtools.$vssdkVersion.nupkg"
+          Invoke-WebRequest `
+              -Uri "https://api.nuget.org/v3-flatcontainer/microsoft.vssdk.buildtools/$vssdkVersion/microsoft.vssdk.buildtools.$vssdkVersion.nupkg" `
+              -OutFile $nupkgPath
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          if (Test-Path -LiteralPath $toolsDir) { Remove-Item -LiteralPath $toolsDir -Recurse -Force }
+          [IO.Compression.ZipFile]::ExtractToDirectory($nupkgPath, $toolsDir)
+
+          $vsixPublisher = Join-Path $toolsDir 'tools' 'vssdk' 'bin' 'VsixPublisher.exe'
+          if (-not (Test-Path -LiteralPath $vsixPublisher)) {
+              throw "VsixPublisher.exe not found at '$vsixPublisher'."
+          }
+
+          & $vsixPublisher publish `
+              -payload $vsix.FullName `
+              -publishManifest 'ide/vs/publishManifest.json' `
+              -oidc
+          if ($LASTEXITCODE -ne 0) {
+              exit $LASTEXITCODE
+          }
