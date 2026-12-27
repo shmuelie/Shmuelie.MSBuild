@@ -16,6 +16,8 @@ if (-not (Test-Path -LiteralPath $VsixPath)) {
 $requiredEntries = @(
     '[Content_Types].xml',
     'extension.vsixmanifest',
+    'manifest.json',
+    'catalog.json',
     'MsixPackaging.pkgdef',
     'MsixPackaging.vsct',
     'Shmuelie.MSBuild.MsixPackaging.VisualStudio.dll',

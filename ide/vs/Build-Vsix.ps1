@@ -45,41 +45,26 @@ if ([string]::IsNullOrWhiteSpace($OutputPath)) {
 
 $stagingDir = Join-Path ([IO.Path]::GetTempPath()) ('shmuelie-vsix-' + [guid]::NewGuid().ToString('N'))
 try {
-    New-Item -ItemType Directory -Force -Path (Join-Path $stagingDir 'Schemas'), (Join-Path $stagingDir 'Templates') | Out-Null
+    New-Item -ItemType Directory -Force -Path $stagingDir | Out-Null
 
     # Stamp version into extension.vsixmanifest
+    $manifestPath = Join-Path $stagingDir 'extension.vsixmanifest'
     $manifestContent = Get-Content -LiteralPath (Join-Path $vsDir 'source.extension.vsixmanifest') -Raw
     $manifestContent = [regex]::Replace($manifestContent, '(<Identity\b[^>]*\bVersion=")[^"]+(")', "`${1}$Version`${2}")
-    [IO.File]::WriteAllText((Join-Path $stagingDir 'extension.vsixmanifest'), $manifestContent, [Text.UTF8Encoding]::new($false))
+    [IO.File]::WriteAllText($manifestPath, $manifestContent, [Text.UTF8Encoding]::new($false))
 
-    # OPC [Content_Types].xml
-    $contentTypes = @'
-<?xml version="1.0" encoding="utf-8"?>
-<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
-  <Default Extension="vsixmanifest" ContentType="text/xml" />
-  <Default Extension="xml" ContentType="text/xml" />
-  <Default Extension="xsd" ContentType="text/xml" />
-  <Default Extension="json" ContentType="application/json" />
-  <Default Extension="pkgdef" ContentType="text/plain" />
-  <Default Extension="vsct" ContentType="text/xml" />
-  <Default Extension="dll" ContentType="application/octet-stream" />
-  <Default Extension="png" ContentType="image/png" />
-  <Default Extension="nupkg" ContentType="application/octet-stream" />
-  <Override PartName="/LICENSE" ContentType="text/plain" />
-</Types>
-'@
-    [IO.File]::WriteAllText((Join-Path $stagingDir '[Content_Types].xml'), $contentTypes, [Text.UTF8Encoding]::new($false))
-
-    Copy-Item -LiteralPath (Join-Path $vsDir 'MsixPackaging.pkgdef') -Destination (Join-Path $stagingDir 'MsixPackaging.pkgdef')
-    Copy-Item -LiteralPath (Join-Path $vsDir 'MsixPackaging.vsct') -Destination (Join-Path $stagingDir 'MsixPackaging.vsct')
-    Copy-Item -LiteralPath (Join-Path $vsDir 'Schemas' 'Catalog.xml') -Destination (Join-Path $stagingDir 'Schemas' 'Catalog.xml')
-    Copy-Item -LiteralPath $iconPath -Destination (Join-Path $stagingDir 'icon.png')
-    Copy-Item -LiteralPath $licensePath -Destination (Join-Path $stagingDir 'LICENSE')
-    Copy-Item -LiteralPath $TemplatesNupkgPath -Destination (Join-Path $stagingDir 'Templates' 'Shmuelie.MSBuild.MsixPackaging.Templates.nupkg')
+    # Build VsixUtil file manifest so VsixUtil.exe emits a valid VSIX v3 archive (manifest.json + catalog.json)
+    $files = [System.Collections.Generic.List[hashtable]]::new()
+    $files.Add(@{ Path = (Join-Path $vsDir 'MsixPackaging.pkgdef'); TargetPath = 'MsixPackaging.pkgdef' })
+    $files.Add(@{ Path = (Join-Path $vsDir 'MsixPackaging.vsct'); TargetPath = 'MsixPackaging.vsct' })
+    $files.Add(@{ Path = (Join-Path $vsDir 'Schemas' 'Catalog.xml'); TargetPath = 'Schemas\Catalog.xml' })
+    $files.Add(@{ Path = $iconPath; TargetPath = 'icon.png' })
+    $files.Add(@{ Path = $licensePath; TargetPath = 'LICENSE' })
+    $files.Add(@{ Path = (Resolve-Path -LiteralPath $TemplatesNupkgPath).Path; TargetPath = 'Templates\Shmuelie.MSBuild.MsixPackaging.Templates.nupkg' })
 
     $vsAsm = Join-Path $vsDir 'src' 'bin' $Configuration 'netstandard2.0' 'Shmuelie.MSBuild.MsixPackaging.VisualStudio.dll'
     if (Test-Path -LiteralPath $vsAsm) {
-        Copy-Item -LiteralPath $vsAsm -Destination (Join-Path $stagingDir 'Shmuelie.MSBuild.MsixPackaging.VisualStudio.dll')
+        $files.Add(@{ Path = $vsAsm; TargetPath = 'Shmuelie.MSBuild.MsixPackaging.VisualStudio.dll' })
     }
 
     foreach ($schemaFile in @(
@@ -89,22 +74,49 @@ try {
         'MsixPackaging.MSBuild.xsd',
         'msix-metadata.json'
     )) {
-        Copy-Item -LiteralPath (Join-Path $schemasDir $schemaFile) -Destination (Join-Path $stagingDir 'Schemas' $schemaFile)
+        $files.Add(@{ Path = (Join-Path $schemasDir $schemaFile); TargetPath = "Schemas\$schemaFile" })
+    }
+
+    $filesManifestPath = Join-Path $stagingDir 'files.json'
+    [IO.File]::WriteAllText($filesManifestPath, (@{ files = $files } | ConvertTo-Json -Depth 4), [Text.UTF8Encoding]::new($false))
+
+    # Locate VsixUtil.exe (prefer local Visual Studio install; otherwise download Microsoft.VSSDK.BuildTools 18.12.1606)
+    $vsixUtil = $null
+    $vsRoot = Join-Path ${env:ProgramFiles} 'Microsoft Visual Studio'
+    if (Test-Path -LiteralPath $vsRoot) {
+        $vsixUtil = Get-ChildItem -Path $vsRoot -Recurse -Filter 'VsixUtil.exe' -ErrorAction SilentlyContinue |
+            Sort-Object FullName -Descending |
+            Select-Object -First 1 -ExpandProperty FullName
+    }
+    if ([string]::IsNullOrWhiteSpace($vsixUtil)) {
+        $vssdkVersion = '18.12.1606'
+        $cacheDir = Join-Path ([IO.Path]::GetTempPath()) "shmuelie-vssdk-$vssdkVersion"
+        $vsixUtil = Join-Path $cacheDir 'tools' 'vssdk' 'bin' 'VsixUtil.exe'
+        if (-not (Test-Path -LiteralPath $vsixUtil)) {
+            $nupkgPath = Join-Path $stagingDir "microsoft.vssdk.buildtools.$vssdkVersion.nupkg"
+            Invoke-WebRequest `
+                -Uri "https://api.nuget.org/v3-flatcontainer/microsoft.vssdk.buildtools/$vssdkVersion/microsoft.vssdk.buildtools.$vssdkVersion.nupkg" `
+                -OutFile $nupkgPath
+            if (Test-Path -LiteralPath $cacheDir) { Remove-Item -LiteralPath $cacheDir -Recurse -Force }
+            [IO.Compression.ZipFile]::ExtractToDirectory($nupkgPath, $cacheDir)
+        }
+    }
+    if (-not (Test-Path -LiteralPath $vsixUtil)) {
+        throw "VsixUtil.exe not found at '$vsixUtil'."
     }
 
     if (Test-Path -LiteralPath $OutputPath) {
         Remove-Item -LiteralPath $OutputPath -Force
     }
 
-    # Build OPC ZIP using forward-slash entry names
-    $zip = [IO.Compression.ZipFile]::Open($OutputPath, [IO.Compression.ZipArchiveMode]::Create)
-    try {
-        foreach ($file in Get-ChildItem -LiteralPath $stagingDir -Recurse -File | Sort-Object FullName) {
-            $rel = [IO.Path]::GetRelativePath($stagingDir, $file.FullName).Replace('\', '/')
-            [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $file.FullName, $rel, [IO.Compression.CompressionLevel]::Optimal) | Out-Null
-        }
-    } finally {
-        $zip.Dispose()
+    & $vsixUtil package `
+        -sourceManifest $manifestPath `
+        -files $filesManifestPath `
+        -outputPath $OutputPath `
+        -compressionLevel Normal `
+        -is64BitBuild
+    if ($LASTEXITCODE -ne 0) {
+        throw "VsixUtil.exe package failed with exit code $LASTEXITCODE."
     }
 
     Write-Host "Built Visual Studio VSIX: $OutputPath"
