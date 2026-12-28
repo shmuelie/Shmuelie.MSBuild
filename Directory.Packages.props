@@ -11,7 +11,7 @@
     <PackageVersion Include="SharpCompress" Version="0.50.12" />
     <PackageVersion Include="StbImageSharp" Version="2.30.16" />
     <PackageVersion Include="StbImageWriteSharp" Version="1.16.7" />
-    <PackageVersion Include="System.Reflection.Metadata" Version="10.0.16" />
+    <PackageVersion Include="System.Reflection.Metadata" Version="11.0.1" />
     <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="10.0.16" />
     <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.2" />
     <PackageVersion Include="xunit.v3" Version="4.0.4" />
